@@ -53,6 +53,27 @@ async function mark(x){
 }
 const visiblePeople=room=>room.people.filter(p=>p.status==='waiting'||p.status==='watching');
 const watching=room=>room.people.filter(p=>p.status==='watching').length;
+// 复用房间同步，不另开定时请求。心跳只更新自己的席位，时间留在服务端。
+function markSeat(room,who,m,now){
+  const seat=room.players.indexOf(who);
+  if(seat<0)return;
+  const slots=room.activity??=[];
+  const previous=slots[seat];
+  const state=m.presence==='away'||m.presence==='offline'?m.presence:'online';
+  if(!previous||previous.state!==state||now-previous.at>=8000)slots[seat]={state,at:now};
+}
+function visibleSeats(room,who,now){
+  if(!room.players.includes(who)&&!room.people.some(p=>p.who===who&&p.status==='watching'))return {};
+  return {seats:Array.from({length:room.cfg.humans||2},(_,i)=>{
+    if(!room.players[i])return 'empty';
+    const entry=room.activity?.[i];
+    if(!entry)return 'unknown';
+    const age=now-entry.at;
+    if(age>=40000||entry.state==='offline')return 'offline';
+    if(age>=16000||entry.state==='away')return 'away';
+    return 'online';
+  })};
+}
 function responseFor(room,who,until){
   const seat=room.players.indexOf(who);
   const count=watching(room);
@@ -188,13 +209,14 @@ async function handleRoom(m,db,now){
     const options=multi?roomModes.config(m.cfg):null;
     if((multi?!options:!rules.validConfig(m.cfg))||!tokenValue(m.access))return fault('invalid');
     const {rounds,sea,returned}=m.cfg;
-    const room={players:[who],access:m.access,cfg:options||{rounds,sea,returned},open:true,people:[],nextGuest:0,table:null};
+    const room={players:[who],boardRev:0,access:m.access,cfg:options||{rounds,sea,returned},open:true,people:[],nextGuest:0,table:null};
+    markSeat(room,who,m,now);
     if(options?.humans===1)room.table=roomModes.start(options);
     const expires=now+lifetime;
     // 过期房间立即不可访问。新建时按过期索引分批清除旧记录。
     await db.prepare('DELETE FROM heart_rooms WHERE id IN (SELECT id FROM heart_rooms WHERE expires <= ? ORDER BY expires LIMIT 64)').bind(now).run();
     const written=await db.prepare('INSERT OR IGNORE INTO heart_rooms (id,rev,expires,data) VALUES (?,0,?,?)').bind(id,expires,JSON.stringify(room)).run();
-    if(written.meta.changes===1)return {...responseFor(room,who,expires),rev:0};
+    if(written.meta.changes===1)return {...responseFor(room,who,expires),...visibleSeats(room,who,now),rev:0};
   }
   // 同时请求按版本号比较再写入，只有成功提交的一方推进状态，冲突时重读并复核。
   for(let tries=0;tries<6;tries++){
@@ -210,6 +232,10 @@ async function handleRoom(m,db,now){
       if(gone.meta.changes===1)return {role:'left'};
       continue;
     }
+    // 存储版本处理并发，桌面版本只在对局或房间内容改变时推进。心跳不会打断选牌。
+    const rev=JSON.stringify(room)===row.data?(room.boardRev??row.rev):row.rev+1;
+    markSeat(room,who,m,now);
+    room.boardRev=rev;
     const data=JSON.stringify(room);
     const changed=data!==row.data;
     if(changed){
@@ -217,11 +243,12 @@ async function handleRoom(m,db,now){
       if(written.meta.changes!==1)continue;
     }
     if(result==='left')return {role:'left'};
-    if(!changed&&m.op==='sync'&&m.since===row.rev&&
+    const presence=visibleSeats(room,who,now);
+    if(m.op==='sync'&&m.since===rev&&
        (room.players.includes(who)||room.people.some(p=>p.who===who&&['watching','waiting'].includes(p.status)))){
-      return {unchanged:true,rev:row.rev,until:row.expires};
+      return {unchanged:true,rev,until:row.expires,...presence};
     }
-    return {...responseFor(room,who,row.expires),rev:row.rev+Number(changed)};
+    return {...responseFor(room,who,row.expires),...presence,rev};
   }
   return fault('retry');
 }

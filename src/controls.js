@@ -14,8 +14,11 @@ const InnPad=(()=>{
   const viewport=window.visualViewport;
   function area(p){
     const scale=viewport?.scale||1;
-    const width=Math.round((viewport?.width||innerWidth)*scale);
-    const height=Math.round((viewport?.height||innerHeight)*scale);
+    const box=window.InnDisplay?.box||{left:0,top:0,width:innerWidth,height:innerHeight,scale:1};
+    const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
+    const originX=Math.max(box.left,x),originY=Math.max(box.top,y);
+    const width=Math.round((Math.min(box.left+box.width,x+(viewport?.width||innerWidth))-originX)*scale);
+    const height=Math.round((Math.min(box.top+box.height,y+(viewport?.height||innerHeight))-originY)*scale);
     const small=width<760&&height>width;
     const left=width>700?23:14;
     const top=height<500?65:Math.min(182,Math.max(161,height*.27));
@@ -23,13 +26,13 @@ const InnPad=(()=>{
     const sideSpace=width<540?Math.max(64,width*.20):110;
     const size=Math.round(Math.max(60,Math.min(p.size,height-top-bottom,width-left*2-sideSpace)));
     const dx=Math.max(0,width-size-2*left),dy=Math.max(0,height-top-bottom-size);
-    return {scale,width,height,dx,dy,left,top,size,px:Math.round(left+dx*p.x),py:Math.round(top+dy*p.y)};
+    return {box,originX,originY,scale,width,height,dx,dy,left,top,size,px:Math.round(left+dx*p.x),py:Math.round(top+dy*p.y)};
   }
   function adjust(){
     frame=0;
-    const originX=viewport?.offsetLeft||0,originY=viewport?.offsetTop||0;
     if(edit){
       const a=area(edit.value);
+      const {originX,originY}=a;
       const {dialog,grip}=edit;
       Object.assign(dialog.style,{width:a.width+'px',height:a.height+'px',left:originX+'px',top:originY+'px',transform:'scale('+(1/a.scale)+')'});
       Object.assign(grip.style,{width:a.size+'px',height:a.size+'px',left:a.px+'px',top:a.py+'px'});
@@ -46,15 +49,16 @@ const InnPad=(()=>{
     }
     if(!livePad?.isConnected)return;
     const a=area(current),zone=livePad.parentElement;
-    Object.assign(zone.style,{left:(originX+a.px/a.scale)+'px',top:(originY+a.py/a.scale)+'px',
-      transform:'scale('+(1/a.scale)+')',width:a.size+'px',height:a.size+'px'});
+    const {box}=a;
+    Object.assign(zone.style,{left:((a.originX-box.left+a.px/a.scale)/box.scale)+'px',top:((a.originY-box.top+a.py/a.scale)/box.scale)+'px',
+      transform:'scale('+(1/(a.scale*box.scale))+')',width:a.size+'px',height:a.size+'px'});
     const right=a.px+a.size/2>a.width/2;
     document.body.classList.toggle('pad-right',right);
     document.body.classList.toggle('pad-zoomed',a.scale>1.05);
     const hint=document.getElementById('interact-hint');
     if(hint){
       const collides=a.width<780&&a.px<a.width/2+89&&a.px+a.size>a.width/2-89;
-      hint.style.bottom=collides?Math.round(a.height-a.py+8)+'px':'';
+      hint.style.bottom=collides?Math.round((a.height-a.py+8)/box.scale)+'px':'';
     }
   }
   function queue(){if(!frame&&(edit||livePad?.isConnected))frame=requestAnimationFrame(adjust)}

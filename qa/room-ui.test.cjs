@@ -76,6 +76,16 @@ async function run(){
     assert.equal(get(phone,'#hn-url').value,earlyLink);
     await until(early,'#hn-cards');
     await until(phone,'#hn-cards');
+    await until(phone,'#hn-seats[data-states="online.online"]');
+    Object.defineProperty(early.document,'hidden',{value:true,configurable:true});
+    early.document.dispatchEvent(new early.Event('visibilitychange'));
+    await until(phone,'#hn-seats[data-states="online.away"]');
+    Object.defineProperty(early.document,'hidden',{value:false,configurable:true});
+    early.document.dispatchEvent(new early.Event('visibilitychange'));
+    await until(phone,'#hn-seats[data-states="online.online"]');
+    await click(early,'!pause');
+    await until(phone,'#hn-seats[data-states="online.offline"]');
+    await click(phone,'!pause');
     phone.close();early.close();
     unreachable=true;
     const cancel=page(baseURL+'#open-salon');
@@ -93,6 +103,7 @@ async function run(){
     get(v,'#hn-name').value='看客';
     await click(v,'!apply');await until(a,'.hn-queue','看客');
     await until(v,'#hn-body','申请已送达');assert.equal(get(v,'.heart-score'),null);
+    assert(get(v,'#hn-seats').hidden);
     await click(a,'!allow');await until(v,'#hn-body','已获准观战');
     const b=page(link);
     assert.ok(get(b,'[data-a="!watch"]'));
@@ -112,7 +123,19 @@ async function run(){
     await Promise.all([click(a,'next'),click(b,'next')]);
     await until(a,'.heart-exchange');await click(a,'passSwap');
     await until(b,'.heart-exchange');await click(b,'passSwap');
-    for(const w of [a,b]){await until(w,'.heart-pledge');await click(w,'select');await click(w,'pledge')}
+    for(const w of [a,b]){await until(w,'.heart-pledge');await click(w,'select')}
+    const selected=get(a,'[data-a="pledge"]');
+    assert(!selected.disabled);
+    b.dispatchEvent(new b.Event('pagehide'));
+    await until(a,'#hn-seats[data-states="online.away"]');
+    await until(v,'#hn-seats[data-states="online.away"]');
+    b.dispatchEvent(Object.assign(new b.Event('pageshow'),{persisted:true}));
+    await until(a,'#hn-seats[data-states="online.online"]');
+    assert.equal(selected,get(a,'[data-a="pledge"]'));
+    assert(!selected.disabled);
+    await until(b,'.heart-pledge');
+    if(get(b,'[data-a="pledge"]').disabled)await click(b,'select');
+    for(const w of [a,b])await click(w,'pledge');
     for(const w of [a,b,v])await until(w,'.heart-reveal');
     assert.equal(v.document.querySelectorAll('.pc').length,2);
     await click(a,'!stopWatching');await until(v,'#hn-body','已结束你的观战');

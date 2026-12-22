@@ -28,6 +28,7 @@ const errors={
 let room=null,link=null,model=null,preview=null,epoch=0,submitting=false;
 let selection=[],picked=[],prompt=0,letters=[],answers=[],netState='',statusTimer;
 let stamp='',confirming=false,lastPaint=0,returnFocus=null;
+let seats=[];
 const isOpen=()=>root.classList.contains('heart-online');
 const button=(label,action,cls='',disabled=false)=>btn(label,'!'+action,'',cls,disabled);
 const words=c=>[c.rounds?c.rounds+' 轮':'打到无牌',c.sea==='open'?'明海':'暗海',c.returned==='keep'?'还牌留海':'还牌可取'].join('　·　');
@@ -46,6 +47,7 @@ mode.onlineEntry=()=>{
 };
 function openPage(){
   RoomView.stop();TableChat.reset();
+  seats=[];
   const extra=room?.mode||preview?.mode;
   id('opening-curtain')?.click();closePanel();
   if(game||screen==='world')goHome();
@@ -56,6 +58,7 @@ function openPage(){
       <div>${headIcon}<div><b>${roomTitle()}</b><small id="hn-round">${extra?'好友房间':'双人联机'}</small></div></div>
       <span id="hn-status" role="status"></span>${button('离开','exit','small hn-exit')}
     </div>
+    <div id="hn-seats" aria-label="真人席在线状态" role="list" hidden></div>
     <div id="hn-note" role="status" hidden></div>
     <div id="hn-audience" hidden></div>
     <div id="hn-body"></div>
@@ -71,13 +74,13 @@ function openPage(){
     </dialog>
   </div>`;
   id('hn-confirm').addEventListener('cancel',()=>{confirming=false});
-  window.scrollTo(0,0);
+  (window.InnDisplay||window).scrollTo(0,0);
 }
 function paint(html,top=true){
   if(!isOpen())return;
   id('hn-body').innerHTML=html;
   mountImages(id('hn-body'));
-  if(top)window.scrollTo(0,0);
+  if(top)(window.InnDisplay||window).scrollTo(0,0);
 }
 function panel(title,description,actions=''){
   return `<section class="heart-game hn-panel">${cardsIcon}<h2>${title}</h2><p>${description}</p>
@@ -248,10 +251,32 @@ function waitingRoom(view,preparing=false){
   </section>`);
   id('hn-url').addEventListener('click',e=>e.target.select());
 }
+const seatStatus={online:'在线',away:'暂离',offline:'离线',empty:'待入座',unknown:'待同步'};
+function presence(list){
+  const box=id('hn-seats');
+  if(!box||!room)return;
+  if(Array.isArray(list))seats=list.slice(0,9).map(v=>Object.hasOwn(seatStatus,v)?v:'unknown');
+  else if(list===null)seats=[];
+  const pending=['offline','reconnecting','connecting'].includes(netState);
+  const status=seats.map((state,i)=>{
+    if(!pending||state==='empty')return state;
+    if(i===room.seat&&netState==='offline')return 'offline';
+    return 'unknown';
+  });
+  const key=status.join('.');
+  if(box.dataset.states===key)return;
+  box.dataset.states=key;
+  box.hidden=!status.length;
+  box.innerHTML=status.map((state,i)=>{
+    const label=(i===0?'房主':status.length===2?'2 号席':(i+1)+' 号席')+(i===room.seat?' · 我':'');
+    return `<span role="listitem" class="hn-presence" data-status="${state}"><i aria-hidden="true"></i>${label}<small>${seatStatus[state]}</small></span>`;
+  }).join('');
+}
 function stateMessage(value){
   if(!isOpen()||!id('hn-status')||netState===value)return;
   clearTimeout(statusTimer);
   netState=value;
+  presence();
   const badge=id('hn-status'),note=id('hn-note');
   badge.textContent=waiting[value]||'';badge.dataset.state=value;
   note.hidden=true;
@@ -283,6 +308,7 @@ function lockButtons(){
 function fail(code){
   TableChat.reset();RoomView.stop();
   if(!isOpen())openPage();
+  presence(null);
   const exit=root.querySelector('.hn-exit');if(exit)exit.textContent='离开';
   id('hn-round').textContent=room?.mode?'好友房间':'双人联机';
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
@@ -318,6 +344,7 @@ function launch(s){
   }
   link=net.connect(s,{
     status:value=>{if(token===epoch)stateMessage(value)},
+    presence:list=>{if(token===epoch)presence(list||null)},
     data:v=>{if(token===epoch)s.mode?receiveShared(v):receive(v,token)},
     chat:(list,viewer)=>{if(token===epoch)TableChat.room(s,list,viewer,(text,code)=>link?.chat(text,code))},
     sent:error=>{if(token===epoch)TableChat.sent(error)},
@@ -544,7 +571,7 @@ function handle(action,value){
     case '!share':return share(true);
     case '!exit':return askExit();
     case '!leave':return leave();
-    case '!pause':return finish();
+    case '!pause':link?.pause?.();return finish();
     case '!retry':
       if(link){stateMessage('connecting');link.retry()}
       return;
@@ -595,7 +622,7 @@ window.addEventListener('hashchange',()=>{
   }
   handleHash();
 });
-window.addEventListener('pagehide',()=>{if(link){link.stop();link=null;epoch++}});
+window.addEventListener('pagehide',()=>{if(link){link.away?.();link.stop();link=null;epoch++}});
 window.addEventListener('pageshow',event=>{
   if(event.persisted&&room&&!link&&isOpen())handleHash();
 });

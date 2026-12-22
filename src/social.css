@@ -34,11 +34,7 @@ body.in-world:not(.open):has(.sofa-bar) #toast{top:auto;bottom:19%;pointer-event
 .sofa-friends b,.sofa-friends small{display:block}
 .sofa-friends small{font-size:11px;opacity:.78;margin-top:3px}
 .sofa-link{width:100%;margin-bottom:12px}
-#stage .sofa-bar{position:fixed;left:50%;top:max(87px,calc(74px + env(safe-area-inset-top)));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;border-radius:18px;background:#0c2637ed;color:#fff0cf;gap:5px;white-space:nowrap;padding:6px 8px 6px 15px;border:1px solid #ebdeb251;box-shadow:0 5px 22px #0d132e26;z-index:3;max-width:98vw}
-#stage .sofa-bar b{font-size:14px;margin-right:6px}
-#stage .sofa-bar .btn{padding:8px 11px;font-size:13px;min-height:38px}
-@media(max-width:490px){.sofa-friends .btn{gap:6px;padding:8px 4px}.sofa-friends .facepic{flex-basis:31px;width:31px;height:31px}.sofa-friends b{font-size:13px}.sofa-friends small{font-size:10px}#stage .sofa-bar{top:max(84px,calc(70px + env(safe-area-inset-top)));padding:5px 6px 5px 10px}#stage .sofa-bar .btn{padding:6px 9px}}
-@media(max-height:480px){#stage .sofa-bar{top:auto;bottom:max(55px,env(safe-area-inset-bottom));left:auto;right:11px;transform:none}}
+@media(max-width:490px){.sofa-friends .btn{gap:6px;padding:8px 4px}.sofa-friends .facepic{flex-basis:31px;width:31px;height:31px}.sofa-friends b{font-size:13px}.sofa-friends small{font-size:10px}}
 /* 牌桌公聊与竞猜的表情托盘 */
 .tc-dialog{position:fixed;inset:auto;top:calc(var(--chat-top,0px) + var(--chat-vh,100dvh)/2);left:50%;transform:translate(-50%,-50%);margin:0;border:1px solid #94c9c570;background:radial-gradient(ellipse at 0 0,#244c58,#102335 65%);color:#fcf5dc;width:min(434px,97vw);height:min(680px,calc(var(--chat-vh,100dvh) - 18px));max-height:none;max-width:none;border-radius:23px;box-shadow:0 12px 42px #03091782;overflow:hidden;padding:15px;box-sizing:border-box;font:inherit}
 .tc-dialog[open]{display:flex;flex-direction:column;gap:9px}

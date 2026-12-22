@@ -884,9 +884,12 @@ function station(id,x,z){
  hotspots.push({type:'arcade',id,x,z,y:2.13,top:3.52,radius:1.07,label:title.replace(/ /g,''),zone:west?'west':'east'});
 }
 function warmSuit(i){return i===0?coral:pine}
+const loungeX=12.83,sofaZ=9.497,teaOffset=1.83;
+// 沙发前沿与茶几后沿的正中。角色、影子和交互区域共用这个落点。
+const guestZ=sofaZ-(.69+teaOffset-1.17/2)/2;
 function wings(){
  for(const side of [-1,1]){
-  const x=side*12.83;
+  const x=side*loungeX;
   const arcadeTop=pad(x,0,6.94,6.72,side<0?0x90394c:0x1d6b69);
   garland(x-3.65,x+3.65,4.97,-1.32,13);
   for(const s of [-1,1]){
@@ -896,7 +899,7 @@ function wings(){
   }
   station(side<0?'pairs':'tea',x-1.715,0);station(side<0?'darts':'lamps',x+1.715,0);
   // 南窗下的皮沙发、矮几和阅读灯。
-  nest(x,0,9.497,Math.PI,()=>{
+  nest(x,0,sofaZ,Math.PI,()=>{
    const loungeTop=pad(0,.92,6.97,4.75,side<0?pine:0x813945);
    soft(0,.456,0,4.34,.689,1.38,wood,.173);soft(0,1.079,-.47,4.23,1.37,.432,side<0?coral:pine,.147);
    for(let j=-1;j<=1;j++)soft(j*1.27,.817,.106,1.26,.36,1.06,side<0?0xa5424f:0x368890,.14);
@@ -905,12 +908,13 @@ function wings(){
     soft(i*1.55,1.308,.059,.67,.701,.261,ivory,.097,0,dielectric,-.23,i*.146);
     gem(i*1.55,1.33,.22,.127,brass);potted(i*2.89,loungeTop,-.34,1);
    }
-   soft(0,.716,1.83,2.55,.174,1.17,honey);
+   soft(0,.716,teaOffset,2.55,.174,1.17,honey);
    for(const a of [-1,1])for(const b of [-1,1])drum(a*1.06,.361,1.83+b*.412,.062,.603,brass);
    drink(-.5,.813,1.776);drink(.493,.813,1.848,pine);
    shelf(0,-1.398,3.4,0,true);
   });
   collisions.push({x,z:9.53,w:4.57,d:1.43},{x,z:7.66,w:2.63,d:1.24});
+  hotspots.push({type:'sofa',id:side<0?'west':'east',x,z:sofaZ-.25,y:1.25,top:1.72,radius:1.86,label:'沙发邀约'});
  }
 }
 function accents(def){
@@ -946,17 +950,40 @@ function placeShadow(actor,x,z){
  footprints.setMatrixAt(actor.index,matrix.setPosition(x,.105,z));
  footprints.instanceMatrix.needsUpdate=true;
 }
+function setExpressions(){
+ for(const a of actors){
+  const pose=config.pose?.(a.id)||'';
+  if(a.pose===pose)continue;
+  a.pose=pose;
+  if(a.base)a.updateFace();
+ }
+}
 function addActor(id,x,z,height){
  const index=ids.indexOf(id),width=height*artAspect[index];
  const geo=keep(new T.PlaneGeometry(width,height));
  const mat=keep(new T.MeshBasicMaterial({transparent:true,toneMapped:false,depthWrite:false,alphaTest:.025,fog:false}));
  const mesh=new T.Mesh(geo,mat);mesh.position.set(x,height/2+.05,z);group.add(mesh);
- const entry={id,index,mesh,greet:-5,standing:true,liveOffset:0};
+ const entry={id,index,mesh,greet:-5,standing:true,liveOffset:0,pose:config.pose?.(id)||''};
  placeShadow(entry,x,z);actors.push(entry);
  if(config.art){
-  const map=new T.TextureLoader().load(config.art(id),()=>{invalidate()},undefined,()=>{
+  let version=0;
+  entry.updateFace=async()=>{
+   const job=++version,texture=images.get(id);
+   let pixels=entry.base;
+   if(entry.pose){
+    try{pixels=await window.DeepseaPortraits.expression(id,entry.pose,entry.base)}
+    catch{pixels=entry.base}
+   }
+   if(job!==version||images.get(id)!==texture||dead)return;
+   texture.image=pixels;texture.needsUpdate=true;invalidate();
+  };
+  const loaded=texture=>{
+   entry.base=texture.image;invalidate();
+   if(entry.pose)entry.updateFace();
+  };
+  const map=new T.TextureLoader().load(config.art(id),loaded,undefined,()=>{
    if(!config.originalArt||images.get(id)!==map)return;
-   const fallback=new T.TextureLoader().load(config.originalArt(id),invalidate);
+   const fallback=new T.TextureLoader().load(config.originalArt(id),loaded);
    fallback.colorSpace=T.SRGBColorSpace;
    if(mat.map===map)mat.map=fallback;
    images.set(id,fallback);map.dispose();
@@ -1018,7 +1045,7 @@ function layout(id){
  const seats=collisions.filter(c=>c.chair);
  seats.forEach((c,i)=>hotspots.push({type:'chair',id:String(i),x:c.x,z:c.z,y:.82,radius:.53,label:'坐下休息'}));
  hotspots.push({type:'table',id:id==='hall'?'classic':id,x:0,z:3.8,projectZ:0,y:1.25,radius:1.61,label:'入座 · '+def.name});
- navSpots=hotspots.filter(h=>['arcade','prop','character','event','table'].includes(h.type));
+ navSpots=hotspots.filter(h=>['arcade','prop','character','event','table','sofa','painting'].includes(h.type));
  markerRoot=null;focus=null;near=null;
  config.onScene?.(active,def);drawMap();invalidate();
 }
@@ -1098,7 +1125,8 @@ function clear(){
  windowMaps=[];animators=[];baseGeom?.clear();
 }
 
-const portraitScreen=()=>window.innerWidth/window.innerHeight<.77;
+const frameBox=()=>window.InnDisplay?.box||{width:window.innerWidth,height:window.innerHeight,cols:window.innerWidth,rows:window.innerHeight,top:0,left:0,scale:1};
+const portraitScreen=()=>frameBox().width/frameBox().height<.77;
 function enter(id='hall',opts={}){
  if(!supported)return false;
  dismissGuest();
@@ -1144,19 +1172,25 @@ function dismissGuest(){
   position={x:0,z:portraitScreen()?10.55:8};updateCamera();sendPosition();
  }
 }
-function invite(id){
+function sofaCamera(actor,x){
+ const halfFov=Math.tan(camera.fov*Math.PI/360);
+ const distance=Math.max(2.12,2/halfFov);
+ const face=actor.mesh.geometry.parameters.height*.86+.05;
+ const pitch=Math.atan2(face-(config.eyeHeight||1.7),distance)-Math.atan(.47*halfFov);
+ position={x,z:guestZ-distance};
+ look={yaw:Math.PI,pitch};
+}
+function invite(id,lounge){
  const actor=actors.find(a=>a.id===id),spot=hotspots.find(h=>h.type==='character'&&h.id===id);
  if(!supported||!actor||!spot||!['walk','seated'].includes(view))return false;
  if(seated!==null)stand();
- const side=zone()==='west'?-1:1;
- const x=side*10.55,z=7.78;
- const at={x:side*11.85,z:4.83};
- if(hit(at.x,at.z))return false;
+ const side=(lounge||zone())==='west'?-1:1;
+ const x=side*loungeX;
  dismissGuest();
  window.DeepseaPortraits?.stopWorld();
  invited={actor,spot,x:spot.x,z:spot.z};
- moveGuest(invited,x,z);
- position=at;look={yaw:Math.atan2(at.x-x-side*.34,at.z-z),pitch:-.115};
+ moveGuest(invited,x,guestZ);
+ sofaCamera(actor,x);
  keys.clear();move={x:0,y:0};drag=null;activeZone='';
  toggleMap(false);signal(id);updateCamera();sendPosition();
  return true;
@@ -1246,7 +1280,7 @@ function updateCamera(){
   // 抬头时按视线选取吊灯，防止附近的牌桌抢走交互。
   if(look.pitch>.10&&Math.hypot(position.x,position.z)<6.5){
    const lamp=hotspots.find(h=>h.type==='prop'&&h.id==='light'),p=lamp&&project(lamp);
-   if(p&&Math.abs(p.x-window.innerWidth/2)<p.radius&&Math.abs(p.y-window.innerHeight/2)<p.radius)best=lamp;
+   if(p&&Math.abs(p.x-frameBox().cols/2)<p.radius&&Math.abs(p.y-frameBox().rows/2)<p.radius)best=lamp;
   }
   if(best!==near){near=best;config.onNear?.(near)}
  }else if(near){near=null;config.onNear?.(null)}
@@ -1257,7 +1291,11 @@ function project(h,high=false){
  const center=new T.Vector3(h.x,y,h.projectZ??h.z);
  const dist=center.distanceTo(camera.position);center.project(camera);
  if(center.z>1||center.z< -1||Math.abs(center.x)>1.24||Math.abs(center.y)>1.24)return null;
- return {x:(center.x+1)*.5*window.innerWidth,y:(1-center.y)*.5*window.innerHeight,dist,radius:Math.max(23,(h.radius??.386)*window.innerHeight/(2*dist*Math.tan(camera.fov*Math.PI/360)))};
+ return {x:(center.x+1)*.5*frameBox().cols,y:(1-center.y)*.5*frameBox().rows,dist,radius:Math.max(23,(h.radius??.386)*frameBox().rows/(2*dist*Math.tan(camera.fov*Math.PI/360)))};
+}
+function atClient(x,y){
+ const f=frameBox();
+ return objectAt((x-f.left)/f.scale,(y-f.top)/f.scale);
 }
 function objectAt(x,y){
  if(blocked||view!=='walk')return null;
@@ -1268,7 +1306,7 @@ function objectAt(x,y){
   if(zone()!==spot)continue;
   const p=project(h);if(!p||p.dist>20)continue;
   const dx=(x-p.x)/p.radius,dy=(y-p.y)/p.radius;
-  const height=h.type==='character'?1.88:h.type==='table'?.48:h.type==='arcade'?1.26:1;
+  const height=h.type==='character'?1.88:h.type==='table'||h.type==='sofa'?.48:h.type==='arcade'?1.26:1;
   const d=Math.hypot(dx,dy/height)+p.dist*.006;
   if(d<score){score=d;best=h}
  }
@@ -1295,7 +1333,7 @@ function drawMarkers(){
    el.addEventListener('click',()=>useTarget(h));root.appendChild(el);h.marker=el;
   }
  }
- const where=zone(),narrow=window.innerWidth<740;
+ const where=zone(),narrow=frameBox().cols<740;
  if(activeZone!==where){
   activeZone=where;
   for(const b of document.querySelectorAll('[data-a="@district"]'))b.setAttribute('aria-pressed',String(b.dataset.v===where));
@@ -1303,6 +1341,7 @@ function drawMarkers(){
   if(caption)caption.textContent=where==='west'?'西厅 · 游艺间':where==='east'?'东厅 · 茶歇室':SCENES[active].name;
  }
  const rects=[];
+ let sofaInView=false;
  for(const h of navSpots){
   const el=h.marker;
   const p=project(h,true),station=h.type==='arcade',npc=h.type==='character';
@@ -1315,21 +1354,24 @@ function drawMarkers(){
   if(show&&h.type==='table'&&focus!==h)show=false;
   if(show&&narrow&&h.type==='prop'&&focus!==h&&near!==h)show=false;
   if(show){
-   const border=station?50:npc?43:47;
-   const top=window.innerHeight<500?65:narrow?77:84;
+   const border=h.type==='sofa'?65:station?50:npc?43:47;
+   const top=frameBox().rows<500?65:narrow?77:84;
    // 横屏时游戏机的上沿离菜单很近，标签下移到机器面板内。
    if(station&&p.y>=-10&&p.y<top)p.y=top+5;
-   if(p.x<10||p.x>window.innerWidth-10||p.y<top||p.y>window.innerHeight-113)show=false;
-   p.x=Math.max(border,Math.min(window.innerWidth-border,p.x));
+   if(p.x<10||p.x>frameBox().cols-10||p.y<top||p.y>frameBox().rows-113)show=false;
+   p.x=Math.max(border,Math.min(frameBox().cols-border,p.x));
    if(rects.some(([x,y])=>Math.abs(x-p.x)<(station?91:82)&&Math.abs(y-p.y)<38))show=false;
    if(show)rects.push([p.x,p.y]);
   }
   if(el.hidden===show)el.hidden=!show;
   if(!show)continue;
+  if(h.type==='sofa')sofaInView=true;
   const value=(station?'▶　':h.type==='event'?'✦ ':h.type==='prop'?'◇ ':'')+label;
   if(el.textContent!==value)el.textContent=value;
   el.style.transform='translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) translate(-50%,-50%)';
  }
+ const call=document.getElementById?.('sofa-call');
+ if(call)call.hidden=where==='main'||sofaInView||blocked||view!=='walk';
 }
 let dirty=true,lastCamera='',lastPaint=0,lastLimit=0,renderScale=1,lowPower=false;
 let slowFrames=0,optimalFrames=0,asleep=false,wasBlocked=false;
@@ -1342,8 +1384,9 @@ function setQuality(flag){
 function resize(){
  if(!renderer)return;
  tuneScene(lowPower||renderScale<.82);
- const w=window.innerWidth,h=window.innerHeight;
+ const {width:w,height:h}=frameBox();
  camera.fov=w/h<.77?Math.max(84,Math.min(99,Math.atan(.49*h/w)*360/Math.PI)):w/h<1.16?74:62;camera.aspect=w/h;camera.updateProjectionMatrix();
+ if(invited)sofaCamera(invited.actor,invited.spot.x);
  const cap=Math.sqrt((lowPower?1200000:2380000)/(w*h));
  const ratio=Math.max(.38,Math.min(window.devicePixelRatio||1,1.55,cap)*renderScale);
  if(renderer.setDrawingBufferSize)renderer.setDrawingBufferSize(w,h,ratio);
@@ -1379,8 +1422,9 @@ function animate(t){
   lastLimit=0;asleep=true;return;
  }
  if(asleep){asleep=false;invalidate()}
- if(blocked){
+ if(blocked&&!invited){
   if(!wasBlocked){window.DeepseaPortraits?.stopWorld();drawMarkers();wasBlocked=true}
+  if(dirty){updateCamera();renderer.render(scene,camera);dirty=false}
   lastLimit=0;return;
  }
  if(wasBlocked){wasBlocked=false;invalidate()}
@@ -1477,7 +1521,7 @@ function init(opts={}){
  });
  canvas.addEventListener('pointermove',e=>{
   if(!drag){
-   if(!blocked){focus=objectAt(e.clientX,e.clientY);canvas.style.cursor=focus?'pointer':'grab'}
+   if(!blocked){focus=atClient(e.clientX,e.clientY);canvas.style.cursor=focus?'pointer':'grab'}
    return;
   }
   if(drag.id!==e.pointerId||blocked)return;
@@ -1489,11 +1533,11 @@ function init(opts={}){
  const end=e=>{
   if(drag?.id!==e.pointerId)return;
   const tap=!drag.moved&&e.type==='pointerup';drag=null;canvas.style.cursor='grab';
-  if(tap)useTarget(objectAt(e.clientX,e.clientY));
+  if(tap)useTarget(atClient(e.clientX,e.clientY));
  };
  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  canvas.addEventListener('pointerleave',()=>{focus=null});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();supported=false;config.onStatus?.('lost')});canvas.addEventListener('webglcontextrestored',()=>{location.reload()});config.onStatus?.('ready');return true;
 }
-window.DeepseaWorld={SCENES,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
+window.DeepseaWorld={SCENES,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
 })();

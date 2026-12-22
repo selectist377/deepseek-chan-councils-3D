@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=requir
 const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
-const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','world','portraits','shell','arcade','controls','court','social','expedition'];
+const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','display','world','portraits','shell','arcade','tea-ui','controls','court','social','expedition'];
 const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const POSES=['thumb','poster','stand','table','guess-still','smile-still','idle-lite','guess-lite','smile-lite','idle-wide','guess-wide','smile-wide'];
@@ -24,7 +24,9 @@ function buildHtml(web=false){
  if(drafts.length!==25)throw new Error('Expected 25 drafts, got '+drafts.length);
  let css=['style.css','world.css','heart.css','winter.css','portraits.css'].map(n=>readText('src/'+n)).join('\n');
  if(web)css+='\n'+readText('src/heart-online.css');
- css+='\n'+readText('src/social.css');
+ css+='\n'+readText('src/social.css')+'\n'+readText('src/saloon.css');
+ // 仅转换样式表的视口长度。未指定画幅时仍用浏览器自己的动态视口单位。
+ css=css.replace(/(-?(?:\d*\.)?\d+)(d?v[wh])\b/g,'calc($1 * var(--game-$2,1$2))');
  const scene=read('src/harbor.svg').toString('base64');
  css=css.replace(/__HARBOR__/g,'data:image/svg+xml;base64,'+scene);
  const icon=read('native/icons/councils.png').toString('base64');
@@ -85,7 +87,7 @@ function buildHtml(web=false){
  const engine=web?'<script src="vendor/three.min.js"></script>':animated.join('\n')+'\n<script>\n'+third+'\n</script>';
  const js="'use strict';\n"+data+SCRIPTS.map(n=>readText('src/'+n+'.js')).join('\n')+(web?'\n'+ONLINE.map(readText).join('\n'):'');
  if((js+third).toLowerCase().includes('</script'))throw new Error('Unsafe embedded script close tag');
- const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位动态立绘角色，十二种牌局，四款小游戏，十三间可探索的厅室。可在好友房观战聊天，或在酒馆邀请角色聊剧情。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
+ const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位动态立绘角色，十二种牌局，四款小游戏，十三间可探索的厅室。可在好友房观战聊天，或在酒馆邀请角色聊剧情。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><div id="game-scroll"><main id="stage"></main></div><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
  if(web){
   const index=path.join(ROOT,'index.html');
   fs.writeFileSync(index,html,'utf8');

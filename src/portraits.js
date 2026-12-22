@@ -33,6 +33,34 @@ window.DeepseaPortraits=(()=>{
     return stills.get(key);
   }
 
+  // 七张表情共用 768 × 640 的上半身取景。只把脸部写入同一张全身纹理，
+  // 避免多一层半身图，也避免给七个人各开一个动画解码器。
+  const faceCenters={
+    deepseek:[370,218,94],chatgpt:[390,183,81],claude:[383,172,82],
+    gemini:[379,220,88],qianwen:[386,196,84],zhipu:[383,207,83],grok:[430,256,98]
+  };
+  async function expression(id,pose,base){
+    if(!base||!faceCenters[id]||!['guess','smile'].includes(pose))return base;
+    const frame=new Image();
+    frame.src=staticArt(id,pose+'-still');
+    await frame.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=base.naturalWidth;canvas.height=base.naturalHeight;
+    const scale=canvas.width/734;
+    const ctx=canvas.getContext('2d');
+    const [x,y,size]=faceCenters[id];
+    ctx.setTransform(scale,0,0,scale,-17*scale,-32*scale);
+    ctx.drawImage(frame,0,0,768,640);
+    const mask=ctx.createRadialGradient(x,y,size*.70,x,y,size);
+    mask.addColorStop(0,'#fff');mask.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.globalCompositeOperation='destination-in';
+    ctx.fillStyle=mask;ctx.fillRect(0,0,768,640);
+    ctx.resetTransform();
+    ctx.globalCompositeOperation='destination-over';
+    ctx.drawImage(base,0,0);
+    return canvas;
+  }
+
   function setImage(img,mode){
     const id=img.dataset.art,target=staticArt(id,mode);
     img.decoding='async';
@@ -65,6 +93,7 @@ window.DeepseaPortraits=(()=>{
     if(!manifest[id]){img.src=art(id);return}
     if(img.closest('.facepic,.visit-friends'))return setImage(img,'thumb');
     const holder=img.parentElement;
+    if(holder.matches('.dialogue-portrait[data-expression]'))return setImage(img,holder.dataset.expression+'-still');
     if(holder.matches('.figure,.gallery,.dialogue-portrait')){
       return setImage(img,holder.dataset.pose==='original'?'original':
         holder.dataset.pose==='idle'?'poster':'table');
@@ -181,12 +210,12 @@ window.DeepseaPortraits=(()=>{
       stage?.querySelector('.figure[data-pose]');
     if(!holder||document.hidden||!hasURLs()){
       watch(null);
-      if(active?.world&&!modal&&!document.hidden&&!blocked()&&stage?.classList.contains('world'))return;
+      if(active?.world&&(!modal||popup.querySelector('.sofa-story'))&&!document.hidden&&!blocked()&&stage?.classList.contains('world'))return;
       return stop();
     }
     const img=holder.querySelector('img[data-art]'),id=img?.dataset.art;
     const action=holder.dataset.pose;
-    if(!id||!['idle','guess','smile'].includes(action)||blocked()){
+    if(!id||holder.dataset.expression||!['idle','guess','smile'].includes(action)||blocked()){
       watch(null);stop();
       if(id)galleryStill(holder);
       return;
@@ -286,7 +315,7 @@ window.DeepseaPortraits=(()=>{
     }catch(_){if(active===s){unavailable.add(s.world);stop()}}
   }
   function world(actor,paint){
-    if(!actor||typeof ImageDecoder!=='function'||blocked()||document.hidden||
+    if(!actor||actor.pose||typeof ImageDecoder!=='function'||blocked()||document.hidden||
        preference==='lite'||unavailable.has(actor))return stopWorld();
     if(active&&(!active.world||active.world===actor))return;
     stopWorld();
@@ -307,7 +336,7 @@ window.DeepseaPortraits=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else sync()});
   window.addEventListener('pagehide',()=>{stop();cache.clear();bytesCached=0});
   window.addEventListener('pageshow',sync);
-  return {mount,sync,configure,preview,staticArt,world,stopWorld,
+  return {mount,sync,configure,preview,staticArt,expression,world,stopWorld,
     get state(){return {mode:blocked()?'still':light()?'lite':'wide',
       action:active?.world?'world':active?.action||'',ready:!!active?.ready,
       actor:active?.world?.id||active?.host?.querySelector('img[data-art]')?.dataset.art||'',

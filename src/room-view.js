@@ -123,6 +123,7 @@ const RoomView=(()=>{
       ${v.over?`<div class="panel hn-result"><h2>${esc(v.over.headline)}</h2><p>${esc(v.over.detail)}</p></div>`:''}
       <div id="hn-cards" class="play stack"></div>${confirm}</section>`;
     id('hn-cards').append(board);
+    if(v.mode==='tea'&&!watch)TeaControls.bind(box);
     if(v.aim)aim(v.aim,watch);
     if(Object.hasOwn(INN_GAMES,v.mode)&&v.over&&!watch&&s.credited!==v.match){
       if(DeepseaApp.creditMini(v.mode,v.points)){
@@ -133,7 +134,7 @@ const RoomView=(()=>{
     if(v.until&&id('clock')){id('clock').dataset.until=v.until;clock();clockTimer=setInterval(clock,1000)}
     mountImages(box);
     const top=!before||before.round!==v.round||before.phase!==v.phase||before.match!==v.match;
-    if(top)window.scrollTo(0,0);
+    if(top)(window.InnDisplay||window).scrollTo(0,0);
     else if(oldPool&&box.querySelector('.smallpool'))box.querySelector('.smallpool').scrollTop=oldPool;
   }
   function flip(v){

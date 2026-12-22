@@ -9,7 +9,7 @@
     "test:winter": "node qa/winter-browser.cjs && node qa/winter-browser.cjs edge",
     "test:heart": "node qa/heart.test.cjs",
     "test:room": "node qa/room-table.test.cjs",
-    "test:service": "node qa/room-service.test.cjs && node qa/rooms-modes.test.cjs && node qa/parlor-service.test.cjs && node qa/room-ui.test.cjs",
+    "test:service": "node qa/room-service.test.cjs && node qa/presence.test.cjs && node qa/rooms-modes.test.cjs && node qa/parlor-service.test.cjs && node qa/room-ui.test.cjs",
     "build:service": "node tools/build-rooms.cjs",
     "test:room:web": "node qa/room-browser.cjs && node qa/room-browser.cjs --hidden",
     "test:web": "node qa/pages-browser.cjs && node qa/heart-browser.cjs",

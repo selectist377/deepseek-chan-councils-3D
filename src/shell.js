@@ -174,7 +174,7 @@ function render(top=false){
   const pool=root.querySelector('.smallpool')?.scrollTop||0;
   root.className=screen;root.innerHTML=header()+(game?drawTable():screen==='setup'?setup(chosen):home());mountImages(root);
   if(screen==='setup')seatsInfo();
-  if(top)window.scrollTo(0,0);else if(pool&&root.querySelector('.smallpool'))root.querySelector('.smallpool').scrollTop=pool;
+  if(top)(window.InnDisplay||window).scrollTo(0,0);else if(pool&&root.querySelector('.smallpool'))root.querySelector('.smallpool').scrollTop=pool;
 }
 function closePanel(){if(!panel)return;overlay.hidden=true;overlay.replaceChildren();root.inert=false;document.body.classList.remove('open');panel='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;window.DeepseaPortraits?.sync()}
 function show(id,title,body,cls=''){

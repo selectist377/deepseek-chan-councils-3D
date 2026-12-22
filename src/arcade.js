@@ -30,7 +30,7 @@ function lampSolution(board){
  return best;
 }
 const dartCursor=(ms,n)=>Math.sin(ms*.001*(1.98+n*.165)-Math.PI/2)*.996;
-function createInnArcade({open,profile,save,room=null}){
+function createInnArcade({open,profile,save,room=null,teaUI=null}){
  let run=null,timer=null,raf=null;
  const data=()=>{
   const p=profile();
@@ -73,8 +73,10 @@ function createInnArcade({open,profile,save,room=null}){
   if(room){room.html=html.replaceAll('data-a="@miniAct"','data-a="arcade"');return}
   if(panel==='mini'&&overlay.querySelector('.parlor')?.dataset.mini===run.id){
    const area=overlay.querySelector('.modal-body'),offset=area.scrollTop;
+   if(run.id==='tea'&&teaUI?.update(area,html))return;
    area.innerHTML=html;mountImages(area);area.scrollTop=offset;
   }else open('mini',title(run.id),html,'inn-modal mini-'+run.id);
+  if(run.id==='tea')teaUI?.bind(overlay.querySelector('.modal-body'));
  }
  function credit(id,score){
   const st=record(id),low=id==='pairs'||id==='lamps';
@@ -210,7 +212,7 @@ function createInnArcade({open,profile,save,room=null}){
   else if(/^add[0-3]$/.test(v)&&s.recipe.length<3)s.recipe.push(+v[3]);
   else if(v==='serve'&&s.recipe.length===3){
    if(flavor(s.recipe).join()!==flavor(recipe).join()){
-    s.wrong++;s.recipe=[];s.note='风味还差一点，换个配方再试试。';return teaView();
+    s.wrong++;s.recipe=[];s.note='已清杯，请重新加三勺。'+(s.hinted?'用料　'+recipe.map(i=>goods[i][0]).join(' ＋ '):'');return teaView();
    }
    s.score+=Math.max(0,100-10*s.wrong);s.served++;sound('flip');
    if(s.served===3)return complete(s.score,'三位客人都喝到了想要的茶。满分 300。');

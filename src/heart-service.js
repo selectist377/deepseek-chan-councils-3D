@@ -109,11 +109,24 @@ const HeartChannel=(()=>{
       if(!['busy','network'].includes(reason))forget(s.id);
       events.error(reason);
     }
+    // 页面进后台时只送出席位状态，不等待回包，不中断正在提交的选牌或聊天。
+    let leftScreen=false;
+    function leaveScreen(presence){
+      if(!active||!s.started||observer||leaving||!navigator.onLine)return;
+      if(leftScreen&&presence==='away')return;
+      leftScreen=true;
+      fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',keepalive:true,
+        body:JSON.stringify({op:'sync',since,token:s.token,id:s.id,presence})}).catch(()=>{});
+    }
+    function away(){
+      if(busy&&!job&&s.started){seq++;ctl?.abort();busy=false}
+      leaveScreen('away');
+    }
     async function request(data,abort,deadline=12500){
       const timeout=setTimeout(()=>abort.abort(),deadline);
       try{
         const res=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
-          signal:abort.signal,body:JSON.stringify({...data,token:s.token,id:s.id})});
+          signal:abort.signal,body:JSON.stringify({...data,token:s.token,id:s.id,presence:document.hidden?'away':'online'})});
         if(!res.ok)throw Error('暂时无法连接');
         const r=await res.json();
         if(!r||r.error==='retry'||r.error==='unavailable')throw Error('稍后重试');
@@ -125,7 +138,7 @@ const HeartChannel=(()=>{
     function use(data,force=false){
       const status=()=>notice(observer?(watching?'watching':'pending'):currentView&&currentView.phase!=='waiting'?'connected':'waiting');
       if(data.unchanged&&since>=0&&since===data.rev){
-        networkOK=true;connected=true;status();return;
+        networkOK=true;connected=true;status();events.presence?.(data.seats);return;
       }
       if(s.version===3){
         if(!s.started&&s.seat===1&&Number.isInteger(data.seat)&&data.seat>=1&&data.seat<definition(s.mode).max)s.seat=data.seat;
@@ -145,6 +158,7 @@ const HeartChannel=(()=>{
       }
       networkOK=true;connected=true;watching=data.role==='spectator';currentView=data.view;
       status();
+      events.presence?.(data.seats);
       if(data.role!=='waiting')events.chat?.(data.messages||[],data.viewer);
       const meta={role:data.role,people:data.people||[],open:data.open,count:data.count||0};
       const metaJSON=JSON.stringify(meta);
@@ -164,7 +178,7 @@ const HeartChannel=(()=>{
     async function pump(){
       if(!active||!initial||busy||leaving)return;
       if(s.until<=Date.now())return fatal('expired');
-      if(document.hidden&&!job&&s.started){schedule(12000);return}
+      if((document.hidden||leftScreen)&&!job&&s.started){schedule(12000);return}
       if(!navigator.onLine&&!manual){networkOK=false;notice('offline');schedule(4000);return}
       manual=false;
       busy=true;
@@ -212,7 +226,8 @@ const HeartChannel=(()=>{
       if(!active||!initial||leaving)return;
       if(force===true)manual=true;
       if(!navigator.onLine){networkOK=false;notice('offline')}
-      if(document.hidden&&!job)return;
+      if(document.hidden){away();return}
+      leftScreen=false;
       if(busy&&!job&&(s.started||manual)){seq++;ctl?.abort();busy=false}
       if(!busy)schedule(0);
     }
@@ -263,7 +278,7 @@ const HeartChannel=(()=>{
       forget(s.id);stop();return true;
     }
     start().catch(()=>fatal('network'));
-    return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:()=>wake(true),read,write,
+    return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:()=>wake(true),away,pause:()=>leaveScreen('offline'),read,write,
       chat:(text,stamp)=>enqueue({op:'chat',text,stamp,nonce:encode(random(16))}),
       get persistent(){return persistent},get connected(){return connected}};
   }

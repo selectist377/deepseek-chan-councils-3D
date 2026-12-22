@@ -1,0 +1,143 @@
+/* 自选画幅下，把固定菜单、画布和提示留在同一个坐标系内。 */
+#game-scroll{display:contents}
+html.game-framed{height:100%;overflow:hidden;background:#050d18}
+.game-framed body{position:fixed;min-width:0;min-height:0;overflow:hidden;transform-origin:0 0}
+.game-framed #game-scroll{display:block;width:100%;height:100%;overflow:auto;overscroll-behavior:contain}
+.game-framed :is(.in-world,.open,.opening) #game-scroll{overflow:hidden}
+.game-framed #stage{min-width:0;min-height:100%}
+.game-framed #overlay .modal{max-height:100%;max-width:100%}
+#overlay .frame-modal{width:min(492px,100%);color:#f0f7fd}
+#frame-options{display:grid;gap:14px;font-size:16px}
+#frame-options b{font-weight:600;color:#f9e2bc}
+.frame-line,.frame-line>div,.frame-slider,.frame-end{display:flex;align-items:center;gap:12px}
+.frame-line{justify-content:space-between}
+.frame-line output{font-size:24px;color:#97ebdf;font-variant-numeric:tabular-nums}
+.frame-preview{display:grid;place-items:center;width:68px;height:44px;padding:5px;background:#040d18;border-radius:6px;border:1px solid #456079}
+.frame-preview i{display:block;max-height:100%;background:linear-gradient(140deg,#239ba3,#8cd5c5);border-radius:2px;box-shadow:inset 0 0 0 1px #93e9dc}
+.frame-slider input{min-width:0;flex:1;accent-color:#86ecdc;touch-action:pan-y}
+#frame-options .frame-slider .btn{font:23px/1 system-ui;width:44px;min-height:44px;padding:4px}
+.frame-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#frame-options .frame-grid .btn{padding:9px 6px;letter-spacing:0;font-size:15px;min-height:42px}
+#frame-options [aria-pressed="true"]{color:#0c3039;background:#95eadc;border-color:#acfff1}
+.frame-size{color:#a9ddd3;font-size:14px}
+#frame-options p{color:#b0c6d8;line-height:1.65;font-size:14px;margin:0}
+.frame-end>*{flex:1}
+@media(max-height:520px){
+ #frame-options{gap:9px}
+ #frame-options p,.frame-preview{display:none}
+ #frame-options .frame-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #frame-options .frame-grid .btn{padding-inline:1px;font-size:14px}
+ #overlay .frame-modal .modal-body{padding:10px 15px}
+}
+/* 表情栏每人只有一个图像槽位，慢网切换也不会在底层留下原画。 */
+#overlay .mood-modal{width:min(780px,100%)}
+.mood-help{font-size:14px;color:#bccee3;line-height:1.6;margin:0 0 14px}
+.mood-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mood-row{padding:9px;display:flex;gap:12px;align-items:center;border-radius:14px;background:#10283d;border:1px solid #82bfce33;color:#ffdfa8}
+.mood-row>div{flex:1;min-width:0}
+.mood-row img{width:73px;height:83px;object-fit:cover;object-position:50% 0;border-radius:10px;background:radial-gradient(ellipse at 50% 42%,#376281,#102238)}
+.mood-row b{font-size:16px;font-weight:600}
+.mood-row [role="group"],.mood-all>div{display:grid;gap:5px;grid-template-columns:repeat(3,1fr);margin-top:7px}
+.mood-all{margin:0 0 13px;padding:9px 12px;background:#183e50}
+.mood-all>div{margin:0 0 0 auto;max-width:300px}
+#overlay .mood-row .btn{font-size:14px;min-height:40px;padding:6px 2px;letter-spacing:0;min-width:0}
+#overlay .mood-row .btn[aria-pressed="true"]{background:#99ebdc;color:#0e3243;border-color:#c5ffef}
+@media(max-width:746px){
+ .mood-list{grid-template-columns:1fr}
+ #overlay .mood-modal .modal-body{padding:13px}
+ .mood-row{gap:8px}
+ .mood-row img{width:62px;height:74px}
+}
+#overlay .sofa-story .section-head{gap:7px}
+#overlay .sofa-story .section-head h2{margin-right:auto}
+#overlay .sofa-story .section-head .btn{flex:none}
+#overlay .sofa-story .modal-body[hidden]{display:none}
+@media(max-width:430px){
+ body #overlay .sofa-story .section-head{padding-inline:9px}
+ body #overlay .sofa-story .section-head h2{font-size:16px}
+ body #overlay .sofa-story .section-head .btn{font-size:13px;padding-inline:8px}
+ body.sofa-conversation #overlay .sofa-story{max-height:53%}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #frame-options{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;column-gap:18px}
+ #frame-options .frame-line,#frame-options .frame-slider,#frame-options .frame-size{grid-column:1}
+ #frame-options>b{grid-column:2;grid-row:1}
+ #frame-options .frame-grid{grid-column:2;grid-row:2/4;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #frame-options .frame-end{grid-column:1/-1}
+ #frame-options .frame-grid .btn{min-height:34px;padding-block:4px}
+ #frame-options .frame-size{font-size:12px}
+ #frame-options .frame-slider{gap:4px}
+ #frame-options .frame-slider .btn{width:33px;min-height:35px}
+}
+/* 沙发小叙保留场内唯一的角色，窄屏下把选项置于两只茶杯前。 */
+#stage #sofa-call,#stage .inn-dot.dot-sofa{
+ background:linear-gradient(130deg,#ffe6bd,#ffd5a6);color:#492a28;
+ border:1px solid #ffeccd;box-shadow:0 4px 18px #130b2459;font-weight:700;font-size:14px;
+ min-height:42px;line-height:1.25;white-space:nowrap;border-radius:24px;padding:8px 16px;pointer-events:auto
+}
+#stage #sofa-call{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(82px + env(safe-area-inset-top));cursor:pointer;z-index:3}
+#stage #sofa-call:before,#stage .inn-dot.dot-sofa:before{content:'✦';margin-right:6px;color:#91472d}
+#stage .inn-dot.dot-sofa:after{border-top-color:#ffdab3}
+#stage #sofa-call[hidden]{display:none}
+#stage .inn-dot.dot-sofa:is(:hover,:focus-visible),#stage #sofa-call:is(:hover,:focus-visible){background:#fff5df;outline:2px solid #ffda8d}
+@media(max-height:500px){
+ #stage #sofa-call{left:12px;top:62px;min-height:36px;padding:6px 10px;font-size:13px}
+}
+.sofa-conversation #stage,.sofa-conversation #world-map-toggle,.sofa-conversation #world-map-panel{visibility:hidden}
+body.sofa-conversation #overlay{justify-content:center;align-items:flex-end;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 10px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent 38%,#06102478)}
+body.sofa-conversation #overlay .sofa-story{
+ max-height:51%;width:min(680px,100%);background:linear-gradient(145deg,#102c41f7,#0b2235fa 62%,#12354af7);
+ border:1px solid #f8ce8975;box-shadow:0 10px 34px #020e219e,inset 0 0 0 3px #a6cbcd0c;border-radius:19px;
+}
+body #overlay .sofa-story .section-head{padding:8px 14px;border-bottom:1px solid #fddca42b;min-height:0;flex:none;background:#153245}
+body #overlay .sofa-story .section-head h2{font-size:18px}
+body #overlay .sofa-story .section-head .btn{font-size:14px;min-height:34px;padding:6px 12px}
+#overlay .sofa-story .modal-body{display:grid;gap:10px;padding:12px 16px 13px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.sofa-kicker,.sofa-foot{font-size:13px;color:#93dacc}
+#overlay .sofa-story .dialogue-text{font-size:16px;line-height:1.65;color:#f6f3eb;margin:4px 0 0}
+.sofa-replies{display:grid;gap:7px}
+#overlay .sofa-replies .btn{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:44px;text-align:left;line-height:1.4;font-size:15px;padding:9px 12px;border:1px solid #85c7cd54;border-radius:11px;background:#173e51;color:#f1fbfc;font-weight:500;letter-spacing:.01em;white-space:normal}
+#overlay .sofa-replies .btn span{font:italic 17px Georgia,serif;color:#ffdc9c}
+#overlay .sofa-replies .btn:is(:focus-visible,:hover){background:#216263;border-color:#91eadf}
+.sofa-foot{display:flex;align-items:center;justify-content:space-between;color:#b7cbd3}
+.sofa-foot small{font-size:12px}
+#overlay .sofa-foot .btn{min-height:32px;padding:4px 10px;font-size:13px}
+@media(min-width:700px) and (orientation:landscape){
+ body.sofa-conversation #overlay{justify-content:flex-end;align-items:center;padding-inline:2.1vw;background:linear-gradient(90deg,transparent 54%,#06102499)}
+ body.sofa-conversation #overlay .sofa-story{max-height:95%;width:min(39%,440px)}
+}
+@media(max-height:690px){
+ body #overlay .sofa-story .section-head{padding:5px 12px}
+ #overlay .sofa-story .modal-body{gap:7px;padding:8px 13px}
+ #overlay .sofa-story .dialogue-text{line-height:1.45;font-size:15px;margin-top:0}
+ #overlay .sofa-replies .btn{min-height:38px;font-size:14px;padding:6px 10px}
+ .sofa-replies{gap:5px}.sofa-kicker{display:none}
+}
+@media(max-width:699px) and (max-height:490px){
+ body.sofa-conversation #overlay .sofa-story{max-height:55%}
+ #overlay .sofa-story .modal-body{grid-template-columns:1fr 1fr;align-items:start}
+ .sofa-foot{display:none}
+}
+/* 调茶时空勺可直接选料，不用找准小号图标。 */
+.tea-cup .empty-scoop{position:relative;overflow:hidden;color:#a4f1db;font-size:19px;border-color:#83cab9a8;background:#24626230}
+.tea-cup .empty-scoop:focus-within{outline:2px solid #ffc887}
+.empty-scoop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.tea-goods .jar,.tea-actions button,.empty-scoop select{touch-action:manipulation}
+.tea-goods .jar>*{pointer-events:none}
+.tea-goods .jar:enabled:active{transform:scale(.95);outline:2px solid #94ead7}
+:is(#overlay .inn-modal,#hn-cards) p.tea-state.matched{color:#91edc9}
+#overlay .mini-tea .tea-goods .jar{min-width:0}
+@media(max-height:730px) and (max-width:570px){
+ #overlay .mini-tea .modal-body{padding:10px 12px}
+ #overlay .mini-tea .play-meter{padding-block:6px;margin-bottom:9px}
+ #overlay .mini-tea .tea-order img{width:72px;height:82px}
+ #overlay .mini-tea .tea-order h3{font-size:19px;margin:0 0 5px}
+ #overlay .mini-tea .tea-cup{margin-block:9px}
+ #overlay .mini-tea .tea-state{margin:8px auto 0}
+ #overlay .mini-tea :is(.tea-actions,.parlor-actions){margin-top:8px;gap:6px}
+ #overlay .mini-tea :is(.tea-actions,.parlor-actions) button{padding:6px 10px;min-height:40px;font-size:14px}
+ #overlay .mini-tea .parlor-rule{margin-bottom:6px;line-height:1.55}
+}
+@media(max-width:510px) and (max-height:520px){
+ #frame-options .frame-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
