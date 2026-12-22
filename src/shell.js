@@ -123,12 +123,12 @@ function options(a,v){return a.map(([k,label])=>`<option value="${k}" ${k===v?'s
 function numbers(lo,hi,v,unit){return options(Array.from({length:hi-lo+1},(_,i)=>[lo+i,lo+i+unit]),v)}
 function setup(id){
   const m=MODES[id],max=m.solo?1:m.seats;
-  return `<section class="prepare"><aside id="setup-host">${hero()}</aside><form id="config" class="panel stack"><div class="section-head"><div><small class="gold">${themes[modeList.indexOf(id)]}　／　${seatCount(m)}</small><h2>${m.title}</h2></div><div class="row">${btn('设置','@settings','','small')}${btn('看规则','@help',id,'small')}</div></div><p class="muted">${m.tagline}</p><div class="fields">
+  return `<section class="prepare"><aside id="setup-host">${hero()}</aside><form id="config" class="panel stack"><div class="section-head"><div><small class="gold">${themes[modeList.indexOf(id)]}　／　${seatCount(m)}</small><h2>${m.title}</h2></div><div class="row">${btn('设置','@settings','','small')}${btn('看规则','@help',id,'small')}</div></div><p class="muted">${m.tagline}</p>${m.onlineEntry?.()||''}<div class="fields">
     ${m.min<m.max?`<label><span class="field-tip">${term('总席数','seats')}</span><select name="n">${numbers(m.min,m.max,m.seats,' 席')}</select></label>`:''}
     ${max>1?`<label><span class="field-tip">${term('本机真人','humans')}</span><select name="humans">${numbers(1,max,m.humans||1,' 人')}</select></label>`:''}
     ${m.max>1?`<label id="level"><span class="field-tip">${term('电脑难度','difficulty')}</span><select name="level">${options([[0,'休闲'],[1,'标准'],[2,'深思']],1)}</select><small class="diff-tip" id="level-desc"></small></label>`:''}
     ${m.rounds?`<label><span class="field-tip">${term(id==='night'?'每幕轮数':'轮数上限','rounds')}</span><input type="number" required name="rounds" min="1" max="${id==='mirror'?6:99}" value="${m.rounds}"></label>`:''}${m.options||''}</div>
-    ${m.preparation||''}<p class="hint" id="players"></p><div class="row">${btn('换个玩法','@modes')}<button type="submit" class="btn primary">入座开局　→</button></div></form></section>`;
+    ${m.preparation||''}<p class="hint" id="players"></p><div class="row">${btn('换个玩法','@modes')}<button type="submit" class="btn primary">${m.onlineEntry?'本机开局':'入座开局　→'}</button></div></form></section>`;
 }
 function seatsInfo(refresh=false){
   const f=document.querySelector('#config');if(!f)return;

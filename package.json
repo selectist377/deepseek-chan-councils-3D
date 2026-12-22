@@ -6,8 +6,10 @@
   "scripts": {
     "build": "node build.js",
     "test:heart": "node qa/heart.test.cjs",
+    "test:room": "node qa/room-table.test.cjs",
+    "test:room:web": "node qa/room-browser.cjs && node qa/room-browser.cjs --hidden",
     "test:web": "node qa/pages-browser.cjs && node qa/heart-browser.cjs",
-    "test:engine": "node testkit.js && node qa/engine.test.cjs && node qa/duel.test.cjs && node qa/seats.test.cjs && node qa/tokens.test.cjs && node qa/banquet.test.cjs && node qa/heart.test.cjs && node qa/night-b.test.cjs",
+    "test:engine": "node testkit.js && node qa/engine.test.cjs && node qa/duel.test.cjs && node qa/seats.test.cjs && node qa/tokens.test.cjs && node qa/banquet.test.cjs && node qa/heart.test.cjs && node qa/room-table.test.cjs && node qa/night-b.test.cjs",
     "test:ui": "node qa/expedition.test.cjs",
     "test:journey": "node qa/journey.test.cjs",
     "test:balance": "node qa/balance.test.cjs",

@@ -1,0 +1,161 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const base=path.resolve(__dirname,'..');
+const remote=process.argv.slice(2).find(a=>a.startsWith('https://'));
+const hidden=process.argv.includes('--hidden');
+const shots=process.env.ROOM_SHOTS;
+const issues=[];
+const pref='/deepseek-chan-councils-3D/';
+const warn=(...a)=>console.log(...a);
+function server(){
+  return http.createServer((req,res)=>{
+    const rel=new URL(req.url,'http://localhost').pathname.slice(pref.length)||'index.html';
+    const file=path.resolve(base,rel);
+    if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+    const mime={html:'text/html;charset=utf-8',js:'text/javascript',png:'image/png',jpg:'image/jpeg',ogg:'audio/ogg'};
+    res.setHeader('Content-Type',mime[rel.split('.').pop()]||'application/octet-stream');
+    fs.createReadStream(file).pipe(res);
+  });
+}
+const click=(p,a,v)=>p.locator('[data-a="'+a+'"]'+(v===undefined?'':'[data-v="'+v+'"]')+':visible').first().click();
+const see=(p,q)=>p.locator(q).first().waitFor({state:'visible'});
+async function snap(p,name){
+  if(!shots)return;
+  fs.mkdirSync(shots,{recursive:true});
+  await p.screenshot({path:path.join(shots,name+'.png'),fullPage:true});
+}
+async function page(b,w,h){
+  const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'zh-CN'});
+  p.setDefaultTimeout(40000);
+  p.on('pageerror',e=>{issues.push(e.message);warn('pageerror',e.message)});
+  p.on('response',r=>{if(r.status()>=400)issues.push([r.status(),new URL(r.url()).pathname])});
+  p.on('console',msg=>{if(msg.type()==='error')warn('browser',msg.text().split('#')[0].slice(0,120))});
+  return p;
+}
+(async()=>{
+  const srv=remote?null:server();let a,b,c,browser,other;
+  try{
+    if(srv)await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
+    const url=remote||'http://127.0.0.1:'+srv.address().port+pref;
+    const launch=channel=>chromium.launch({headless:true,channel,args:['--disable-background-networking','--enable-unsafe-swiftshader']});
+    [browser,other]=await Promise.all([launch('chrome'),launch('msedge')]);
+    a=await page(browser,390,844);b=await page(other,360,800);
+    await a.goto(url+(hidden?'#open-heart':''),{waitUntil:'domcontentloaded'});
+    if(!hidden)await a.locator('.heart-home').click();
+    await see(a,'#config .hn-create');
+    await a.fill('[name=rounds]','2');
+    if(hidden)await a.selectOption('[name=sea]','hidden');
+    assert.equal(await a.evaluate(()=>!!window.mqtt),false);
+    await snap(a,'01-setup');await click(a,'!create');
+    await see(a,'#hn-url');
+    const link=await a.inputValue('#hn-url');
+    assert.ok(link.startsWith(url.split('?')[0]+'#heart=1.'));
+    assert.ok(a.url()===link,'候场页也可用手机浏览器的分享功能');
+    await a.context().grantPermissions(['clipboard-write','clipboard-read'],{origin:new URL(url).origin});
+    await click(a,'!copy');
+    await a.waitForFunction(()=>document.getElementById('hn-copy-info').textContent.includes('已复制'));
+    assert.ok(await a.evaluate(async link=>await navigator.clipboard.readText()===link,link));
+    warn('房主已开房，复制出完整链接');await snap(a,'02-lobby');
+    await b.goto(link,{waitUntil:'domcontentloaded'});await see(b,'[data-a="!join"]');await snap(b,'03-join');
+    await click(b,'!join');await Promise.all([see(a,'.heart-look'),see(b,'.heart-look')]);
+    warn('两边都拿到牌');await snap(a,'04-host');await snap(b,'05-guest');
+    const text=(p,q)=>p.locator(q).first().textContent();
+    const connected=p=>see(p,'#hn-status[data-state="connected"]');
+    const ready=async(p,q)=>{await see(p,q);await connected(p)};
+    const both=async q=>Promise.all([ready(a,q),ready(b,q)]);
+    const hands=p=>p.locator('.heart-hand .pc').evaluateAll(nodes=>nodes.map(x=>x.getAttribute('aria-label')));
+    const balanced=async(p,name)=>{
+      const fail=await p.evaluate(()=>{
+        const bad=[];
+        if(document.documentElement.scrollWidth>innerWidth+1)bad.push('document');
+        for(const el of document.querySelectorAll('.heart-game button,.heart-game .pc,.heart-board,.heart-letter,.heart-game,.hn-reply,.hn-nav')){
+          const b=el.getBoundingClientRect();
+          if(!b.width)continue;
+          if(b.right>innerWidth+1||b.x< -1||el.scrollWidth>el.clientWidth+3)bad.push([el.className,b.x,b.width,el.clientWidth,el.scrollWidth]);
+        }
+        return bad;
+      });
+      assert.deepEqual(fail,[],name+JSON.stringify(fail.slice(0,3)));
+    };
+    const ah=await hands(a),bh=await hands(b);
+    assert.equal(new Set([...ah,...bh]).size,8);
+    await balanced(a,'look');await balanced(b,'look');
+    c=await page(browser,320,640);
+    await c.goto(link,{waitUntil:'domcontentloaded'});await click(c,'!join');
+    await see(c,'text=两位玩家已经入座');assert.equal(await c.locator('.pc').count(),0);
+    await snap(c,'06-full');await c.close();c=null;warn('第三席被拒绝');
+    const q='今晚想听什么歌？ <b>冰海</b>',ans='鲸灯夜曲 ♥';
+    await b.fill('#heart-question',q);await click(a,'passQuestion');await see(a,'.hn-waiting');
+    await b.waitForFunction(()=>document.getElementById('hn-info').textContent.includes('已看完牌'));
+    assert.equal(await b.inputValue('#heart-question'),q);
+    await click(b,'ask');await both('.heart-meet');await see(a,'text=今晚想听什么歌');
+    assert.equal(await a.locator('.heart-letter p b').count(),0);
+    await a.fill('#hn-answer',ans);await click(a,'!answer');
+    await see(b,'.hn-answer');assert.equal(await text(b,'.hn-answer p'),ans);
+    for(const p of [a,b]){
+      const serialized=await p.evaluate(()=>JSON.stringify(localStorage));
+      assert.ok(!serialized.includes('冰海')&&!serialized.includes('鲸灯夜曲'));
+    }
+    await snap(a,'07-meet');
+    await Promise.all([click(a,'next'),click(b,'next')]);
+    await ready(a,'.heart-exchange');await see(b,'.hn-waiting');
+    assert.equal(await b.locator('.sea-card,.heart-hand .pc').count(),0);
+    assert.equal(await a.locator('.sea-card').count(),54);
+    if(hidden){
+      assert.equal(await a.locator('.sea-card.veiled').count(),54);
+      assert.equal((await text(a,'.heart-sea')).replaceAll('✦','').trim(),'');
+    }
+    await click(a,'select',0);await click(a,'pickSea',0);
+    await snap(a,'08-sea');await balanced(a,'sea');
+    await click(a,'swap');await ready(b,'.heart-exchange');
+    assert.equal(await b.locator('.sea-card:disabled').count(),1);
+    await click(b,'select',1);if(hidden)await b.locator('.sea-card:enabled').first().click();else await click(b,'pickSea',1);await click(b,'swap');
+    await both('.heart-pledge');await balanced(b,'commit');
+    const keepA=await hands(a),keepB=await hands(b);
+    if(!hidden){assert.equal(keepA[0],'♥A');assert.equal(keepB[1],'♥2')}
+    else assert.equal(keepB.length+keepA.length,8);
+    warn('双向问答、换牌与信息隔离已通过');
+    await b.reload({waitUntil:'domcontentloaded'});await ready(b,'.heart-pledge');
+    assert.deepEqual(await hands(b),keepB);warn('来宾刷新续桌');
+    await click(b,'select',1);await click(b,'select',2);await click(b,'pledge');await see(b,'.hn-waiting');
+    assert.equal(await a.locator('.heart-reveal,.heart-reveal-pair,.pc.mini').count(),0);
+    await a.reload({waitUntil:'domcontentloaded'});await ready(a,'.heart-pledge');
+    assert.deepEqual(await hands(a),keepA);warn('房主刷新保留来宾暗扣');
+    await click(a,'select',0);await click(a,'pledge');await both('.heart-reveal');
+    const board=p=>p.locator('.heart-reveal-pair .pc').evaluateAll(nodes=>nodes.map(x=>x.getAttribute('aria-label')));
+    const score=p=>p.locator('.heart-score strong').allTextContents();
+    assert.deepEqual(await board(a),await board(b));assert.equal((await board(b)).length,3);
+    assert.deepEqual(await score(a),await score(b));
+    await snap(a,'09-reveal');await balanced(b,'reveal');
+    await click(b,'next');await see(b,'.hn-wait');
+    assert.equal(await a.locator('.heart-look').count(),0);
+    await click(a,'next');await both('.heart-look');
+    assert.match(await text(b,'#hn-round'),/你执红/);
+    assert.match(await text(a,'#hn-round'),/你执黑/);
+    await b.context().setOffline(true);await see(b,'#hn-status[data-state="offline"]');
+    await b.context().setOffline(false);await connected(b);warn('掉线恢复与次轮换色通过');
+    await Promise.all([click(a,'passQuestion'),click(b,'passQuestion')]);await both('.heart-meet');
+    await Promise.all([click(a,'next'),click(b,'next')]);await ready(b,'.heart-exchange');
+    await click(b,'passSwap');await ready(a,'.heart-exchange');await click(a,'passSwap');
+    await both('.heart-pledge');
+    await Promise.all([click(a,'select',0),click(b,'select',1)]);
+    await Promise.all([click(a,'pledge'),click(b,'pledge')]);await both('.hn-final');
+    assert.deepEqual(await score(a),await score(b));assert.deepEqual(await board(a),await board(b));
+    await snap(b,'10-gameover');await balanced(b,'gameover');
+    await Promise.all([click(a,'!again'),click(b,'!again')]);await both('.heart-look');
+    assert.deepEqual(await score(a),['0','0']);assert.deepEqual(await score(b),['0','0']);
+    const exit=hidden?b:a,stay=hidden?a:b;
+    await click(exit,'!exit');await click(exit,'!leave');await see(exit,'.heart-home');await see(stay,'text=对方已离开');
+    warn('同步结算、再来一局和关闭房间通过');
+
+    assert.deepEqual(issues,[]);warn('通过双浏览器联机验证');
+  }catch(e){
+    for(const [n,p] of [a,b,c].entries()){
+      if(p&&!p.isClosed()){warn(n,(await p.locator('body').innerText()).slice(0,200));await snap(p,'err-'+n)}
+    }
+    throw e;
+  }finally{
+    await browser?.close();await other?.close();srv?.close();
+  }
+})().catch(e=>{console.error(e.message.split('#heart=')[0]);process.exitCode=1});

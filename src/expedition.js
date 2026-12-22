@@ -107,7 +107,7 @@ const Deepsea=(()=>{
     <div class="launchers">
      ${resume}
      ${btn('<span>快速对局 <small>经典 · 5 轮</small></span><i>→</i>','@quick','','start primary quick-play')}
-     ${btn('<span class="heart-home-icon">♡</span> 倾心夜 <small>双人 · 新玩法</small>','@setup','heart','heart-home')}
+     ${btn('<span class="heart-home-icon">♡</span> 倾心夜 <small>' + (window.DEEPSEA_MEDIA?'好友联机 · 本机':'双人 · 新玩法') + '</small>','@setup','heart','heart-home')}
      ${btn('选择玩法 <small>12</small>','@modes','','mode-btn')}
      ${btn('3D 酒馆 <small>开始游戏</small>','@world','','world-btn')}
      <div class="links">${btn('互动教学','@tutorialplay','','quiet')}${btn('自定义对局','@setup','classic','quiet')}${btn('休闲小游戏','@playBook','','quiet inn-direct')}${btn('漫游指引','@tutorial','world','quiet')}</div>

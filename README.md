@@ -2,6 +2,15 @@
 
 2026-12-22 网页与离线试玩版。基于 [selectist377/councils-deepseek](https://github.com/selectist377/councils-deepseek/tree/67484d2470d51821dd99eccf419c74aed70ba400) 与本地 B、B+ 版继续开发。七位角色沿用项目原画，酒馆、家具、互动与两侧游艺区保留 3D。人物及素材来源详见 [署名与依赖](ATTRIBUTION.md)。
 
+## 用两部手机开一桌
+
+1. 房主打开[倾心夜开房页](https://selectist377.github.io/deepseek-chan-councils-3D/#open-heart)。可以先设置轮数和明海或暗海，点「创建房间」。
+2. 点「复制邀请链接」或「分享给朋友」，把生成的整条链接私发给一个人。朋友用另一部手机打开它，再点「加入房间」。两边都无需注册。不要把地址栏里的本席恢复地址发出去。
+3. 房主先执红。双方可以同时看牌、留问题、回复和暗扣。换牌仍按红方、黑方顺序，问题和结算等两边确认后再继续。终局双方点「再来一局」可留在原房间。
+4. 暂时断网或切到聊天软件时保留牌桌。返回原浏览器可重连，也可以在「倾心夜」里返回上次房间。主动离开会结束房间。两小时后失效，浏览器禁止存储时刷新可能丢失进度。
+
+好友内测通过 [EMQX 公共测试节点](https://www.emqx.com/en/mqtt/public-mqtt5-broker)转发加密消息。请保持房主手机页面在线。该节点没有稳定性保证，部分网络可能无法连接。房主浏览器持有整局牌，适合相互信任的朋友，避免输入敏感内容。没有公共房间列表。仅同机和人机可离线玩。
+
 ## 新玩法「倾心夜」
 
 在首页点「♡ 倾心夜」，或去 3D 酒馆的「蔷薇夜阁」入座。默认两人传递同一台设备。想先试一局，可把本机真人改成 1，再把轮数设为 3。
@@ -15,7 +24,7 @@
 
 ## 网页试玩
 
-[从 GitHub Pages 开始游戏](https://selectist377.github.io/deepseek-chan-councils-3D/)（仓库启用 Pages 并发布本分支后可用）。也可在项目目录用本机静态服务器预览。首次访问会加载七位人物的原图，图解和配乐按需加载。存档留在当前浏览器，可通过 JSON 在网页和离线版之间转移。
+[从 GitHub Pages 开始游戏](https://selectist377.github.io/deepseek-chan-councils-3D/)。也可在项目目录用本机静态服务器预览。首次访问会加载七位人物的原图，图解和配乐按需加载。存档留在当前浏览器，可通过 JSON 在网页和离线版之间转移。
 
 仓库维护者在 Settings → Pages 选择 Deploy from a branch → `b2-paper` → `/(root)`。更新源码后运行 `node build.js` 并一同提交 `index.html` 和修改的资源。双击本地文件游玩请使用构建出的 `对议牌.html`。
 
@@ -54,8 +63,9 @@
 解压后在 `whale-night` 目录运行 `node build.js`。需要 Node.js 18 或更高版本，构建本身只用内置模块，已有的插图、截图与 Ogg 配乐随包提供。可直接打开 `dist/game.html` 或根目录的 `对议牌.html`。可选的 `python build.py` 调用同一构建器。运行 `python tools/verify-release.py` 可校验两份 HTML、内置资源、离线包和源码清单。
 
 - `src/world.js` 负责 Three.js 酒馆、碰撞、立绘和画质控制。`src/expedition.js` 管理入口、存档、菜单与互动，`src/arcade.js` 实现四款小游戏。`src/heart.js` 和 `src/heart.css` 是倾心夜逻辑和样式。
+- `rooms/table.js` 负责双人动作校验和席位可见范围。`src/heart-channel.js` 管理加密传输与重连，`src/heart-online.js` 和 `src/heart-online.css` 负责网页联机界面。第三方消息库只在使用联机时加载。
 - `src/narrative.js` 存放角色、结局及曲目信息。`src/music.js` 负责循环播放与切歌。`tools/score.py` 可用 Python、NumPy、SciPy 和 FFmpeg 重新渲染曲子。只想导出 WAV 时运行 `python tools/render-music.py`，需要 Node.js 与 FFmpeg。
 - `qa/manual-plan-*.cjs` 定义图示步骤和标注目标。改 UI 后先构建，运行 `node qa/manual-capture.cjs --audit` 检查，再去掉 `--audit` 重拍，最后重新构建。截图会覆盖 `src/plates` 中对应的图片。
 - 脚本、实测结果和局限见 [验收报告](TEST-REPORT.md)。另附 [规则书](docs/GUIDEBOOK.md)、[规则映射](RULES-MAP.md) 和 [调试接口](API.md)。
 
-本版提供单机网页、离线 HTML 和源码。联网房间、语音文字聊天、远程观战仍是后续设想。源码中的旧原生工程仅供参考，本次没有制作或验证新的安装包。
+倾心夜网页版支持双人邀请链接和当轮文字问答，其他模式保持本机游玩。暂未开放语音、公共聊天和观战。源码中的旧原生工程仅供参考，本次没有制作或验证新的安装包。

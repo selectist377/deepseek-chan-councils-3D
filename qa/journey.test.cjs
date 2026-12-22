@@ -335,10 +335,11 @@ async function ok(label,fn){await fn();checkErrors();groups++;console.log('PASS 
       let reached=false;
       for(let attempt=0;attempt<8&&!reached;attempt++){
         const r=E(`(()=>{const m=MODES.duel;let n=0;while(!game.over&&!(game.phase==='battle'&&game.turn===0)&&n++<300){if(game.turn>=0)m.bot(game);else if(game.phase==='result')m.act(game,'next','');else break}return {phase:game.phase,turn:game.turn,over:!!game.over};})()`);
-        if(r.phase==='battle'&&r.turn===0){reached=true;break;}
+        // 王牌可能带来 0 点胜出，临时盾也可能为 0。受击浮字只在实际扣血时出现。
+        if(r.phase==='battle'&&r.turn===0&&E('Math.min(game.damage,game.shield[1]??99,game.hp[1])>0')){reached=true;break;}
         E('game=make("duel",{n:2,humans:1,level:2,rounds:4,opt:{base:"plain",return:"1",target:30}});covered=false;render(true)');
       }
-      assert(reached,'应能在 8 次尝试内走到玩家胜出后的行动阶段');
+      assert(reached,'应能在 8 次尝试内走到玩家胜出且可以造成伤害的行动阶段');
       const before=E('game.hp[1]');
       E('MODES.duel.act(game,"fight","hit");render()');checkErrors();
       const after=E('game.hp[1]'),dmg=before-after;

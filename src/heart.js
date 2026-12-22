@@ -20,7 +20,7 @@ const questions=[
 const custom=new WeakMap();
 const blind=s=>s.cfg.opt.sea==='hidden';
 const keeps=s=>s.cfg.opt.returned!=='free';
-const name=(s,i)=>who(s,i);
+const name=(s,i)=>s.viewer==null?who(s,i):s.viewer===i?'你':'对方';
 const color=(s,i)=>i===s.red?'红':'黑';
 const asIndex=(v,limit)=>/^(0|[1-9]\d*)$/.test(String(v))&&Number(v)<limit?Number(v):-1;
 const maxPick=(s,i)=>Math.min(2,s.h[i].length);
@@ -130,7 +130,7 @@ function act(s,a,v=''){
     }
     if(!['ask','passQuestion'].includes(a))return;
     if(a==='passQuestion')s.prompts[i]=-1;
-    else if(i<s.cfg.humans&&typeof document!=='undefined'){
+    else if(!s.cfg.online&&i<s.cfg.humans&&typeof document!=='undefined'){
       const text=document.getElementById('heart-question')?.value?.trim().slice(0,90);
       if(text){
         const q=custom.get(s)||['',''];q[i]=text;custom.set(s,q);
@@ -278,7 +278,7 @@ function look(s){
       <div class="heart-line"><b>想问对方什么？</b>${btn('换个问题','prompt','','quiet small')}</div>
       <p class="heart-prompt">${questions[s.prompts[i]]}</p>
       <input type="text" autocomplete="off" id="heart-question" maxlength="90" placeholder="自拟问题，留空用上句" aria-label="自拟问题">
-      <small>自拟问题只在这一轮展示，不写入日志或存档。${s.cfg.humans===1?'单人局由角色出题，你可以在心里作答。':''}</small>
+      <small>${s.viewer==null?'自拟问题只在这一轮展示，不写入日志或存档。':'自拟问题只在本轮展示，可在下一步回复对方。'}${s.cfg.humans===1?'单人局由角色出题，你可以在心里作答。':''}</small>
     </div>
     <div class="heart-buttons">${btn('跳过提问','passQuestion','','quiet')}${btn('收起手牌，留个问题','ask','','primary')}</div>
   </div>`;
@@ -347,6 +347,6 @@ MODES.heart={
     <label><span>情感海</span><select name="sea"><option value="open">明海 · 看牌挑选</option><option value="hidden">暗海 · 抽取后重洗</option></select></label>
     <label><span>放回海里的牌</span><select name="returned"><option value="keep">留到终局，不再取走</option><option value="free">留在海中，允许再选</option></select></label>`,
   help:'<p>两副牌各 54 张，一副摊开为情感海，另一副洗作牌堆。换牌与扣牌都由红方先手。仅一种颜色时另一色得分，混色比较向上取整的均点，每有一张王交换一次点数。同点各得一分。</p>',
-  init,act,bot,view,valid,settle
+  init,act,bot,view,valid,settle,questions:Object.freeze(questions),head,spread
 };
 })();

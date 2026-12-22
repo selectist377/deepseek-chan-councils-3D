@@ -1,0 +1,103 @@
+/* 好友房间沿用蔷薇夜阁的红黑双席，竖屏优先给选牌留空间。 */
+#config .hn-entry{
+ display:grid;grid-template-columns:1fr auto;gap:12px 16px;padding:16px 18px;align-items:center;
+ border:1px solid #ffbaa16b;border-radius:17px;background:radial-gradient(ellipse at 0 20%,#cc627143,transparent 68%),#281f39a8
+}
+.hn-entry>div,.hn-nav>div{display:flex;align-items:center;gap:15px;min-width:0}
+.hn-icon{display:inline-flex;align-items:center;isolation:isolate;position:relative;flex-shrink:0;width:42px;height:41px}
+.hn-icon i{
+ display:grid;place-items:center;position:absolute;width:24px;height:33px;border-radius:5px;
+ transform:rotate(-17deg);background:#ffe8d2;color:#a42847;font:19px/1 Georgia,serif;box-shadow:0 4px 8px #060b274a
+}
+.hn-icon i+i{transform:rotate(13deg);left:15px;top:6px;background:#daeffc;color:#192d50;z-index:-1}
+.hn-entry small,.hn-nav small{display:block;font-size:14px;line-height:1.6;color:#d5e1ee}
+#config .hn-entry>small{grid-column:1/-1;color:#ced6e5;font-size:13px}
+.hn-entry b,.hn-nav b{color:#ffe3cb;letter-spacing:.12em;font-size:20px}
+#stage .hn-entry .hn-create,#stage.heart-online .heart-game .btn.primary{
+ color:#402436;text-shadow:none;border-color:#ffe6c2;background:linear-gradient(120deg,#ffb8a8,#ffdfa8);font-weight:750
+}
+#stage .hn-entry .hn-create{min-width:124px;font-size:16px;min-height:48px}
+#stage .hn-entry .hn-resume{grid-column:1/-1}
+#stage.heart-online{max-width:820px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(30px,env(safe-area-inset-bottom));font-size:16px}
+#stage.heart-online .hn-shell{padding:0 0 20px;min-width:0}
+.hn-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 18px}
+.hn-nav>div{margin-right:auto}
+.hn-nav b,.hn-nav small{display:block}
+#hn-status{display:inline-flex;align-items:center;gap:6px;color:#ffdab2;font-size:14px;white-space:nowrap}
+#hn-status:not(:empty):before{content:'';height:7px;width:7px;border-radius:50%;background:currentColor}
+#hn-status[data-state=connected]{color:#9ef3d6}
+#hn-note{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:10px auto;padding:10px 14px;
+ background:#45283dfa;border:1px solid #da998070;border-radius:14px;color:#ffe4c3;font-size:14px}
+#hn-note button{flex:none}
+#stage.heart-online .btn{font-size:16px;min-height:46px;touch-action:manipulation;letter-spacing:.025em}
+#stage.heart-online .small{font-size:14px;min-height:42px}
+.hn-panel{padding:clamp(24px,5vh,55px) clamp(16px,4vw,46px);display:grid;text-align:center;justify-items:center;gap:18px;min-width:0}
+.hn-panel h2,.hn-final h2,#hn-confirm h3{color:#ffe4c5;letter-spacing:.075em;line-height:1.4}
+.hn-panel h2{font-size:clamp(24px,5vw,31px)}
+.hn-panel p{color:#f2ebef}
+.hn-chips{color:#ffd1ae;border-block:1px solid #efc29535;padding:7px 14px;font-size:14px}
+.hn-seal{position:relative;width:112px;height:96px;isolation:isolate;margin:5px auto 1px}
+.hn-seal span{display:grid;place-items:center;width:60px;height:83px;position:absolute;left:9px;top:6px;
+ font:40px/1 Georgia,serif;transform:rotate(-16deg);border-radius:8px;color:#ac3055;
+ background:linear-gradient(135deg,#fef6e9,#ffd9bb);box-shadow:0 10px 22px #050a1a56;outline:1px solid #b0626166;outline-offset:-5px}
+.hn-seal span+span{left:45px;transform:rotate(15deg);background:linear-gradient(145deg,#dceef6,#bcd3ec);color:#1c3453;z-index:-1;outline-color:#34638d5e}
+.hn-seal:before,.hn-seal:after{content:'✦';position:absolute;left:-16px;top:38px;font-size:18px;color:#ffd39a}
+.hn-seal:after{left:auto;right:-17px;top:13px;font-size:13px}
+.hn-invite{display:grid;gap:10px;width:min(100%,480px);min-width:0}
+.hn-invite label{color:#eed6c9;font-size:14px;text-align:left}
+#hn-url,#hn-answer{
+ min-width:0;width:100%;border-radius:12px;border:1px solid #ebcda363;background:#0a182f9e;color:#f7eee5;
+ padding:12px;font-size:16px;line-height:1.5
+}
+#hn-url{color:#c1e4ff;text-overflow:ellipsis}
+#hn-url:focus{text-overflow:clip}
+#hn-copy-info:not(:empty),#hn-info:not(:empty){margin:8px auto;color:#b2eadc;font-size:14px;text-align:center}
+.hn-tips{padding:14px 6px 0;margin:0;color:#cbdaea;font-size:14px;line-height:1.65}
+.hn-tips summary{color:#f1d2b0;cursor:pointer;padding:6px 0}
+.hn-tips p{margin:8px auto}
+.hn-reply{display:flex;gap:8px}
+.hn-reply button{flex:none}
+#hn-answer::placeholder{color:#b8c8d8}
+.hn-answer{border-top:1px solid var(--edge);margin-top:9px;padding-top:9px}
+.hn-answer b,.hn-wait{color:#acedea}
+.hn-final{background:#73395041;border:1px solid #ffb39266;border-radius:15px;padding:16px}
+.hn-waiting{padding:50px 15px}
+#hn-confirm{width:min(400px,90vw);background:#122844;color:#e1ebfd;border-radius:18px;border:1px solid #edc09c9e;padding:24px}
+#hn-confirm p{font-size:16px;margin:14px 0 21px}
+#hn-confirm::backdrop{background:#060d20b5}
+#stage.heart-online .heart-game .btn.primary:disabled{opacity:.55}
+#stage.heart-online .heart-exchange .heart-buttons{padding-top:4px}
+body #stage #config .hn-entry .hn-create{background:linear-gradient(120deg,#ffb8a8,#ffdfa8);color:#402436;border-color:#ffe6c2;box-shadow:0 4px 15px #4d152b3d}
+body #stage #config:has(.hn-entry)>.row:last-child{position:static}
+#stage.heart-online .heart-exchange .heart-hand .pc{width:min(21%,61px)}
+@media(min-width:360px) and (max-width:680px){
+ #stage.heart-online .heart-sea{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+ #stage.heart-online .heart-exchange{gap:7px}
+ #stage.heart-online button.sea-card{min-height:42px}
+ #stage.heart-online .sea-card:nth-child(53){grid-column:auto}
+}
+@media(max-width:359px){
+ #stage.heart-online .heart-sea{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ #stage.heart-online:not(.world){padding-inline:10px}
+ #config .hn-entry{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}
+ #stage.heart-online .hn-nav{gap:8px;margin:0 5px 10px}
+ #stage.heart-online .hn-nav>div{gap:9px}
+ .hn-nav b{font-size:18px}.hn-nav small{font-size:13px}
+ .hn-entry .hn-icon{margin-left:4px}
+ .hn-panel{gap:14px}.hn-panel .heart-buttons{width:100%}
+ #stage.heart-online .hn-panel .heart-buttons>.btn{flex:auto}
+ #stage.heart-online #hn-body .heart-buttons .btn{padding-inline:10px;min-width:0;font-size:15px}
+ .hn-panel br{display:none}.hn-panel small{font-size:13px}
+ #stage.heart-online .heart-game .heart-tip{font-size:14px}
+ #stage.heart-online .heart-game .heart-hand button.pc{touch-action:manipulation}
+ .heart-online .heart-board{padding-block:10px}
+ #hn-status{font-size:13px}.hn-seal{height:86px;transform:scale(.89);margin-top:0}
+}
+@media(max-width:385px){
+ .hn-nav .hn-icon{display:none}
+ #stage.heart-online #hn-body .heart-buttons .btn{font-size:14px;padding-inline:9px}
+ .hn-panel{padding-inline:12px}
+ #stage.heart-online .heart-game .heart-side{line-height:1.3}
+}
