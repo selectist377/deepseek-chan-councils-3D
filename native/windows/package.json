@@ -1,0 +1,9 @@
+{
+  "name": "councils",
+  "productName": "对议牌",
+  "version": "2.0.0",
+  "description": "对议牌 · Three.js offline game",
+  "author": "Whale Night project contributors",
+  "main": "main.cjs",
+  "private": true
+}

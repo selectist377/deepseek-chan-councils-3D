@@ -1,0 +1,16 @@
+/node_modules/
+/dist/
+/对议牌.html
+/对议牌-源码.zip
+/.cache/
+**/__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+.DS_Store
+Thumbs.db

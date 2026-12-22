@@ -1,0 +1,119 @@
+{
+  "electron": "v45.8.1",
+  "downloads": [
+    {
+      "file": "openjdk-21_21.0.13.1_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/o/openjdk-21/openjdk-21_21.0.13.1_aarch64.deb",
+      "sha256": "2cfd61fab6bdc76bc78030199f4b339aa641afd1ff3f21122a7ca018446a7a83",
+      "size": 106019064
+    },
+    {
+      "file": "aapt_16.0.0.4-4_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/a/aapt/aapt_16.0.0.4-4_aarch64.deb",
+      "sha256": "4933bbe27e9aa6c566f317015f42776890b2b90fbc2a0503db6be59a7d37a889",
+      "size": 448996
+    },
+    {
+      "file": "apksigner_37.0.0_all.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/a/apksigner/apksigner_37.0.0_all.deb",
+      "sha256": "d281f9836a2663acf5917ca93748ffc84780be3f383734e3fc4d642ea33f6d63",
+      "size": 1069688
+    },
+    {
+      "file": "d8_37.0.0_all.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/d/d8/d8_37.0.0_all.deb",
+      "sha256": "3d29a2ed2ae86ba0f06a39071b5c4b848370019f3aa24bad34ea293938ff5335",
+      "size": 14740648
+    },
+    {
+      "file": "libandroid-shmem_0.7_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-shmem/libandroid-shmem_0.7_aarch64.deb",
+      "sha256": "0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6",
+      "size": 7216
+    },
+    {
+      "file": "libandroid-spawn_0.3_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-spawn/libandroid-spawn_0.3_aarch64.deb",
+      "sha256": "7988fa788ef48ab5da9660443905a2e4099ac36221739d72f5c39acc644b4d1c",
+      "size": 15216
+    },
+    {
+      "file": "libiconv_1.19.1_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/libi/libiconv/libiconv_1.19.1_aarch64.deb",
+      "sha256": "a1c6323eff4f660e16ae6f5832356444b3269c19a4f61146355a49e7c4be5ed1",
+      "size": 562252
+    },
+    {
+      "file": "libjpeg-turbo_3.2.2_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.2_aarch64.deb",
+      "sha256": "a158c91d6dfc13d12a4168bf7bec95e57498ed39d74bbce2f94a207005d9ee41",
+      "size": 457016
+    },
+    {
+      "file": "zlib_1.4_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/z/zlib/zlib_1.4_aarch64.deb",
+      "sha256": "e3027565ae50bcd8ba5113c988b589754ae192c9cc3e6afbe3e4ed7c06b2598e",
+      "size": 63780
+    },
+    {
+      "file": "littlecms_2.20_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/l/littlecms/littlecms_2.20_aarch64.deb",
+      "sha256": "20be10d39b67e50366e172d11e7f3895fa2a71b5a86139713a101fa1d3b8d015",
+      "size": 144508
+    },
+    {
+      "file": "libc++_30_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/libc/libc++/libc++_30_aarch64.deb",
+      "sha256": "53d0b84a7ba7459024257cb94d5b136fe13ef858567f65a8064b35950799f2ca",
+      "size": 341604
+    },
+    {
+      "file": "fmt_1:12.2.1_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/f/fmt/fmt_1:12.2.1_aarch64.deb",
+      "sha256": "562111c110ef5b8ebdfd0688c8d63c890aa255e0091567d2fabbe86f49a0b537",
+      "size": 183684
+    },
+    {
+      "file": "libexpat_2.11.0_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/libe/libexpat/libexpat_2.11.0_aarch64.deb",
+      "sha256": "ac744cb7cd047997da4410ca11d356ca9c952aa474b14a0032414d5677e0fbf1",
+      "size": 106144
+    },
+    {
+      "file": "libpng_1.6.59_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/libp/libpng/libpng_1.6.59_aarch64.deb",
+      "sha256": "32d61f0b1a60cf7283aa3a80e288737493df2c6b84c8c749606b77c94a10f2b2",
+      "size": 195892
+    },
+    {
+      "file": "libzopfli_1.0.3-5_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/libz/libzopfli/libzopfli_1.0.3-5_aarch64.deb",
+      "sha256": "95cd7cb2209fbafb25825f5fcd4f86f021512175608e038b1c3d8d3fa0a4fe40",
+      "size": 119064
+    },
+    {
+      "file": "libandroid-execinfo_0.1-3_aarch64.deb",
+      "url": "https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-execinfo/libandroid-execinfo_0.1-3_aarch64.deb",
+      "sha256": "725dd2c6da7fc96e860fcc928e18aa9fb0e85e0bdcaf4f8ce0f0654ca6860fc2",
+      "size": 14964
+    },
+    {
+      "file": "electron-v45.8.1-win32-x64.zip",
+      "url": "https://github.com/electron/electron/releases/download/v45.8.1/electron-v45.8.1-win32-x64.zip",
+      "sha256": "79952d052efe63056a11e868b1261585222a2bad42591d92ee90e7c0e10d1178",
+      "size": 158580937
+    },
+    {
+      "file": "electron-SHASUMS256.txt",
+      "url": "https://github.com/electron/electron/releases/download/v45.8.1/SHASUMS256.txt",
+      "sha256": "50fba23834d59f1d9d1d0a5b299ecff933642ab342aa50e99c4ce35cae195a1d",
+      "size": 6740
+    },
+    {
+      "file": "android-35.jar",
+      "url": "https://raw.githubusercontent.com/Sable/android-platforms/master/android-35/android.jar",
+      "sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b",
+      "size": 27092450
+    }
+  ]
+}
