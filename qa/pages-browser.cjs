@@ -8,7 +8,7 @@ const {chromium} = require('playwright');
 const root = path.resolve(__dirname,'..');
 const remote = process.argv.slice(2).find(arg=>arg.startsWith('https://'));
 const prefix = '/deepseek-chan-councils-3D/';
-const mime = {html:'text/html;charset=utf-8', js:'text/javascript', ogg:'audio/ogg', png:'image/png', jpg:'image/jpeg'};
+const mime = {html:'text/html;charset=utf-8', js:'text/javascript', ogg:'audio/ogg', mp3:'audio/mpeg', mp4:'video/mp4', png:'image/png', jpg:'image/jpeg'};
 async function preview(){
   const server = http.createServer((req,res)=>{
     const uri = new URL(req.url,'http://localhost').pathname;
@@ -41,13 +41,13 @@ async function preview(){
     await p.waitForSelector('.launchers');
     await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
     await p.evaluate(()=>Promise.all([...document.images].map(el=>el.decode())));
-    assert(!requests.some(url=>url.includes('/plates/')||url.endsWith('.ogg')));
+    assert(!requests.some(url=>url.includes('/plates/')||/\.(ogg|mp3|mp4)(?:[?#]|$)/.test(url)));
     const modes=await p.locator('.mode-tile').count();
     assert(modes>=11);
     await click('manual');
     await p.locator('.plate-picture img').first().evaluate(el=>el.decode());
     await click('close');
-    await click('music');await click('track','0');
+    await click('music');await click('album','classic');await click('track','0');
     await p.waitForFunction(()=>DeepseaMusic.mode==='audio');await click('close');
     await click('world');await p.waitForSelector('.dot-character:visible');
     await click('rooms');await click('room',modes>11?'heart':'classic');

@@ -3,4 +3,6 @@
 *.jpg binary
 *.ico binary
 *.ogg binary
+*.mp3 binary
+*.mp4 binary
 /index.html -diff linguist-generated=true

@@ -158,7 +158,7 @@ def verify_offline():
     require(html == (ROOT / '对议牌.html').read_bytes(), '游戏文件不一致')
     assets = {}
     for item in re.finditer(
-        rb'<script type="(?:application/octet-stream|audio/ogg|image/jpeg)" '
+        rb'<script type="(?:application/octet-stream|audio/ogg|audio/mpeg|image/jpeg)" '
         rb'id="((?:shot|music|art)-[^"]+)">([^<]+)</script>', html
     ):
         key = item[1].decode()
@@ -171,7 +171,8 @@ def verify_offline():
         expected['art-' + name] = checksum
     for directory, pattern, prefix, count in (
         ('src/plates', '*.jpg', 'shot-', 107),
-        ('src/audio', '*.ogg', 'music-', 6)
+        ('src/audio', '*.ogg', 'music-', 6),
+        ('src/audio', '*.mp3', 'music-', 6)
     ):
         files = list((ROOT / directory).glob(pattern))
         require(len(files) == count, '资源数量不符合 B2 版本 ' + directory)
@@ -180,6 +181,8 @@ def verify_offline():
     require(assets == expected, '内嵌资源与源文件不一致')
     with zipfile.ZipFile(RELEASES / 'Councils-v2-Offline.zip') as archive:
         require(archive.testzip() is None, '离线 ZIP 损坏')
+        require(digest(archive.read('media/shengdan.mp4')) == file_digest(ROOT/'media/shengdan.mp4'), '离线包宣传片不一致')
+        require(digest(archive.read('media/cover.jpg')) == file_digest(ROOT/'media/cover.jpg'), '离线包封面不一致')
         require(archive.read('对议牌.html') == html, '离线包内的游戏未更新')
     source = ROOT / '对议牌-源码.zip'
     with zipfile.ZipFile(source) as archive:

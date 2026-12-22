@@ -18,12 +18,15 @@ context.window.addEventListener = () => {};
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'src/narrative.js'), 'utf8'), context);
 const content = context.window.DeepseaContent;
-assert.equal(content.tracks.length, 6);
+assert.equal(content.tracks.length, 12);
+assert.deepEqual(Array.from(content.tracks.filter(t=>t.format==='mp3'), t=>t.title),
+  ['圣诞轻响','星冕','月下追击','谐谑曲','追忆','逻辑的重量']);
+assert.equal(new Set(content.tracks.map(t=>t.id)).size,12);
 // 应需求移除两首曲目：不再内嵌，也不可被点播。
 assert.equal(content.tracks.find(t => t.id === 'lost-seat'), undefined);
 assert.equal(content.tracks.find(t => t.id === 'ultimate-question'), undefined);
 assert.equal(content.tracks.some(t => t.title === '第八席的停顿' || t.title === '问号的另一面'), false);
-for (const track of content.tracks) {
+for (const track of content.tracks.filter(t=>!t.format)) {
   assert.equal(track.melody.length, 64, `${track.id} melody length`);
   assert.equal(track.bass.length, 16, `${track.id} bass length`);
   assert.ok(track.melody.some(note => note === null), `${track.id} keeps rests`);
@@ -89,4 +92,4 @@ for (let i = 0; i < 6; i++) {
   assert.ok(audioNodes > before, `track ${i} schedules notes`);
   context.window.DeepseaMusic.stop();
 }
-console.log('MUSIC-NARRATIVE: 6 retained tracks, 2 removed tracks absent, 7-character win/lose feedback (>=5 each), greetings/reachability, 21 marked lines, spotlight metadata, and WebAudio scheduling passed.');
+console.log('MUSIC-NARRATIVE: 6 retained scores + 6 winter recordings, 2 removed tracks absent, 7-character win/lose feedback (>=5 each), greetings/reachability, 21 marked lines, spotlight metadata, and WebAudio scheduling passed.');

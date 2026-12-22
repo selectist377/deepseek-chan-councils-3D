@@ -39,7 +39,7 @@ const {chromium}=require('playwright');
   const click=(key,v)=>p.locator(`[data-a="@${key}"]${v==null?'':'[data-v="'+v+'"]'}:visible`).first().click();
   const info=()=>p.evaluate(()=>({playing:DeepseaMusic.playing,mode:DeepseaMusic.mode,index:DeepseaMusic.current,state:window.measured?.state,...checkSound}));
   const waitAudio=()=>p.waitForFunction(()=>DeepseaMusic.mode==='audio');
-  await click('music');await click('track','0');await waitAudio();await p.waitForTimeout(520);
+  await click('music');await click('album','classic');await click('track','0');await waitAudio();await p.waitForTimeout(520);
   await p.evaluate(()=>checkSound.samples.length=0);
   await click('track','0');await click('close');await click('world');await p.waitForSelector('.inn-actions');
   await p.keyboard.down('w');await p.waitForTimeout(560);await p.keyboard.up('w');

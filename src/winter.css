@@ -1,0 +1,56 @@
+/* 冬日歌单和宣传片。窄屏保留双栏点歌，减少滑动。 */
+#stage .winter-invite{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#dfe9f7;letter-spacing:.05em;font-size:15px;margin:0 0 22px}
+#stage .btn.winter-start{display:inline-flex;align-items:center;gap:8px;border:1px solid #eed7a54d;color:#ffe8bc;background:#5331407d;box-shadow:none;font-size:13px;letter-spacing:.06em;min-height:38px;border-radius:30px;padding:6px 14px}
+#stage .btn.winter-start:hover{background:#734054ab;border-color:#f4db91}
+.winter-start i{font:normal 11px/1 sans-serif;color:#ffda97}
+#overlay .album-modal{width:min(640px,100%)}
+#overlay .album-modal .recording{margin:0 0 12px;gap:16px;padding:14px 18px}
+#overlay .album-modal .record{width:84px}
+#overlay .album-modal .film-link{margin-left:auto;flex:none;color:#ffe1af}
+#overlay .record-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#050e1c77;border-radius:10px;padding:4px}
+#overlay .record-tabs .btn{border:none;background:transparent;padding:8px 4px;color:#c0d1e5;box-shadow:none;font-size:14px;min-height:38px}
+#overlay .record-tabs .btn.selected{color:#fff0c9;background:linear-gradient(110deg,#693746,#4f3147);box-shadow:inset 0 0 0 1px #f0d49a57}
+#overlay .winter-rights,#overlay .film-after{color:#ffdfac;font-size:13px;line-height:1.55}
+#overlay .winter-rights{margin:9px 0 4px}
+#overlay .album-modal .track-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 10px;gap:8px}
+#overlay .album-modal .sound-mix{padding-block:6px 14px}
+#overlay .album-modal .dim{font-size:13px;line-height:1.55;margin:10px 0 0}
+#overlay .film-modal{width:min(1100px,100%)}
+#overlay .film-modal .modal-body{padding:0}
+#overlay .winter-letter{margin:0 18px 15px;padding:10px 2px 0;border-top:1px solid #e7c99638;line-height:1.85}
+#overlay .winter-letter summary{color:#ffdead;cursor:pointer;font-size:14px;min-height:29px}
+#overlay .winter-letter p{max-width:43em;margin:1em auto;color:#f5efdf;font:500 16px/1.95 var(--title-face)}
+.winter-film{display:block;aspect-ratio:16/9;width:100%;max-height:calc(95dvh - 185px);min-height:150px;object-fit:contain;background:#030a12}
+#overlay .film-after{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px 6px;flex-wrap:wrap}
+#overlay .film-permission,#overlay .film-error{padding:2px 20px 16px;margin:0;color:#c4d6e9;line-height:1.6;font-size:13px}
+#overlay .film-error{color:#ffbb98;padding-top:12px}
+@media(max-width:760px){
+ #stage.home .winter-invite{justify-content:center;font-size:13px;gap:10px;letter-spacing:0;margin:4px 0 10px}
+ #stage.home .btn.winter-start{font-size:12px;padding:6px 10px}
+ #overlay .film-after{padding:10px 14px 6px}
+ #overlay .film-permission{padding:4px 14px 14px}
+}
+@media(max-width:540px){
+ #overlay .album-modal .modal-body{padding:12px}
+ #overlay .album-modal .recording{padding:12px 10px;gap:10px}
+ #overlay .album-modal .record{width:52px}
+ #overlay .album-modal .recording span{font-size:11px}
+ #overlay .album-modal .recording small{letter-spacing:.03em}
+ #overlay .album-modal .recording h2{font-size:19px}
+ #overlay .album-modal .film-link{font-size:12px;padding:8px}
+ #overlay .album-modal .track-grid .btn{gap:6px;padding:10px 6px;min-height:62px;font-size:14px}
+ #overlay .album-modal .track-grid i{font-size:13px;min-width:18px}
+ #overlay .album-modal .track-grid small{font-size:11px;line-height:1.3}
+ #overlay .album-modal .winter-rights{font-size:12px}
+ #overlay .album-modal .track-grid{gap:6px}
+}
+@media(max-width:360px){
+ #stage.home .winter-invite>span{display:none}
+ #overlay .album-modal .record{display:none}
+ #overlay .album-modal .track-grid .btn{gap:3px}
+ #overlay .album-modal .track-grid i{min-width:13px;font-size:11px}
+ #overlay .album-modal .track-grid small{font-size:10px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .winter-film{max-height:calc(94dvh - 65px)}
+}

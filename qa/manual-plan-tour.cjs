@@ -77,8 +77,8 @@ module.exports=[
   ],{fixed:true})
  ]},
  {key:'tour:settings',heading:'音乐和存档',shots:[
-  page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。点曲名开始循环，走动、入座、换厅时继续播放。音效开关独立控制出牌等短音。',H=>{H.home();DeepseaApp.route('@music')},[
-   mark('.track-grid','六首曲子任意选'),mark('#music-volume','调整配乐音量'),action('stopmusic','停止播放'),action('musicexport','保存选中的 OGG 音频')
+  page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。',H=>{H.home();DeepseaApp.route('@music')},[
+   mark('.record-tabs','切换两个歌单'),mark('.track-grid','点曲名循环播放'),mark('#music-volume','调整配乐音量'),action('stopmusic','停止播放'),action('musicexport','保存当前曲目')
   ]),
   page('settings','调整阅读和动效','首页的游戏设置提供主题、字号和提示选项。觉得动画太多可以选择减少动效。三维画质在酒馆菜单里单独调整。',H=>{H.home();DeepseaApp.route('@settings')},[
    mark('.setting-card:has([data-a="@settheme"])','画面主题'),mark('.setting-card:has([data-a="@settext"])','文字大小'),mark('.setting-card:has([data-a="@setmotion"])','减少动效')

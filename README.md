@@ -1,6 +1,22 @@
-# 对议牌 · 鲸灯酒馆 B2 · 倾心夜
+# 对议牌 · 鲸灯酒馆 B2 · 圣诞轻响
 
 2026-12-22 网页与离线试玩版。基于 [selectist377/councils-deepseek](https://github.com/selectist377/councils-deepseek/tree/67484d2470d51821dd99eccf419c74aed70ba400) 与本地 B、B+ 版继续开发。七位角色沿用项目原画，酒馆、家具、互动与两侧游艺区保留 3D。人物及素材来源详见 [署名与依赖](ATTRIBUTION.md)。
+
+## 第八席邀请函
+
+[开始游戏](https://selectist377.github.io/deepseek-chan-councils-3D/)　·　[看宣传片](https://selectist377.github.io/deepseek-chan-councils-3D/#film)　·　[两人开房](https://selectist377.github.io/deepseek-chan-councils-3D/#open-heart)
+
+[![《对议牌》宣传片 · 圣诞轻响](media/cover.jpg)](https://selectist377.github.io/deepseek-chan-councils-3D/#film)
+
+高塔独塌之日，成败相论之时。当人受邀坐上牌桌，真正的游戏才刚刚开始。
+
+七位 AI 娘、十二种牌桌玩法、二十八条特殊规则。每一次交谈、每一轮出牌、每一次选择，都会构成这场特殊聚会的一部分。牌已就位，等你发言。
+
+**玩法声明**　本作玩法由作者原创。欢迎自由借鉴，也允许直接使用。此许可仅适用于玩法，不包括代码、立绘、音乐及文案等其他内容。
+
+**音乐声明**　《圣诞轻响》《星冕》《月下追击》《谐谑曲》《追忆》《逻辑的重量》均为 AI 生成音乐，禁止商用。宣传片使用完整的《圣诞轻响》。
+
+点首页的「圣诞轻响 · 宣传片」观看，影片下方可展开作者的完整邀请函。顶栏「配乐」和 3D 酒馆留声机均可切换两个歌单。放映时暂停背景音乐，关闭或播完后从暂停处继续。站点在点播时才请求对应的音视频。
 
 ## 用两部手机开一桌
 
@@ -35,7 +51,7 @@
 
 ## 第一次玩
 
-1. 用桌面版 Chrome 或 Edge 打开配套 HTML 文件。无需联网、安装或配置密钥。转发时只发这个文件即可。
+1. 用桌面版 Chrome 或 Edge 打开配套 HTML 文件。无需联网、安装或配置密钥。仅游玩时可单独发送 HTML。要离线观看宣传片，请完整解压离线包，保持旁边的 media 文件夹不动。
 2. 想直接打牌就选对手，点「快速对局」。经典模式共五轮，每轮扣一到两张，分别计算双方合在一起的红、黑两色均点并向上取整。通常高者胜，奇数张王翻转非平局的结果。阵营逐轮互换。
 3. 公开结算后展开「换一手试试」，用已经亮出的对手牌比较其他选择。它仅供复盘，限单人经典纯净牌局。想换规则可点「选择玩法」或「自定义对局」。
 4. 想看剧情就进「3D 酒馆」，点人物或用「逛逛」找人。选择不同回答，可收集物品和约定，解锁八个结局。回访可补分支。点击牌桌或「直接入座」开始牌局。
@@ -46,7 +62,9 @@
 - 电脑用 WASD 或方向键移动，按住 Shift 加速，拖动空白处转身，靠近按 E 互动。按 M 看地图。触屏用左下摇杆移动，在右侧空白处拖动视角，也能直接点人和物。
 - 点鲸灯换天色，点橘猫摸摸它。壁炉能熄灭或点亮，窗边可读七封漂流信，吧台可以接订单。点「换厅室」前往玩法厅。
 - 初次进入酒馆需要加载场景。若移动不流畅，在酒馆右上角打开「菜单」，点「画质 · 自动」切至「流畅优先」。静止时会主动降帧。也可从首页直达牌局或休闲小游戏。无 WebGL 时保留兼容入口。
-- 先在「留声机」中点选一曲。走动、入座、换厅和开局会接着播放。隐藏标签页时暂停，回来后继续。若浏览器限制自动播放，点一下界面唤醒音频。离线文件内置六首曲子，网页在点歌时读取相应曲目。
+- 先在「留声机」中点选一曲。走动、入座、换厅和开局会接着播放。隐藏标签页时暂停，回来后继续。若浏览器限制自动播放，点一下界面唤醒音频。离线文件内置十二首曲子，网页在点歌时读取相应曲目。
+
+新版音乐与宣传片回归测试可运行 `npm run test:winter`，需要本机 Playwright、Chrome 和 Edge。
 
 ## 迁移旧存档
 
@@ -71,11 +89,11 @@
 
 ## 从源码构建
 
-解压后在 `whale-night` 目录运行 `node build.js`。需要 Node.js 18 或更高版本，构建本身只用内置模块，已有的插图、截图与 Ogg 配乐随包提供。可直接打开 `dist/game.html` 或根目录的 `对议牌.html`。可选的 `python build.py` 调用同一构建器。运行 `python tools/verify-release.py` 可校验两份 HTML、内置资源、离线包和源码清单。
+解压后在 `whale-night` 目录运行 `node build.js`。需要 Node.js 18 或更高版本，构建本身只用内置模块，插图、手册、Ogg 原声、MP3 歌单与影片随包提供。可直接打开 `dist/game.html` 或根目录的 `对议牌.html`。可选的 `python build.py` 调用同一构建器。运行 `python tools/verify-release.py` 可校验两份 HTML、内置资源、离线包和源码清单。
 
 - `src/world.js` 负责 Three.js 酒馆、碰撞、立绘和画质控制。`src/expedition.js` 管理入口、存档、菜单与互动，`src/arcade.js` 实现四款小游戏。`src/heart.js` 和 `src/heart.css` 是倾心夜逻辑和样式。
 - `rooms/table.js` 负责双人动作校验和席位可见范围。`rooms/worker.js` 是独立服务，`src/heart-service.js` 管理新房间，`src/heart-online.js` 和 `src/heart-online.css` 展示牌局和观战审批。`src/heart-channel.js` 只用于兼容已有的第一版邀请，新房间不连接公共测试节点。
-- `src/narrative.js` 存放角色、结局及曲目信息。`src/music.js` 负责循环播放与切歌。`tools/score.py` 可用 Python、NumPy、SciPy 和 FFmpeg 重新渲染曲子。只想导出 WAV 时运行 `python tools/render-music.py`，需要 Node.js 与 FFmpeg。
+- `src/narrative.js` 存放角色、结局及曲目信息。`src/music.js` 负责循环播放与切歌。`tools/score.py` 可用 Python、NumPy、SciPy 和 FFmpeg 重新渲染六首酒馆原声。只想导出这六首的 WAV 时运行 `python tools/render-music.py`，需要 Node.js 与 FFmpeg。
 - `qa/manual-plan-*.cjs` 定义图示步骤和标注目标。改 UI 后先构建，运行 `node qa/manual-capture.cjs --audit` 检查，再去掉 `--audit` 重拍，最后重新构建。截图会覆盖 `src/plates` 中对应的图片。
 - 脚本、实测结果和局限见 [验收报告](TEST-REPORT.md)。另附 [规则书](docs/GUIDEBOOK.md)、[规则映射](RULES-MAP.md) 和 [调试接口](API.md)。
 

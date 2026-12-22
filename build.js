@@ -8,6 +8,7 @@ const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
 const SCRIPTS=['core','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','world','shell','arcade','expedition'];
 const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
+const FILM='media/shengdan.mp4',POSTER='media/cover.jpg';
 const STAMP=new Date(Date.UTC(2026,11,22,0,0,0));
 const read=n=>fs.readFileSync(path.join(ROOT,n));
 const readText=n=>read(n).toString('utf8');
@@ -19,16 +20,19 @@ function buildHtml(web=false){
  const drafts=[];
  for(let i=1;i<parts.length;i+=2)drafts.push([parts[i].trim(),(parts[i+1]||'').trim()]);
  if(drafts.length!==25)throw new Error('Expected 25 drafts, got '+drafts.length);
- let css=['style.css','world.css','heart.css'].map(n=>readText('src/'+n)).join('\n');
+ let css=['style.css','world.css','heart.css','winter.css'].map(n=>readText('src/'+n)).join('\n');
  if(web)css+='\n'+readText('src/heart-online.css');
  const scene=read('src/harbor.svg').toString('base64');
  css=css.replace(/__HARBOR__/g,'data:image/svg+xml;base64,'+scene);
  const icon=read('native/icons/councils.png').toString('base64');
  const favicon='<link rel="icon" type="image/png" href="data:image/png;base64,'+icon+'">';
  const payloads=web?'':ART.map(name=>'<script type="application/octet-stream" id="art-'+name+'">'+read('characters/'+name+'.png').toString('base64')+'</script>').join('\n');
- const payload=(id,source)=>'<script type="'+(source.endsWith('.ogg')?'audio/ogg':'image/jpeg')+'" id="'+id+'">'+read(source).toString('base64')+'</script>';
- const tracks=fs.readdirSync(path.join(ROOT,'src/audio')).filter(n=>n.endsWith('.ogg')).sort();
- if(tracks.length!==6)throw new Error('Expected 6 pieces of music');
+ const payload=(id,source)=>'<script type="'+(source.endsWith('.ogg')?'audio/ogg':source.endsWith('.mp3')?'audio/mpeg':'image/jpeg')+'" id="'+id+'">'+read(source).toString('base64')+'</script>';
+ const tracks=fs.readdirSync(path.join(ROOT,'src/audio')).filter(n=>/\.(ogg|mp3)$/.test(n)).sort();
+ const lib={};
+ require('node:vm').runInNewContext(readText('src/narrative.js'),{window:lib});
+ const expectedMusic=lib.DeepseaContent.tracks.map(t=>t.id+'.'+(t.format||'ogg')).sort();
+ if(tracks.length!==12||tracks.join('|')!==expectedMusic.join('|'))throw new Error('曲目清单与 src/audio 不一致');
  const audio=web?'':tracks.map(f=>payload('music-'+f.slice(0,-4),'src/audio/'+f)).join('\n');
  const shotNames=fs.readdirSync(path.join(ROOT,'src/plates')).filter(n=>n.endsWith('.jpg')).sort().map(n=>n.slice(0,-4));
  const plates=web?'':shotNames.map(n=>payload('shot-'+n,'src/plates/'+n+'.jpg')).join('\n');
@@ -46,6 +50,7 @@ function buildHtml(web=false){
    shots:Object.fromEntries(shotNames.map(n=>[n,'src/plates/'+n+'.jpg?v='+digest(path.join(ROOT,'src/plates/'+n+'.jpg')).slice(0,10)]))
  }:null;
  const data=`const DRAFTS=${emit(drafts)};
+ window.DEEPSEA_FILM=${emit(FILM)};
  window.DEEPSEA_MEDIA=${emit(media)};
  window.DEEPSEA_TOUR=${emit(tours)};
  window.DEEPSEA_MANUAL_RULES=${emit(ruleShots)};
@@ -84,13 +89,13 @@ function sourceFiles(){
  const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md'];
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
   fixed.push('qa/manual-page-helpers.js','rooms/worker.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
- fixed.push('src/heart.css','src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
+ fixed.push('src/heart.css','src/winter.css',FILM,POSTER,'src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
  fixed.push(...ART.map(n=>'characters/'+n+'.png'));
  fixed.push('native/icons/councils.svg','native/icons/councils.png','native/icons/councils.ico');
  const missing=fixed.filter(n=>!fs.existsSync(path.join(ROOT,n)));
  if(missing.length)throw new Error('Missing required source files: '+missing.join(', '));
  const paths=new Set(fixed);
- const dirs=[['src/audio',new Set(['.ogg'])],['qa',new Set(['.cjs'])],['tools',new Set(['.py','.cjs','.json'])],['docs',new Set(['.md','.png','.jpg','.jpeg','.webp'])],['src/plates',new Set(['.jpg','.png','.jpeg','.webp'])],['input',new Set(['.txt'])],['native/android',new Set(['.xml','.java'])],['native/windows',new Set(['.json','.cjs'])],['native/icons',new Set(['.svg','.png','.ico'])],['native',new Set(['.md','.py','.json','.sh','.cmd','.gitignore'])]];
+ const dirs=[['src/audio',new Set(['.ogg','.mp3'])],['qa',new Set(['.cjs'])],['tools',new Set(['.py','.cjs','.json'])],['docs',new Set(['.md','.png','.jpg','.jpeg','.webp'])],['src/plates',new Set(['.jpg','.png','.jpeg','.webp'])],['input',new Set(['.txt'])],['native/android',new Set(['.xml','.java'])],['native/windows',new Set(['.json','.cjs'])],['native/icons',new Set(['.svg','.png','.ico'])],['native',new Set(['.md','.py','.json','.sh','.cmd','.gitignore'])]];
  for(const [dir,exts] of dirs){
   const base=path.join(ROOT,dir);if(!fs.existsSync(base))continue;
   const walk=d=>{for(const ent of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,ent.name);if(ent.isDirectory()){if(!['.cache','node_modules','build','__pycache__'].includes(ent.name))walk(p)}else if(exts.has(path.extname(ent.name).toLowerCase())||ent.name==='.gitignore')paths.add(path.relative(ROOT,p).replace(/\\/g,'/'))}};
@@ -125,7 +130,11 @@ function buildSource(){
 }
 function buildPlayable(){
  const target=path.join(ROOT,'dist/releases/Councils-v2-Offline.zip');fs.mkdirSync(path.dirname(target),{recursive:true});
- const entries=[{name:'对议牌.html',data:fs.readFileSync(HTML)},{name:'开始阅读.txt',data:Buffer.from('对议牌 · 鲸灯酒馆 B2 立绘版\n解压后用现代 Chrome、Edge 或 Firefox 打开「对议牌.html」。所有图片、规则、WebGL引擎与合成音乐均已内置，无需联网。\n点头像选择对手，再点「快速对局」打五轮。点「3D 酒馆」自由探索。点击「逛逛」走近摆件，西厅翻牌投镖，东厅调茶点灯。WASD移动、拖动空白处看四周、E交互。触屏左下摇杆移动，右侧拖动看四周。\n如浏览器不支持WebGL，可用牌桌兼容模式游玩全部规则与剧情。\n音乐需要点击留声机曲目后开始。八份独立航程可在「读取存档」切换与导入导出；主界面还有「互动教学」与带真实截图编号标注的「图示手册」。\n')}];
+ const film=read(FILM),poster=read(POSTER);
+ fs.mkdirSync(path.join(ROOT,'dist/media'),{recursive:true});
+ fs.writeFileSync(path.join(ROOT,'dist',FILM),film);
+ fs.writeFileSync(path.join(ROOT,'dist',POSTER),poster);
+ const entries=[{name:POSTER,data:poster},{name:FILM,data:film},{name:'对议牌.html',data:fs.readFileSync(HTML)},{name:'开始阅读.txt',data:Buffer.from('对议牌 · 鲸灯酒馆 B2 立绘版\n解压后用现代 Chrome、Edge 或 Firefox 打开「对议牌.html」。所有图片、规则、WebGL 引擎与十二首配乐均已内置，无需联网。保留旁边的 media 文件夹即可离线观看宣传片。\n点头像选择对手，再点「快速对局」打五轮。点「3D 酒馆」自由探索。点击「逛逛」走近摆件，西厅翻牌投镖，东厅调茶点灯。WASD移动、拖动空白处看四周、E交互。触屏左下摇杆移动，右侧拖动看四周。\n如浏览器不支持WebGL，可用牌桌兼容模式游玩全部规则与剧情。\n点「配乐」切换圣诞轻响与酒馆原声。圣诞轻响专辑的六首歌均为 AI 生成音乐，禁止商用。作者原创玩法允许自由借鉴、直接使用，此说明仅适用于玩法。八份独立航程可在「读取存档」切换与导入导出；主界面还有「互动教学」与带真实截图编号标注的「图示手册」。\n')}];
  for(const doc of ['docs/GUIDEBOOK.md','README.md','ATTRIBUTION.md']){const p=path.join(ROOT,doc);if(fs.existsSync(p))entries.push({name:path.basename(doc),data:read(doc)})}
  zipWrite(target,entries);return target;
 }

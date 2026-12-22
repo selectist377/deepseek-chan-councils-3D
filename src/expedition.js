@@ -103,7 +103,7 @@ const Deepsea=(()=>{
    <div class="intro">
     <div class="tide-label"><i></i> COUNCILS <span>✦</span> 鲸灯酒馆 · 立绘</div>
     <h1>对议<span>牌</span></h1>
-    <p class="verse">红黑之间，胜负只差一张牌。</p>
+    <div class="winter-invite"><span>牌已就位，等你发言。</span>${btn('<i>▶</i> 圣诞轻响 · 宣传片','@film','','winter-start')}</div>
     <div class="launchers">
      ${resume}
      ${btn('<span>快速对局 <small>经典 · 5 轮</small></span><i>→</i>','@quick','','start primary quick-play')}
@@ -203,9 +203,10 @@ const Deepsea=(()=>{
   syncScene();
  };
  show=function(...args){
+  if(panel==='film')leaveFilm();
   if(['music','manual','help','settings','saves'].includes(args[0]))toast.hidden=true;
   if(args[0]!=='mini')arcade.stop();World?.setBlocked(true);return old.show(...args)};
- closePanel=function(){arcade.stop();if(tour)finishTour();tourQueue=[];old.closePanel();World?.setBlocked(screen!=='world');talking=null;tut=null};
+ closePanel=function(){if(panel==='film')leaveFilm();arcade.stop();if(tour)finishTour();tourQueue=[];old.closePanel();World?.setBlocked(screen!=='world');talking=null;tut=null};
  function enterWorld(id,reset=false){arcade.stop();liveNear=null;if(game)save();game=null;covered=false;old.closePanel();screen='world';const p=profile(),target=World?.SCENES[id]?id:(p.world.scene||'hall');locationId=target;p.spots=p.spots||{};
   if(reset){p.world={scene:target,x:0,z:8,yaw:0};p.spots[target]={x:0,z:8,yaw:0}}
   else if(p.world.scene!==target){const at=p.spots[target];p.world={scene:target,x:Number.isFinite(at?.x)?at.x:0,z:Number.isFinite(at?.z)?at.z:8,yaw:Number.isFinite(at?.yaw)?at.yaw:0}}
@@ -463,17 +464,80 @@ const Deepsea=(()=>{
   const next=pick(win?fb.win:fb.lose);if(next===s.feedback)return false;s.feedback=next;return true;
  }
  step=function(...args){const before=game?fbSnap(game):null,beforeLog=game&&Array.isArray(game.talkLog)?game.talkLog.length:0;old.step(...args);let changed=false;if(game){changed=applyRoundFeedback(game,before);if(Array.isArray(game.talkLog)&&game.talkLog.length>beforeLog){const mine=game.talkLog.slice(beforeLog).filter(e=>e.seat===0&&!e.silent).length;if(mine){prog.stats.chats+=mine;grantXp(mine*2,'公开交流发言');checkAch()}}if(changed){save();if(!game.over){const q=root.querySelector('.companion .quote p');if(q)q.textContent=game.feedback}}game._fbPrev=fbSnap(game)}if(!tour&&!panel)queueTutorials(currentTutorialKeys());if(!tour&&!tourQueue.length)restoreTutorialClock()};
+
+ function filmPanel(fromMusic=false){
+  const song='《圣诞轻响》';
+  show('film','对议牌 · 宣传片',`<video class="winter-film" controls playsinline poster="media/cover.jpg" preload="metadata" aria-label="对议牌宣传片，配乐圣诞轻响，中文字幕" src="${esc(window.DEEPSEA_FILM)}"></video>
+   <p class="film-error" role="status" hidden></p>
+   <div class="film-after"><span>配乐 ${song}　·　AI 生成音乐，禁止商用</span>
+   ${btn(fromMusic?'返回留声机':'听完整歌单','@music','','small')}</div>
+   <p class="film-permission">作者声明　原创玩法可自由借鉴、直接使用。此许可仅适用于玩法。</p>
+   <details class="winter-letter"><summary>读邀请函 · 致第八席</summary>
+    <p>高塔独塌之日，成败相论之时。</p>
+    <p>当人受邀坐上牌桌，真正的游戏才刚刚开始。</p>
+    <p>在这里，一场特别的聚会悄然展开。七位身份、性格与行事风格各异的 AI 娘将在这里与你一起谈笑风生。这里没有简单的旁观者。每一次交谈、每一轮出牌、每一次选择，都会构成这场特殊聚会的一部分。</p>
+    <p>十多种牌桌玩法，二十多条特殊规则。从轻松娱乐到紧张博弈，不同规则的变化也带来不同的挑战和丰富的策略体验。请你随时观察局势、计算得失，在牌桌上寻找属于自己的胜机。</p>
+    <p>欢迎来到《对议牌》！<br>牌已就位，等你发言。</p>
+   </details>`,'film-modal');
+  const player=overlay.querySelector('video');
+  player.addEventListener('play',()=>{if(player.isConnected)Music?.setFilm(true)});
+  player.addEventListener('error',()=>{
+    const note=overlay.querySelector('.film-error');
+    if(!player.isConnected||!note)return;
+    note.hidden=false;
+    note.textContent=window.DEEPSEA_MEDIA?'宣传片加载失败，请稍后重试。':'请解压完整离线包，把 media 文件夹和游戏 HTML 保存在一起。';
+    Music?.setFilm(false);
+  });
+  player.addEventListener('ended',()=>{if(player.isConnected)Music?.setFilm(false)});
+  if(!document.hidden)player.play().catch(()=>{});
+ }
+ function leaveFilm(){
+  const player=overlay.querySelector('.winter-film');
+  if(!player)return;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  Music?.setFilm(false);
+ }
+ document.addEventListener('visibilitychange',()=>{
+  const player=overlay.querySelector('.winter-film');
+  if(!player)return;
+  if(document.hidden&&!player.paused){
+   player.dataset.resume='1';
+   player.pause();
+  }else if(!document.hidden&&player.dataset.resume){
+   delete player.dataset.resume;
+   player.play().catch(()=>{});
+  }
+ });
+ let winterAlbum=true;
  function musicPanel(){
-  const cur=Music?.current??0, now=Content.tracks[cur];
+  const cur=Music?.current??6, now=Content.tracks[cur],mp3=now.format==='mp3';
+  const items=Content.tracks.map((t,i)=>({t,i})).filter(({t})=>(t.format==='mp3')===winterAlbum);
   show('music','酒馆留声机',`<div class="recording ${Music?.playing?'is-playing':''}">
    <div class="record" aria-hidden="true"></div>
-   <div><small>${Music?.playing?'循环播放中':'点下面的曲名开始播放'}</small><h2>${esc(now.title)}</h2>
-   <span>${esc(now.mood)} · ${now.bpm} BPM</span></div></div>
-   <div class="track-grid">${Content.tracks.map((t,i)=>btn(`<i>${Music?.playing&&cur===i?'♫':String(i+1).padStart(2,'0')}</i><span>${esc(t.title)}<small>${esc(t.mood.split(' · ')[0])} · ${t.length}</small></span>`,'@track',i,Music?.playing&&cur===i?'current':'')).join('')}</div>
+   <div><small>${Music?.playing?'循环播放中':'点曲名开始播放'}</small><h2>${esc(now.title)}</h2>
+   <span>${mp3?'AI 生成音乐 · 禁止商用':esc(now.mood)+' · '+now.bpm+' BPM'}</span></div>
+   ${btn('▶ 宣传片','@film','music','small film-link')}</div>
+   <div class="record-tabs" aria-label="切换歌单">
+    ${btn('圣诞轻响 · 6','@album','winter',winterAlbum?'selected':'')}
+    ${btn('酒馆原声 · 6','@album','classic',winterAlbum?'':'selected')}
+   </div>
+   ${winterAlbum?'<p class="winter-rights">本专辑六首曲目均为 AI 生成音乐，禁止商用。</p>':''}
+   <div class="track-grid">${items.map(({t,i},j)=>btn(`<i>${Music?.playing&&cur===i?'♫':String(j+1).padStart(2,'0')}</i><span>${esc(t.title)}<small>${esc(t.mood.split(' · ')[0])} · ${t.length}</small></span>`,'@track',i,Music?.playing&&cur===i?'current':'')).join('')}</div>
    <label class="sound-mix">配乐音量<input id="music-volume" type="range" min="0" max="80" value="${Math.round((Music?.volume??.36)*100)}"></label>
-   <div class="row">${btn('停止配乐','@stopmusic','','small',!Music?.playing)}${btn('保存这首曲子 · OGG','@musicexport','','small')}</div>
-   <p class="dim">走动、换厅或开局时，留声机会接着放。切到后台会暂停。</p>`);
+   <div class="row">${btn('停止配乐','@stopmusic','','small',!Music?.playing)}${btn('保存当前曲目 · '+(mp3?'MP3':'OGG'),'@musicexport','','small')}</div>
+   <p class="dim">走动、换厅、开局时继续播放，切到后台时暂停。</p>`,'album-modal');
+  for(const button of overlay.querySelectorAll('.record-tabs .btn'))button.setAttribute('aria-pressed',String(button.classList.contains('selected')));
  }
+ window.addEventListener('deepsea-music-error',()=>{
+  music=false;
+  for(const el of document.querySelectorAll('header [data-a="@music"]'))el.textContent='♫ 配乐';
+  if(panel==='music')musicPanel();
+  say('暂时无法播放这首歌，请重试或切换曲目。');
+ });
+
+
  function musicState(on){
   music=on;
   for(const el of document.querySelectorAll('header [data-a="@music"]'))el.textContent=on?'♫ 配乐中':'♫ 配乐';
@@ -544,7 +608,9 @@ const Deepsea=(()=>{
    case '@export':return exportSaves();
    case '@import':return document.getElementById('save-import')?.click();
    case '@importconfirm':{const d=window.__pendingSaveImport;if(!d)return;game=null;meta=d.meta;meta.slot=Math.max(0,Math.min(7,+meta.slot||0));d.meta.profiles.forEach(p=>{if(!p.spots||typeof p.spots!=='object')p.spots={}});d.slots.forEach((g,i)=>store('slot.'+i,g));saved=d.slots[meta.slot];delete window.__pendingSaveImport;persist();enterWorld(profile().world.scene);return say('航程已导入')}
-   case '@music':return musicPanel();
+   case '@film':return filmPanel(v==='music');
+   case '@album':winterAlbum=v==='winter';return musicPanel();
+   case '@music':winterAlbum=Content.tracks[Music?.current??6].format==='mp3';return musicPanel();
    case '@track':if(Music?.play(+v)){musicState(true)}else say('当前环境没有开放音频');return;
    case '@stopmusic':Music?.stop();return musicState(false);
    case '@musicexport':try{Music?.download()}catch{say('当前浏览器不支持保存音频。')}return;
@@ -574,6 +640,7 @@ const Deepsea=(()=>{
  return {get state(){return {screen,location:locationId,slot:meta.slot,profile:JSON.parse(JSON.stringify(profile())),worldStatus,tutorial:tour?{...tour}:null,ui:{...uiState},pendingHints:CTX_HINTS.map(h=>h.key).filter(k=>!profile().tutorials['hint:'+k])}},route,enterWorld,get content(){return Content},get guide(){return Guide},exportSaves,importSaves};
 })();
 window.DeepseaApp=Deepsea;
+if(window.location?.hash==='#film')DeepseaApp.route('@film');
 // 入场动画：首次打开时播放一段可点击跳过的白昼开幕，再无缝淡入主界面。
 (()=>{
  try{

@@ -1875,6 +1875,12 @@ window.DeepseaContent = {
       "mood": "晨间慢板 · 双钢琴与八音盒",
       "meter": 4,
       "length": "0:53"
-    }
+    },
+    {"id": "shengdan-qingxiang", "title": "圣诞轻响", "mood": "冬夜序曲", "length": "1:54", "format": "mp3", "gain": 0.7943},
+    {"id": "xingmian", "title": "星冕", "mood": "星空漫游", "length": "4:12", "format": "mp3", "gain": 0.861},
+    {"id": "yuexia-zhuiji", "title": "月下追击", "mood": "月下交锋", "length": "2:29", "format": "mp3", "gain": 0.7244},
+    {"id": "xiexuequ", "title": "谐谑曲", "mood": "幕间游戏", "length": "3:04", "format": "mp3", "gain": 0.9441},
+    {"id": "zhuiyi", "title": "追忆", "mood": "午夜重逢", "length": "4:04", "format": "mp3", "gain": 1.0},
+    {"id": "luoji-de-zhongliang", "title": "逻辑的重量", "mood": "终局推演", "length": "2:48", "format": "mp3", "gain": 0.7674}
   ]
 };

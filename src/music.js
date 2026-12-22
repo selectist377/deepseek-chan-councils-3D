@@ -1,10 +1,12 @@
-/* 六首离线配乐在音频线程中循环。没有 Ogg 解码器的浏览器改用简谱。 */
+/* 短谱用音频缓冲区无缝循环。长曲走媒体流，避免手机一次解码整张唱片。 */
 (()=>{
 'use strict';
-let ctx, master, voice, pending=0, index=0, level=.36, playing=false, mode='off';
+let ctx, master, voice, pending=0, index=6, level=.36, playing=false, mode='off', film=false;
 const tracks=()=>window.DeepseaContent?.tracks||[];
 function resume(){
-  if(ctx && !document.hidden && ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(!ctx||document.hidden||film)return;
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(voice?.media?.paused&&playing)voice.media.play().catch(()=>{});
 }
 function init(){
   try{
@@ -36,21 +38,36 @@ function fadeOut(time){
   if(amp.cancelAndHoldAtTime)amp.cancelAndHoldAtTime(now);
   else amp.cancelScheduledValues(now);
   amp.setTargetAtTime(0,now,time/5);
-  if(old.source){
+  if(old.media){
+    old.media.onerror=null;
+    const release=()=>{
+      old.media.pause();
+      old.media.removeAttribute('src');
+      old.media.load();
+      if(old.url)URL.revokeObjectURL(old.url);
+      old.input.disconnect();old.output.disconnect();
+    };
+    if(document.hidden||film)release();else setTimeout(release,time*1000+30);
+  }else if(old.source){
     old.source.onended=()=>old.output.disconnect();
     old.source.stop(now+time);
   }else if(old.output.disconnect)setTimeout(()=>old.output.disconnect(),time*1000+50);
 }
-function channel(kind){
+function channel(kind, gain=1){
   fadeOut(.47);
   const output=ctx.createGain();
   output.gain.setValueAtTime(.0001,ctx.currentTime);
-  output.gain.setTargetAtTime(1,ctx.currentTime,.084);
+  output.gain.setTargetAtTime(gain,ctx.currentTime,.084);
   output.connect(master);
   mode=kind;
   return voice={output};
 }
 function fallback(i){
+  if(tracks()[i].format==='mp3'){
+    stop();
+    window.dispatchEvent(new Event('deepsea-music-error'));
+    return;
+  }
   const track=tracks()[i], beat=60/track.bpm, lane=channel('score');
   let at=ctx.currentTime+.03, cursor=0;
   function note(midi, offset, duration, volume, wave){
@@ -93,7 +110,7 @@ async function decode(i, ticket){
     if(ticket!==pending||!playing)return;
     const buffer=await ctx.decodeAudioData(raw);
     if(ticket!==pending||!playing)return;
-    const lane=channel('audio'), source=ctx.createBufferSource();
+    const lane=channel('audio',tracks()[i].gain), source=ctx.createBufferSource();
     source.buffer=buffer;
     source.loop=true;
     source.connect(lane.output);
@@ -103,30 +120,54 @@ async function decode(i, ticket){
     if(ticket===pending&&playing)fallback(i);
   }
 }
+async function stream(i,ticket){
+  const track=tracks()[i], path=window.DEEPSEA_MEDIA?.music[track.id];
+  let lane;
+  try{
+    const media=new Audio();
+    media.loop=true;
+    const input=ctx.createMediaElementSource(media);
+    lane=channel('loading',track.gain);
+    Object.assign(lane,{media,input});input.connect(lane.output);
+    if(!path)lane.url=URL.createObjectURL(new Blob([bytes(i)],{type:'audio/mpeg'}));
+    media.src=path||lane.url;
+    media.onerror=()=>{if(ticket===pending&&playing)fallback(i)};
+    media.onplaying=()=>{if(ticket===pending&&playing)mode='audio'};
+    if(!film&&!document.hidden)await media.play();
+  }catch(e){
+    if(ticket!==pending||!playing||document.hidden||film)return;
+    if(lane||e.name==='NotAllowedError')fallback(i);
+    else decode(i,ticket);
+  }
+}
 function play(i=index){
   if(!tracks().length||!init())return false;
   i=Math.max(0,Math.min(tracks().length-1,Math.trunc(Number(i))||0));
-  if(playing&&i===index)return true;
+  if(playing&&i===index){resume();return true}
   index=i;playing=true;mode='loading';
   const ticket=++pending;
-  if(ctx.createBufferSource && ctx.decodeAudioData)decode(i,ticket);
+  if(tracks()[i].format==='mp3'&&ctx.createMediaElementSource)stream(i,ticket);
+  else if(ctx.createBufferSource && ctx.decodeAudioData)decode(i,ticket);
   else fallback(i);
   return true;
 }
 function stop(){pending++;playing=false;mode='off';fadeOut(.19)}
 function download(i=index){
   const path=window.DEEPSEA_MEDIA?.music[tracks()[i]?.id];
+  const mp3=tracks()[i].format==='mp3';
+  const name=tracks()[i].title+(mp3?'（AI音乐-禁止商用）.mp3':'.ogg');
   if(path){
     const a=document.createElement('a');
-    a.href=path;a.download=tracks()[i].title+'.ogg';a.click();return;
+    a.href=path;a.download=name;a.click();return;
   }
-  const file=new Blob([bytes(i)],{type:'audio/ogg'});
+  const file=new Blob([bytes(i)],{type:mp3?'audio/mpeg':'audio/ogg'});
   const url=URL.createObjectURL(file), a=document.createElement('a');
-  a.href=url;a.download=tracks()[i].title+'.ogg';a.click();
+  a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 window.DeepseaMusic={
   play,stop,download,get mode(){return mode},get playing(){return playing},
+  setFilm(active){film=active;visibility()},
   get current(){return index},get tracks(){return tracks()},
   set volume(v){
     level=Math.max(0,Math.min(.8,Number(v)||0));
@@ -136,7 +177,10 @@ window.DeepseaMusic={
 };
 function visibility(){
   if(!ctx)return;
-  if(document.hidden)ctx.suspend().catch(()=>{});
+  if(document.hidden||film){
+    voice?.media?.pause();
+    ctx.suspend().catch(()=>{});
+  }
   else if(playing)resume();
 }
 document.addEventListener('visibilitychange',visibility);
