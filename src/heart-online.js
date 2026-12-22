@@ -8,7 +8,7 @@ for(const key of Object.keys(MODES))if(key!=='heart')MODES[key].onlineEntry=()=>
 const id=name=>document.getElementById(name);
 const waiting={
   connecting:'正在连接',reconnecting:'正在重连',offline:'网络已断开',waiting:'等待好友',
-  finding:'正在寻找房主',connected:'已入座',lost:'等对方重连',watching:'观战中',pending:'待审批'
+  finding:'正在寻找房主',early:'等房主上线',connected:'已入座',lost:'等对方重连',watching:'观战中',pending:'待审批'
 };
 const errors={
   disconnect:'房间服务暂未确认退出，已保留你的席位。网络恢复后可重试。',
@@ -18,6 +18,7 @@ const errors={
   invalid:'邀请链接不完整，请让房主重新复制整条链接。',
   full:'玩家席已经坐满，你还可以向房主申请观战。',
   closed:'对方已离开，这个房间已关闭。',
+  notReady:'房主还没连上，或这张牌桌已经关闭。请让房主回到游戏，确认显示「等待好友」后再重试。',
   expired:'房间已过期，请重新开房。',
   busy:'本浏览器已在另一个标签页打开这张牌桌，请回到原标签页。',
   missing:'这个浏览器没有保存该席位。请用原来的浏览器打开，或请朋友重新邀请。',
@@ -224,21 +225,24 @@ function submitShared(a,v){
   }
   submitting=true;lockButtons();
 }
-function waitingRoom(view){
+function waitingRoom(view,preparing=false){
   const url=net.invite(room);
+  const previous=id('hn-url')?.value===url?id('hn-copy-info')?.textContent:'';
+  const heading=preparing?'邀请链接已生成':view?'等 '+(view.humans-view.joined)+' 位朋友入座':'为朋友留了一席';
+  const detail=preparing?'正在连接房间。可以先发链接，朋友会等你上线。':view?`你在 1 号席。真人坐满 ${view.humans} 席就开局。`:'你先执红，朋友先执黑。对方入座就开局。';
   // 等好友时，手机浏览器自带的分享按钮也能传递可加入的邀请。
   linkTo(new URL(url).hash);
-  paint(`<section class="heart-game hn-panel hn-lobby">
+  paint(`<section class="heart-game hn-panel hn-lobby" data-ready="${!preparing}">
     ${cardsIcon}
-    <h2>${view?'等 '+(view.humans-view.joined)+' 位朋友入座':'为朋友留了一席'}</h2>
-    <p>${view?`你在 1 号席。把同一条链接发给朋友，<br>真人坐满 ${view.humans} 席就开局。`:'你先执红，朋友先执黑。<br>把下面的链接发给一个人，对方入座就开局。'}</p>
+    <h2>${heading}</h2>
+    <p>${detail}</p>
     <b class="hn-chips">${view?roomTitle()+' · '+view.humans+' 人'+(view.n>view.humans?' + '+(view.n-view.humans)+' 位电脑':''):words(room.cfg)}</b>
     <div class="hn-invite">
       <label for="hn-url">专属邀请链接</label>
       <input id="hn-url" readonly value="${esc(url)}" aria-label="专属邀请链接">
       <div class="heart-buttons">${button('复制邀请链接','copy','primary')}${navigator.share?button('分享给朋友','share'):''}</div>
-      ${view?.joined>=2?button('先开局 · 电脑补剩余席位','fill','small'):''}
-      <div id="hn-copy-info" role="status"></div>
+      <div id="hn-copy-info" role="status">${esc(previous||'')}</div>
+      ${preparing?button('取消开房','exit','quiet small'):view?.joined>=2?button('先开局 · 电脑补剩余席位','fill','small'):''}
     </div>
     <small>只给好友发送这条链接。房间最多保留 2 小时，<br>分享后记得切回此页面。</small>
   </section>`);
@@ -257,15 +261,17 @@ function stateMessage(value){
     note.innerHTML=`<span>${message}</span>${button('重连','retry','small')}`;
   }
   if(value==='offline')warn('网络已断开，联网后会继续。');
+  if(value==='early')warn('房间还没就绪，正在自动等候。请让房主保持游戏打开。');
   if(value==='lost')warn('对方可能切到了后台，回到网页后会继续。');
-  if(['connecting','reconnecting','finding'].includes(value)){
-    statusTimer=setTimeout(()=>warn(value==='finding'?'暂时找不到房主，请让房主切回网页。旧房间可能已结束。':'连接有些慢，请检查网络或重试。'),11500);
+  if(value==='reconnecting')warn('暂时连不上房间服务，正在自动重试。可换个网络后点重连。');
+  if(['connecting','finding'].includes(value)){
+    statusTimer=setTimeout(()=>warn(value==='finding'?'暂时找不到房主，请让房主切回网页。旧房间可能已结束。':'连接有些慢，请检查网络或重试。'),6000);
   }
   lockButtons();
 }
 function lockButtons(){
   if(!id('hn-body'))return;
-  if(room?.mode&&model?.phase==='waiting')return;
+  if(!model||model.phase==='waiting')return;
   const disabled=submitting||netState!=='connected';
   if(room?.mode&&id('hn-cards'))id('hn-cards').setAttribute('aria-busy',submitting?'true':'false');
   for(const b of id('hn-body').querySelectorAll('[data-a]')){
@@ -289,7 +295,7 @@ function fail(code){
     paint(panel('玩家席已满',errors.full,button('申请观战','watch','primary')+button('回到大厅','home','quiet')));
     return;
   }
-  const retry=code==='network'&&room?button('重试','restart','primary'):'';
+  const retry=['network','notReady'].includes(code)&&room?button('重试','restart','primary'):'';
   paint(panel(roomTitle(),errors[code]||errors.network,retry+button('回到大厅','home',retry?'':'primary')));
   if(!retry)room=null;
 }
@@ -304,7 +310,12 @@ function launch(s){
   const token=++epoch;
   link?.stop();room=s;preview=null;model=null;stamp='';netState='';submitting=false;
   openPage();linkTo('#table='+room.id);
-  paint(panel(s.seat===0?'正在准备牌桌':net.spectator(s)?'正在连接观战席':'正在加入房间',s.seat===0?'连上后就可以复制邀请链接。':'正在确认房间和席位。',button('取消','exit','quiet')));
+  // 房号与入座邀请均在本机生成，不需等待服务端返回。观战与单人局不暴露玩家链接。
+  if(s.seat===0&&!s.started&&(s.version===2||s.version===3&&s.cfg.humans>1)){
+    waitingRoom(s.mode?s.cfg:null,true);
+  }else{
+    paint(panel(s.started?'正在恢复牌桌':s.seat===0?'正在准备牌桌':net.spectator(s)?'正在连接观战席':'正在加入房间','正在确认房间和席位。',button('取消','exit','quiet')));
+  }
   link=net.connect(s,{
     status:value=>{if(token===epoch)stateMessage(value)},
     data:v=>{if(token===epoch)s.mode?receiveShared(v):receive(v,token)},
@@ -423,7 +434,7 @@ function draw(top=false){
 }
 function receive(v,token){
   if(!v){
-    if(!id('hn-url'))waitingRoom();
+    if(!id('hn-body').querySelector('.hn-lobby[data-ready="true"]'))waitingRoom();
     if(!link?.persistent)info('浏览器未允许保存，刷新将无法回到房间。');
     return;
   }
@@ -497,6 +508,11 @@ async function share(native,watch=false){
 }
 function askExit(){
   if(!room||!link)return finish();
+  if(room.version>=2&&!room.started){
+    net.forget(room.id);
+    link.leave().catch(()=>{});
+    return finish();
+  }
   if(net.spectator(room))return leave();
   const dialog=id('hn-confirm');
   if(!dialog?.showModal){if(confirm('确认结束这个房间？'))leave();return}
@@ -529,7 +545,9 @@ function handle(action,value){
     case '!exit':return askExit();
     case '!leave':return leave();
     case '!pause':return finish();
-    case '!retry':return link?.retry();
+    case '!retry':
+      if(link){stateMessage('connecting');link.retry()}
+      return;
     case '!restart':return launch(room);
     case '!cancel':confirming=false;id('hn-confirm')?.close?.();returnFocus?.focus?.();return;
     case '!home':return finish();

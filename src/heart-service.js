@@ -84,7 +84,7 @@ const HeartChannel=(()=>{
     let since=-1;
     let active=true,busy=false,connected=false,networkOK=false,lockRelease,key,initial;
     let seq=0,job=null,ctl,timer,failures=0,oldView='',lastPublic='',currentView=null;
-    let persistent=true,watching=false,leaving=false;
+    let persistent=true,watching=false,leaving=false,waitingSince=0,manual=false;
     function persist(){persistent=save(s)}
     function notice(status){if(active)events.status(status)}
     const purpose=k=>encoder.encode('heart/2/'+s.id+'/'+k);
@@ -165,7 +165,8 @@ const HeartChannel=(()=>{
       if(!active||!initial||busy||leaving)return;
       if(s.until<=Date.now())return fatal('expired');
       if(document.hidden&&!job&&s.started){schedule(12000);return}
-      if(!navigator.onLine){networkOK=false;notice('offline');schedule(4000);return}
+      if(!navigator.onLine&&!manual){networkOK=false;notice('offline');schedule(4000);return}
+      manual=false;
       busy=true;
       const num=++seq;
       const task=job||(!s.started?initial:{op:'sync',since});
@@ -177,6 +178,12 @@ const HeartChannel=(()=>{
         if(task===job)job=null;
         failures=0;
         if(data.error){
+          // 房主发出了链接，但建房请求可能仍在路上。只为尚未入座的访客短暂等候。
+          if(data.error==='closed'&&!s.started&&['join','apply'].includes(task.op)){
+            waitingSince||=Date.now();
+            if(Date.now()-waitingSince<45000){notice('early');delay=2200;return}
+            return fatal('notReady');
+          }
           if(s.started&&['illegal','gone','watchFull','slow','chatInvalid'].includes(data.error)){
             if(task.op==='chat')events.sent?.(data.error);
             else{events.warning(data.error);oldView='';lastPublic='';since=-1}
@@ -201,11 +208,12 @@ const HeartChannel=(()=>{
         }
       }
     }
-    function wake(){
+    function wake(force){
       if(!active||!initial||leaving)return;
+      if(force===true)manual=true;
       if(!navigator.onLine){networkOK=false;notice('offline')}
       if(document.hidden&&!job)return;
-      if(busy&&!job&&s.started){seq++;ctl?.abort();busy=false}
+      if(busy&&!job&&(s.started||manual)){seq++;ctl?.abort();busy=false}
       if(!busy)schedule(0);
     }
     function enqueue(data){
@@ -255,7 +263,7 @@ const HeartChannel=(()=>{
       forget(s.id);stop();return true;
     }
     start().catch(()=>fatal('network'));
-    return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:wake,read,write,
+    return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:()=>wake(true),read,write,
       chat:(text,stamp)=>enqueue({op:'chat',text,stamp,nonce:encode(random(16))}),
       get persistent(){return persistent},get connected(){return connected}};
   }

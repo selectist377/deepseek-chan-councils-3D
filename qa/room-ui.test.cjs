@@ -26,7 +26,7 @@ async function click(w,a){
 }
 async function run(){
   const {db,env}=database(),handler=await worker();
-  let stale=false,reviews=0;
+  let stale=false,reviews=0,unreachable=false;
   function page(url){
     const vc=new VirtualConsole();
     vc.on('jsdomError',e=>{if(!e.message.includes('HTMLCanvasElement'))errors.push(e.message)});
@@ -39,6 +39,7 @@ async function run(){
       Object.assign(win,{isSecureContext:true,TextEncoder,TextDecoder,AbortController});
       win.fetch=async(url,opt)=>{
         await wait(3);
+        if(unreachable&&JSON.parse(opt.body).op==='create')throw Error('模拟房主暂时断网');
         const req=new Request(url,{...opt,headers:{Origin:'https://selectist377.github.io'}});
         const response=await handler.fetch(req,env);
         if(stale&&JSON.parse(opt.body).op==='review'){
@@ -51,6 +52,39 @@ async function run(){
     pages.push(w);return w;
   }
   try{
+    // 手机房主在建房确认前就复制链接；提前到达的玩家等候同一张桌子。
+    unreachable=true;
+    const phone=page(baseURL+'#open-salon');
+    await click(phone,'!create');
+    const earlyLink=(await until(phone,'#hn-url')).value;
+    await until(phone,'#hn-note','自动重试');
+    assert.ok(earlyLink.startsWith(baseURL+'#play=3.salon.'));
+    assert.equal(get(phone,'.hn-lobby').dataset.ready,'false');
+    assert.equal(get(phone,'[data-a="!copy"]').disabled,false);
+    let clipboard='';
+    Object.defineProperty(phone.navigator,'clipboard',{value:{writeText:text=>{clipboard=text}}});
+    await click(phone,'!copy');
+    assert.equal(clipboard,earlyLink);
+    const early=page(earlyLink);
+    await click(early,'!join');
+    await until(early,'#hn-status','等房主上线');
+    assert.equal(get(early,'#hn-body [data-a="!exit"]').disabled,false);
+    assert.equal(get(early,'#hn-url'),null);
+    unreachable=false;
+    await click(phone,'!retry');
+    await until(phone,'.hn-lobby[data-ready="true"]');
+    assert.equal(get(phone,'#hn-url').value,earlyLink);
+    await until(early,'#hn-cards');
+    await until(phone,'#hn-cards');
+    phone.close();early.close();
+    unreachable=true;
+    const cancel=page(baseURL+'#open-salon');
+    await click(cancel,'!create');
+    await until(cancel,'#hn-note','自动重试');
+    get(cancel,'#hn-body [data-a="!exit"]').click();
+    await until(cancel,'.heart-home');
+    assert.equal(cancel.localStorage.getItem('councils.heart.room2.last'),null);
+    cancel.close();unreachable=false;
     const a=page(baseURL+'#open-heart');
     await click(a,'!create');
     const link=(await until(a,'#hn-url')).value,watch=(await until(a,'#hn-watch-url')).value;
