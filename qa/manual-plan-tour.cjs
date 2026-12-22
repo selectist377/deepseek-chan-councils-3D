@@ -1,0 +1,93 @@
+'use strict';
+// 快速上手的实机拍摄清单。这里的每条标注同样用于手册正文。
+const mark=(sel,label,idx)=>({sel,label,idx});
+const action=(a,label,v)=>mark(`[data-a="@${a}"]${v===undefined?'':'[data-v="'+v+'"]'}`,label);
+const page=(name,title,caption,setup,ann,extra={})=>({file:name+'.jpg',title,caption,setup,ann,...extra});
+const room=(name,title,caption,post,ann,extra={})=>page(name,title,caption,H=>DeepseaApp.enterWorld('hall',true),ann,{world:true,fixed:true,post,wait:340,...extra});
+const home=H=>H.home();
+const main=()=>DeepseaWorld.goZone('main');
+const mini=(id,title,caption,ann,post)=>page('mini-'+id,title,caption,(H,id)=>{H.home();DeepseaApp.route('@mini',id)},ann,{id,post});
+module.exports=[
+ {key:'tour:start',heading:'从首页开始',shots:[
+  page('home','第一局从这里开始','先选一位对手，再点快速对局，直接打五轮经典对议。第一次接触红黑均点，建议先花一局的时间走完互动教学。',home,[
+   action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),action('modes','查看十二种玩法'),action('world','进入酒馆'),action('tutorialplay','跟着教学练习'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
+  ],{height:906,fixed:true}),
+  page('select','从十二种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
+   mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜')
+  ],{fixed:true,height:950,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
+  page('tutorial','跟着教学先认牌','互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。',H=>{H.home();DeepseaApp.route('@tutorialplay')},[
+   mark('.tut-hero','当前教学步骤'),mark('#overlay .hand','示例牌'),action('tutnext','进入下一步')
+  ],{tutorial:true}),
+  page('setup','配置一局经典对议','在「自定义对局」中选择本机人数、电脑难度和轮数。先按默认规则玩，熟练后再添加变体。',H=>{H.home();DeepseaApp.route('@setup','classic')},[
+   mark('#config [name="humans"]','本机轮流操作的人数'),mark('#config [name="level"]','电脑难度'),mark('#config [name="rounds"]','轮数上限'),mark('#config [name="base"]','基础牌规'),mark('#config [type="submit"]','入座开局')
+  ])
+ ]},
+ {key:'tour:table',heading:'出牌与交流',shots:[
+  page('table','手牌下方的小字很重要','快速对局使用标准花色。红桃 ♥、方块 ♦、大王归红组，黑桃 ♠、梅花 ♣、小王归黑组。先看自己执哪种颜色，再点选一至两张。',H=>{H.home();DeepseaApp.route('@quick');MODES.classic.act(game,'select',String(game.h[0][0]));render()},[
+   mark('.scores','本轮阵营与议点'),mark('.hand','可用的手牌'),mark('.pc.select','抬起的是选中的牌'),mark('[data-a="ok"]','确认扣牌'),mark('.table-top','轮数、保存与离桌入口')
+  ]),
+  page('chat','在旁敲侧击里听听大家怎么说','多人旁敲侧击每轮可开启一次「公开交流」。这是本机牌局内的交流，电脑可能沉默，也可能虚张声势。点「交流完毕」回到预测。',H=>{const s=make('guess',{n:4,level:1,humans:1,rounds:12,opt:{timer:'off'}});MODES.guess.act(s,'talk','');MODES.guess.act(s,'chat','我猜黑方，小心那张没翻开的牌。');H.show(s)},[
+   mark('.chat-log','发言记录'),mark('#chat-form','输入并发送'),mark('.chat-quick','快捷发言'),mark('[data-a="back"]','返回本席')
+  ])
+ ]},
+ {key:'tour:hall',heading:'三维酒馆',shots:[
+  room('world','从中央牌桌去两侧玩','用 WASD 或左下摇杆移动，拖动空白处转身。人物和物品可以直接点，也能走近后按 E。底部可直接去两个侧厅。',main,[
+   mark('.inn-title','当前厅室和返回首页'),mark('.inn-actions','游玩簿、逛逛、换厅和入座'),mark('.world-controls','摇杆与移动提示'),mark('.inn-nav','直达西厅、中央或东厅'),mark('#world-map-toggle','打开地图，也可按 M')
+  ]),
+  room('wander','不用自己找路','点「逛逛」，再选一处摆件或一名角色。到达后点场景中的对象，或按 E 触发互动。',()=>DeepseaApp.route('@wander'),[
+   mark('#overlay .inn-options','六处摆件'),mark('.visit-friends','七名角色'),mark('#overlay [data-a="@close"]','返回当前视角')
+  ]),
+  room('halls','十三间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
+   mark('.room-grid [data-v="hall"]','酒馆大厅'),mark('.room-grid [data-v="classic"]','经典对议所在厅室'),mark('.room-grid [data-v="banquet"]','荒宴所在厅室'),mark('.room-grid [data-v="heart"]','蔷薇夜阁 · 倾心夜')
+  ],{height:1140,fixed:false}),
+  room('quality','电脑吃力时先开流畅优先','打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。',()=>DeepseaApp.route('@innMenu'),[
+   mark('#overlay [data-a="@quality"]','切换自动与流畅优先'),mark('#overlay [data-a="@music"]','打开留声机'),mark('#overlay [data-a="@journal"]','查看手记')
+  ])
+ ]},
+ {key:'tour:arcade',heading:'两侧小游戏',shots:[
+  room('west','西厅里有翻牌和飞镖','从底部选择「西厅 · 游艺」。点游戏机上方的名字即可开始，也能通过游玩簿选择同一款游戏。',()=>DeepseaWorld.goZone('west'),[
+   mark('.dot-arcade:not([hidden])','双生翻牌',0),mark('.dot-arcade:not([hidden])','星环飞镖',1),action('district','返回中央牌桌','main')
+  ]),
+  room('east','东厅里有调茶和点灯','从底部选择「东厅 · 茶歇」。小游戏分别记录成绩，没通关就离开也不会影响主牌局。',()=>DeepseaWorld.goZone('east'),[
+   mark('.dot-arcade:not([hidden])','月港调茶',0),mark('.dot-arcade:not([hidden])','九星点灯',1),action('playBook','查看游玩簿')
+  ]),
+  page('book','游玩簿里的四枚印章','从首页「休闲小游戏」或酒馆「游玩簿」进入。每个航程分开记录小游戏通关和成绩。',H=>{H.home();DeepseaApp.route('@playBook')},[
+   mark('.parlor-intro','本航程印章数'),mark('.parlor-list','四款小游戏及其记录')
+  ]),
+  mini('pairs','双生翻牌','接连翻开两张相同的角色牌就能配成一对。找到全部六对即通关，尝试次数越少越好。',[
+   mark('.play-meter','配对数与尝试次数'),mark('.match-grid','点选两张牌'),mark('.parlor-actions','重开或返回游玩簿')
+  ],()=>DeepseaApp.route('@miniAct','0')),
+  mini('darts','星环飞镖','按下方按钮或空格锁定横向，再锁定纵向。每局五镖，靶心每镖 100 分。',[
+   mark('.dart-board','看准移动的线'),mark('.dart-scores','五次投掷记录'),mark('.aim-btn','按顺序锁定两个方向')
+  ]),
+  mini('tea','月港调茶','每杯正好三勺，可以重复用料。让甜度和清香同时匹配客人的要求，再送上茶。',[
+   mark('.tea-order','客人及目标数值'),mark('.tea-cup','已经加入的分量'),mark('.tea-goods','选择原料'),mark('.tea-actions','撤一勺、看配方和送茶')
+  ]),
+  mini('lamps','九星点灯','点一盏灯会同时翻转它和上下左右相邻的灯。把九盏全部点亮，连过三关就能盖章。',[
+   mark('.play-meter','当前关数和步数'),mark('.lamps-grid','点灯区域'),mark('.tea-actions','撤回和提示')
+  ])
+ ]},
+
+ {key:'tour:story',heading:'故事与收藏',shots:[
+  room('dialogue','与角色聊聊第八席','点角色会打开对话。选不同回应，可以看到别的线索、获得纪念物或作出约定。关闭后还能回来补走其他分支。',()=>DeepseaApp.route('@talk','deepseek'),[
+   mark('.dialogue-portrait','正在交谈的角色'),mark('.dialogue-text','当前剧情'),mark('.dialogue-choices','点击回应继续')
+  ]),
+  page('journal','在手记里查看收集进度','物品、约定和结局随航程保存，等级和成就由八份航程共享。向下滚动可以查看物品和结局。',H=>{H.home();DeepseaApp.route('@journal')},[
+   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :first-child','查看成就条件')
+  ],{fixed:true})
+ ]},
+ {key:'tour:settings',heading:'音乐和存档',shots:[
+  page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。点曲名开始循环，走动、入座、换厅时继续播放。音效开关独立控制出牌等短音。',H=>{H.home();DeepseaApp.route('@music')},[
+   mark('.track-grid','六首曲子任意选'),mark('#music-volume','调整配乐音量'),action('stopmusic','停止播放'),action('musicexport','保存选中的 OGG 音频')
+  ]),
+  page('settings','调整阅读和动效','首页的游戏设置提供主题、字号和提示选项。觉得动画太多可以选择减少动效。三维画质在酒馆菜单里单独调整。',H=>{H.home();DeepseaApp.route('@settings')},[
+   mark('.setting-card:has([data-a="@settheme"])','画面主题'),mark('.setting-card:has([data-a="@settext"])','文字大小'),mark('.setting-card:has([data-a="@setmotion"])','减少动效')
+  ]),
+  page('saves','八份航程各自保存','首页点「读取存档」或右上角「我的存档」。开始新牌局前可以切到一个空位，保留原来的进度。',H=>{H.home();DeepseaApp.route('@saves')},[
+   mark('.save-summary','当前槽位和保存状态'),mark('.save-grid > :first-child','第一份航程'),mark('#overlay [data-a="@slot"]','切换到另一份存档')
+  ],{fixed:true}),
+  page('backup','升级、换浏览器之前先备份','滚到存档窗口底部，导出全部航程。换版本后在新页面导入 JSON，核对后再确认。导入会覆盖当前八份航程，建议先保存一份备份。',H=>{H.home();DeepseaApp.route('@saves')},[
+   action('export','下载航程备份'),action('import','选择之前导出的 JSON 文件')
+  ],{fixed:true,seek:()=>document.querySelector('[data-a="@export"]').scrollIntoView({block:'center'})})
+ ]}
+];

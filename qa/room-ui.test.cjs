@@ -1,0 +1,99 @@
+'use strict';
+// 纯本机的四个隔离页面，配合内存 SQLite 测试网络延迟和权限流转，不访问外网。
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {webcrypto}=require('node:crypto');
+const {JSDOM,VirtualConsole}=require('jsdom');
+const {database,worker}=require('./room-service.test.cjs');
+const three=fs.readFileSync(path.resolve(__dirname,'../vendor/three.min.js'),'utf8');
+const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8')
+  .replace('<script src="vendor/three.min.js"></script>',()=>'<script>'+three+'</script>');
+const pages=[],errors=[];
+const wait=ms=>new Promise(done=>setTimeout(done,ms));
+const baseURL='https://selectist377.github.io/deepseek-chan-councils-3D/';
+const get=(w,selector)=>w.document.querySelector(selector);
+async function until(w,selector,expected=''){
+  for(let i=0;i<350;i++){
+    const el=get(w,selector);
+    if(el&&el.textContent.includes(expected))return el;
+    await wait(15);
+  }
+  throw Error('未找到 '+selector+' '+expected+' · '+get(w,'#stage').textContent.trim().slice(0,180)+' · '+errors.join(' ').slice(0,160));
+}
+async function click(w,a){
+  const b=await until(w,'[data-a="'+a+'"]');
+  assert.ok(!b.disabled,a+' 已禁用');
+  b.click();
+}
+async function run(){
+  const {db,env}=database(),handler=await worker();
+  function page(url){
+    const vc=new VirtualConsole();
+    vc.on('jsdomError',e=>{if(!e.message.includes('HTMLCanvasElement'))errors.push(e.message)});
+    const w=new JSDOM(html,{url,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(win){
+      const timeout=win.setTimeout.bind(win);
+      win.setTimeout=(fn,t,...args)=>timeout(fn,t>=1500&&t<=2600?40:t,...args);
+      win.scrollTo=()=>{};win.HTMLElement.prototype.scrollIntoView=()=>{};
+      win.confirm=()=>true;
+      Object.defineProperty(win,'crypto',{value:webcrypto});
+      Object.assign(win,{isSecureContext:true,TextEncoder,TextDecoder,AbortController});
+      win.fetch=async(url,opt)=>{
+        await wait(3);
+        const req=new Request(url,{...opt,headers:{Origin:'https://selectist377.github.io'}});
+        return handler.fetch(req,env);
+      };
+    }}).window;
+    pages.push(w);return w;
+  }
+  try{
+    const a=page(baseURL+'#open-heart');
+    await click(a,'!create');
+    const link=(await until(a,'#hn-url')).value,watch=(await until(a,'#hn-watch-url')).value;
+    const v=page(watch);
+    assert.equal(get(v,'[data-a="!join"]'),null);
+    get(v,'#hn-name').value='看客';
+    await click(v,'!apply');await until(a,'.hn-queue','看客');
+    await until(v,'#hn-body','申请已送达');assert.equal(get(v,'.heart-score'),null);
+    await click(a,'!allow');await until(v,'#hn-body','已获准观战');
+    const b=page(link);
+    assert.ok(get(b,'[data-a="!watch"]'));
+    await click(b,'!join');
+    for(const w of [a,b])await until(w,'.heart-look');
+    await until(v,'.hn-watching');
+    assert.equal(get(v,'.pc'),null);
+    const c=page(link);
+    await click(c,'!join');await until(c,'#hn-body','玩家席已满');
+    await click(c,'!watch');await click(c,'!apply');
+    await until(a,'.hn-queue');await click(a,'!deny');await until(c,'#hn-body','没有通过');
+    get(b,'#heart-question').value='私密问题';
+    await Promise.all([click(a,'passQuestion'),click(b,'ask')]);
+    await until(a,'.heart-meet','私密问题');await until(b,'.heart-meet');
+    await until(v,'.hn-watching[data-stage="meet"]');
+    assert.ok(!get(v,'#hn-body').textContent.includes('私密问题'));
+    await Promise.all([click(a,'next'),click(b,'next')]);
+    await until(a,'.heart-exchange');await click(a,'passSwap');
+    await until(b,'.heart-exchange');await click(b,'passSwap');
+    for(const w of [a,b]){await until(w,'.heart-pledge');await click(w,'select');await click(w,'pledge')}
+    for(const w of [a,b,v])await until(w,'.heart-reveal');
+    assert.equal(v.document.querySelectorAll('.pc').length,2);
+    await click(a,'!stopWatching');await until(v,'#hn-body','已结束你的观战');
+    await until(a,'[data-a="!enableWatching"]');await click(a,'!enableWatching');
+    await until(a,'#hn-watch-url');
+    const v2=page(watch);
+    await click(v2,'!apply');
+    await until(v2,'#hn-body','申请已送达');
+    Object.defineProperty(v2.navigator,'onLine',{value:false,configurable:true});
+    await click(v2,'!exit');
+    await until(v2,'#hn-info','已保留你的席位');
+    assert.ok(v2.localStorage.getItem('councils.heart.room2.last'));
+    Object.defineProperty(v2.navigator,'onLine',{value:true,configurable:true});
+    await click(v2,'!exit');
+    await until(v2,'.heart-home');
+    assert.equal(v2.localStorage.getItem('councils.heart.room2.last'),null);
+    assert.deepEqual(errors,[]);
+    console.log('四页面联机 UI 通过 · 候场观战、满员申请、拒绝、问答隔离、亮牌、关闭与重新开放');
+  }finally{
+    for(const w of pages){w.dispatchEvent(new w.Event('pagehide'));w.close()}
+    db.close();
+  }
+}
+run().catch(e=>{console.error(e.message.slice(0,530));process.exitCode=1});

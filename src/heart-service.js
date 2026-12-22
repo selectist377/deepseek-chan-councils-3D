@@ -1,0 +1,234 @@
+// 普通对局与观战都由独立服务鉴权。浏览器仅保存本席凭据，不持有整副牌。
+const HeartChannel=(()=>{
+  'use strict';
+  const endpoint='https://qingxin-night-rooms.maplejoy8192.chatgpt.site/room';
+  const prefix='councils.heart.room2.';
+  const legacy=LegacyHeartChannel;
+  const rules=createHeartTable(make,MODES.heart);
+  const encoder=new TextEncoder(),decoder=new TextDecoder();
+  const random=n=>crypto.getRandomValues(new Uint8Array(n));
+  const encode=data=>btoa(String.fromCharCode(...new Uint8Array(data))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const valid=(x,n)=>typeof x==='string'&&x.length===n&&/^[A-Za-z0-9_-]+$/.test(x);
+  const available=()=>!!window.isSecureContext&&!!globalThis.crypto?.subtle&&!!globalThis.fetch;
+  const cache=new Map();
+  function forget(id){
+    if(!valid(id,22))return;
+    cache.delete(id);
+    try{
+      localStorage.removeItem(prefix+id);
+      if(localStorage.getItem(prefix+'last')===id)localStorage.removeItem(prefix+'last');
+    }catch{}
+  }
+  function save(s){
+    cache.set(s.id,s);
+    try{
+      localStorage.setItem(prefix+s.id,JSON.stringify(s));
+      localStorage.setItem(prefix+'last',s.id);return true;
+    }catch{return false}
+  }
+  function load(id){
+    let key=id;
+    try{key=key||localStorage.getItem(prefix+'last')}catch{}
+    if(valid(key,22)){
+      let s=cache.get(key);
+      try{s=JSON.parse(localStorage.getItem(prefix+key))||s}catch{}
+      if(s?.version===2&&s.id===key&&s.until>Date.now()&&valid(s.token,43)&&
+        [0,1,2].includes(s.seat)&&(s.seat===2||valid(s.secret,43)))return s;
+      forget(key);
+    }
+    return legacy.load(id);
+  }
+  try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&valid(k.slice(prefix.length),22))load(k.slice(prefix.length))}catch{}
+  function invite(s){
+    if(s.version!==2)return legacy.invite(s);
+    return location.origin+location.pathname+'#heart=2.'+s.id+'.'+s.secret;
+  }
+  const watchInvite=s=>location.origin+location.pathname+'#watch=2.'+s.id;
+  function invitation(hash){
+    const fields=hash.slice(1).split('.');
+    if(fields[0]==='heart=1')return legacy.invitation(hash);
+    if(!valid(fields[1],22))return null;
+    if(fields[0]==='watch=2'&&fields.length===2)return {version:2,id:fields[1],watchOnly:true};
+    if(fields[0]==='heart=2'&&fields.length===3&&valid(fields[2],43))return {version:2,id:fields[1],secret:fields[2]};
+    return null;
+  }
+  const identity=(id,seat)=>({version:2,id,seat,token:encode(random(32)),until:Date.now()+7200000,started:false});
+  async function create(cfg){
+    return {...identity(encode(random(16)),0),secret:encode(random(32)),cfg};
+  }
+  async function join(info){
+    if(info.version!==2)return legacy.join(info);
+    if(info.watchOnly||!valid(info.secret,43))throw Error('需要玩家邀请链接');
+    return load(info.id)||{...identity(info.id,1),secret:info.secret};
+  }
+  async function watch(info,label){
+    if(info.version!==2||!valid(info.id,22))throw Error('需要有效观战链接');
+    return load(info.id)||{...identity(info.id,2),label};
+  }
+  function connect(s,events){
+    if(s.version!==2)return legacy.connect(s,events);
+    let active=true,busy=false,connected=false,networkOK=false,lockRelease,key,initial;
+    let seq=0,job=null,ctl,timer,failures=0,oldView='',lastPublic='',currentView=null;
+    let persistent=true,watching=false,leaving=false;
+    function persist(){persistent=save(s)}
+    function notice(status){if(active)events.status(status)}
+    const purpose=k=>encoder.encode('heart/2/'+s.id+'/'+k);
+    async function write(text,k){
+      const iv=random(12);
+      const raw=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:purpose(k)},key,encoder.encode(text));
+      return encode(new Uint8Array([...iv,...new Uint8Array(raw)]));
+    }
+    async function read(encoded,k){
+      const bytes=decode(encoded);
+      return decoder.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:purpose(k)},key,bytes.slice(12)));
+    }
+    function stop(){
+      if(!active)return;
+      active=false;seq++;clearTimeout(timer);ctl?.abort();lockRelease?.();
+      window.removeEventListener('offline',wake);window.removeEventListener('online',wake);
+      window.removeEventListener('pageshow',wake);document.removeEventListener('visibilitychange',wake);
+    }
+    function fatal(reason){
+      if(!active)return;
+      stop();
+      if(!['busy','network'].includes(reason))forget(s.id);
+      events.error(reason);
+    }
+    async function request(data,abort,deadline=12500){
+      const timeout=setTimeout(()=>abort.abort(),deadline);
+      try{
+        const res=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
+          signal:abort.signal,body:JSON.stringify({...data,token:s.token,id:s.id})});
+        if(!res.ok)throw Error('暂时无法连接');
+        const r=await res.json();
+        if(!r||r.error==='retry'||r.error==='unavailable')throw Error('稍后重试');
+        return r;
+      }finally{clearTimeout(timeout)}
+    }
+    function use(data){
+      const spectator=s.seat===2;
+      if(spectator){
+        if(!['spectator','waiting'].includes(data.role)||
+          (data.role==='spectator'&&!rules.validPublic(data.view)))return fatal('invalid');
+      }else if(data.role!=='player'||s.seat!==data.seat||data.view&&!rules.validView(data.view,s.seat)){
+        return fatal('invalid');
+      }
+      if(!s.started){
+        s.started=true;
+        if(Number.isSafeInteger(data.until))s.until=data.until;
+        // 入座后不再保存申请时填写的昵称。
+        delete s.label;persist();
+      }
+      networkOK=true;connected=true;watching=data.role==='spectator';currentView=data.view;
+      notice(spectator?(watching?'watching':'pending'):data.view?'connected':'waiting');
+      const meta={role:data.role,people:data.people||[],open:data.open,count:data.count||0};
+      const metaJSON=JSON.stringify(meta);
+      if(metaJSON!==lastPublic){lastPublic=metaJSON;events.audience(meta)}
+      const viewJSON=JSON.stringify([data.role,data.view]);
+      if(viewJSON!==oldView){
+        oldView=viewJSON;
+        if(spectator)events.watch(data.view||null);
+        else events.data(data.view||null);
+      }
+    }
+    function schedule(delay){
+      clearTimeout(timer);
+      if(active&&!leaving)timer=setTimeout(pump,delay);
+    }
+    async function pump(){
+      if(!active||!initial||busy||leaving)return;
+      if(s.until<=Date.now())return fatal('expired');
+      if(document.hidden&&!job&&s.started){schedule(12000);return}
+      if(!navigator.onLine){networkOK=false;notice('offline');schedule(4000);return}
+      busy=true;
+      const num=++seq;
+      const task=job||(!s.started?initial:{op:'sync'});
+      ctl=new AbortController();
+      let delay=1650;
+      try{
+        const data=await request(task,ctl);
+        if(!active||num!==seq)return;
+        if(task===job)job=null;
+        failures=0;
+        if(data.error){
+          if(s.started&&['illegal','gone','watchFull'].includes(data.error)){
+            events.warning(data.error);oldView='';lastPublic='';delay=50;return;
+          }
+          return fatal(data.error);
+        }
+        use(data);
+        if(currentView?.phase==='done')delay=2400;
+        else if(currentView?.active&&currentView.phase!=='meet')delay=2300;
+        else if(watching)delay=1850;
+      }catch{
+        if(!active||num!==seq)return;
+        networkOK=false;failures++;
+        notice(navigator.onLine?'reconnecting':'offline');
+        delay=Math.min(8500,900*2**Math.min(failures-1,4));
+      }finally{
+        if(active&&num===seq){
+          busy=false;ctl=null;
+          schedule(job&&job!==task?0:delay);
+        }
+      }
+    }
+    function wake(){
+      if(!active||!initial||leaving)return;
+      if(!navigator.onLine){networkOK=false;notice('offline')}
+      if(document.hidden&&!job)return;
+      if(busy&&!job&&s.started){seq++;ctl?.abort();busy=false}
+      if(!busy)schedule(0);
+    }
+    function enqueue(data){
+      if(!active||!s.started||!networkOK||job||leaving||s.seat===2)return false;
+      if(busy){seq++;ctl?.abort();busy=false}
+      job=data;schedule(0);return true;
+    }
+    async function start(){
+      if(!available())return fatal('unsupported');
+      notice('connecting');
+      if(navigator.locks){
+        const acquired=await new Promise((resolve,reject)=>{
+          navigator.locks.request(prefix+s.id,{ifAvailable:true},lock=>{
+            if(!lock||!active){resolve(false);return}
+            return new Promise(release=>{lockRelease=release;resolve(true)});
+          }).catch(reject);
+        });
+        if(!acquired)return fatal('busy');
+      }
+      if(!active)return;
+      persist();
+      if(s.seat!==2){
+        key=await crypto.subtle.importKey('raw',decode(s.secret),'AES-GCM',false,['encrypt','decrypt']);
+        // 服务仅收到入场凭证，问答解密密钥留在两个玩家的浏览器。
+        const access=encode(await crypto.subtle.digest('SHA-256',purpose('play/'+s.secret)));
+        initial=s.seat===0?{op:'create',access,cfg:s.cfg}:{op:'join',access};
+      }else initial={op:'apply',label:s.label||''};
+      if(!active)return;
+      window.addEventListener('offline',wake);window.addEventListener('online',wake);
+      window.addEventListener('pageshow',wake);document.addEventListener('visibilitychange',wake);
+      pump();
+    }
+    async function leave(){
+      if(!active||leaving)return false;
+      leaving=true;seq++;clearTimeout(timer);ctl?.abort();busy=false;
+      try{
+        if(!navigator.onLine)throw Error('offline');
+        const result=await request({op:'leave'},new AbortController(),8500);
+        if(result.role!=='left'&&!['closed','unauthorized'].includes(result.error))throw Error('pending');
+      }catch{
+        // 服务器没有确认关闭时仍保留席位，允许原浏览器重试或刷新。
+        if(s.started){
+          leaving=false;networkOK=false;notice(navigator.onLine?'reconnecting':'offline');
+          events.warning('disconnect');schedule(1000);return false;
+        }
+      }
+      forget(s.id);stop();return true;
+    }
+    start().catch(()=>fatal('network'));
+    return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:wake,read,write,
+      get persistent(){return persistent},get connected(){return connected}};
+  }
+  return {available,load,forget,invite,watchInvite,invitation,create,join,watch,connect};
+})();

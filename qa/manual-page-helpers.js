@@ -1,0 +1,178 @@
+/* Page-side helpers used by qa/manual-capture.cjs. They only run on a real game page. */
+(()=>{
+'use strict';
+const card=(suit,rank)=>suit*13+(rank-1);
+const C={h:(r)=>card(0,r),d:(r)=>card(1,r),s:(r)=>card(2,r),c:(r)=>card(3,r),big:52,small:53};
+/* Hide transient layers that are not part of the rule being illustrated (opening curtain, toasts, context hint, fx). */
+function neutral(){
+  try{if(typeof panel!=='undefined'&&panel==='tutorial')closePanel();}catch(e){}
+  document.getElementById('manual-ann')?.remove();
+  document.getElementById('opening-curtain')?.remove();
+  document.body.classList.remove('opening');
+  const t=document.getElementById('toast');if(t)t.hidden=true;
+  document.getElementById('tip-bubble')?.setAttribute('hidden','');
+  document.querySelectorAll('.ctx-hint,.fx-layer').forEach(e=>e.remove());
+  if(!document.getElementById('manual-shot-css')){
+    const st=document.createElement('style');st.id='manual-shot-css';
+    st.textContent='#opening-curtain{display:none!important}*{animation-duration:0s!important;transition-duration:0s!important;caret-color:transparent!important}html{scroll-behavior:auto!important}';
+    document.head.append(st);
+  }
+  return true;
+}
+/* Put a constructed real game state on screen without running step()/start() side effects. */
+function show(s){
+  try{if(panel)closePanel();}catch(e){}
+  try{if(tut)tut=null;}catch(e){}
+  try{pending=null;}catch(e){}
+  covered=false;
+  game=s;screen='play';chosen=s.id;document.getElementById('opening-curtain')?.remove();
+  render(true);window.scrollTo(0,0);neutral();return s.id+'/'+s.phase;
+}
+function duel(id,opt,extra){
+  const rounds=id==='night'?8:id==='classic'?16:12;
+  return make(id,Object.assign({n:2,humans:1,cast:0,level:1,rounds,opt:Object.assign({base:'plain'},opt||{})},extra||{}));
+}
+/* Mirror of duel.js effective()/rule() (IIFE-scoped there) for constructing real settled states. */
+function rule(s,k){return !!(s.cfg.opt&&s.cfg.opt[k])||s.temp===k;}
+function effective(s,c){
+  let side=+!red(c),pt=val(c),joker=c>=52||(s.base==='court'&&pt>=11);const e=s.evt||{};
+  if(s.base==='tide'&&Math.floor(s.r/2)%2)side=1-side;
+  if(rule(s,'color')&&val(c)%2!==s.r%2)side=1-side;
+  if(joker)pt=0;else{
+    if(s.base==='binary')pt%=2;
+    if(s.base==='tide')pt=(pt+s.r)%13;
+    if(e.change&&e.change.includes(pt))pt=e.change[1-e.change.indexOf(pt)];
+    if(e.delta)pt+=(val(c)%2?-1:1)*e.delta;
+    if(rule(s,'invert')&&s.r%2===+(s.cfg.opt.roundParity??1)&&val(c)%2===+(s.cfg.opt.cardParity??1))pt=-pt;
+  }
+  return {side,pt,joker,c};
+}
+function conv(s,x){return typeof x==='number'?effective(s,x):x;}
+function tallyNow(s,list){
+  const evt=Object.assign({},s.evt||{});
+  return evaluate(list.map(x=>conv(s,x)),Object.assign({},evt,{buff:[s.red,1-s.red].map(i=>+(s.inv[i]>=2))}));
+}
+function evalNow(s,list,extra){
+  const evt=Object.assign({},s.evt||{},extra||{});
+  return evaluate(list.map(x=>conv(s,x)),evt);
+}
+/* Fill s.play / s.j / s.w / s.reveals directly so the real view() renders a settled hand. */
+function result(s,p0,p1,o={}){
+  s.play=[p0.map(x=>conv(s,x)),p1.map(x=>conv(s,x))];
+  const j=tallyNow(s,p0.concat(p1));s.j=j;s.w=j.w<0?-1:j.w===0?s.red:1-s.red;
+  s.bets=o.bets||s.bets||[[],[]];
+  s.firstPlay=null;s.secondPlay=null;
+  s.reveals=[{j,play:s.play,bets:s.bets,w:s.w}];
+  s.phase=o.phase||'result';s.turn=o.turn==null?-1:o.turn;s.sel=[];s.sp='';
+  if(o.score)s.score=o.score;if(o.h)s.h=o.h;if(o.lines)s.lines=o.lines;
+  return j;
+}
+function classicResult(s,p0,p1,o={}){
+  s.base=s.cfg.opt.base||'plain';s.battle=false;
+  s.red=o.red!=null?o.red:(s.r-1)%2;
+  const j=result(s,p0,p1,o);
+  const label=p=>p.map(x=>face(x)).join(' ')||'空覆';
+  if(!o.lines)s.lines=[`摊牌　${label(p0)} ／ ${label(p1)}　红 ${j.r} · 黑 ${j.b}${j.rev?' · 翻王':''}　${s.w<0?'平局':who(s,s.w)+'胜'}`];
+  return j;
+}
+function roundsClassic(opt,extra){
+  return duel('classic',Object.assign({base:'plain'},opt||{}),extra||{});
+}
+function setHands(s,h0,h1){s.h[0]=h0.slice();s.h[1]=h1.slice();}
+function lines(s,arr){s.lines=arr.slice();}
+function waitImg(){
+  return Promise.all([...document.images].map(img=>img.complete&&img.naturalWidth?0:new Promise(res=>{img.addEventListener('load',res,{once:true});img.addEventListener('error',res,{once:true});setTimeout(res,1200)})));
+}
+// 用最终布局测量标注。小圆标放在控件边缘，文字说明跟着截图排版。
+function annotate(items){
+ document.getElementById('manual-ann')?.remove();
+ const W=innerWidth,V=innerHeight;
+ const layer=document.createElement('div');layer.id='manual-ann';
+ layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:99990;font-family:var(--text-face)';
+ document.body.appendChild(layer);
+ const issues=[],recs=[],labels=[];
+ const bounds=(l,t,r,b)=>({l,t,r,b});
+ const area=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+ for(const [num,it] of items.entries()){
+   const all=it.sel?[...document.querySelectorAll(it.sel)]:[];
+   const els=it.all?all:(Array.isArray(it.idx)?it.idx:[it.idx??0]).map(i=>all[i]).filter(Boolean);
+   const rects=els.map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+   if(!rects.length){issues.push('未显示 '+it.sel);continue}
+   const r=bounds(Math.min(...rects.map(v=>v.left)),Math.min(...rects.map(v=>v.top)),Math.max(...rects.map(v=>v.right)),Math.max(...rects.map(v=>v.bottom)));
+   if(r.l<-1||r.t<-1||r.r>W+1||r.b>V+1)issues.push('超出窗口 '+it.sel+' '+[r.l,r.t,r.r,r.b].map(Math.round));
+   const pad=it.pad??4;
+   const outer=bounds(Math.max(2,r.l-pad),Math.max(2,r.t-pad),Math.min(W-2,r.r+pad),Math.min(V-2,r.b+pad));
+   const box=document.createElement('div');
+   box.style.cssText=`position:absolute;left:${outer.l}px;top:${outer.t}px;width:${outer.r-outer.l}px;height:${outer.b-outer.t}px;box-sizing:border-box;border:2.5px solid #ffcb63;border-radius:12px;box-shadow:0 0 0 1.5px #402015dd,inset 0 0 0 1px #311b12aa`;
+   layer.append(box);
+   recs.push({it,r,outer,num:num+1,content:els.map(x=>(x.innerText||x.getAttribute('aria-label')||'').replace(/\s+/g,' ')).join('/').slice(0,160)});
+ }
+ for(const {outer:r,num} of recs){
+   const candidates=[[r.l-10,r.t+4],[r.r+10,r.t+4],[r.l-10,r.b-4],[r.r+10,r.b-4],[r.l,r.t],[r.r,r.t],[r.l,r.b],[r.r,r.b],[r.l,(r.t+r.b)/2],[r.r,(r.t+r.b)/2],[(r.r+r.l)/2,r.t],[(r.r+r.l)/2,r.b]];
+   const options=candidates.map(([x,y],k)=>{
+    const a=Math.max(3,Math.min(W-37,x-17)),b=Math.max(3,Math.min(V-37,y-17));
+    const badge=bounds(a,b,a+34,b+34);
+    const cost=labels.reduce((s,i)=>s+area(i,badge)*200,0)+recs.reduce((s,j)=>s+area(j.r,badge),0)+k*21;
+    return {badge,cost};
+   });
+   const picked=options.sort((a,b)=>a.cost-b.cost)[0].badge;
+   if(labels.some(x=>area(x,picked)>0))issues.push('编号重叠 '+num);
+   labels.push(picked);
+   const n=document.createElement('div');n.textContent=num;
+   n.style.cssText=`position:absolute;left:${picked.l}px;top:${picked.t}px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;box-sizing:border-box;background:#ffcf6d;color:#271424;border:2px solid #2c1d22;font-weight:800;font-size:21px;line-height:1;box-shadow:0 2px 3px #0006`;
+   layer.append(n);
+ }
+ return {issues,recs};
+}
+
+// 演示用固定牌序。凡涉及分池、棋盘旋移或裁判给分，直接驱动成品的行动函数。
+function playCase(id, reveal=false){
+ const {h,d,s:sp,c}=C;
+ const n={orbit:2,team:4,referee:3,salon:4,guess:4,solo:1}[id];
+ const g=make(id,{n,level:1,humans:1,cast:0,rounds:MODES[id].rounds,opt:{timer:'off'}});
+ const act=(a,v='')=>MODES[id].act(g,a,String(v));
+ const stack=(top,used=[])=>top.concat(Array.from({length:54},(_,i)=>i).filter(x=>!top.includes(x)&&!used.includes(x)));
+ const bid=(side,num)=>{act('side',side);act('num',num);act('bid')};
+ if(id==='orbit'){
+  g.h=[[h(7),d(5),c(11),sp(2)],[sp(7),h(5),c(10),d(8)]];
+  g.pile=stack([],g.h.flat());
+  g.chosen=h(7);g.to=16;
+  if(reveal){act('confirm');g.chosen=sp(7);g.to=25;act('confirm');if(!g.over||g.winningSeats[0]!==0)throw Error('共振结果不符')}
+  else act('preview');
+ }else if(id==='referee'||id==='team'){
+  const team=id==='team';
+  const cards=team?[[h(11),c(10)],[c(6),h(4)],[sp(5),d(3)],[d(8),sp(12)]]:[[c(6),h(11),sp(2),d(7)],[h(4),sp(9),c(10),d(6)],[d(5),sp(3),h(8),c(12)]];
+  Object.assign(g,{r:2,turn:0,red:1,score:Array(n).fill(0),fighters:team?[0,1,2,3]:[0,1],ref:team?-1:2,h:cards,sel:[],play:cards.map(()=>[]),evt:{},details:[]});
+  g.pile=stack([],cards.slice(0,team?4:2).flat()).slice(0,team?42:40);
+  if(!team)g.other=stack([],cards[2]).slice(0,46);
+  for(let i=0;i<n;i++){
+   act('card',cards[i][0]);
+   if(!team&&i>0)act('card',cards[i][1]);
+   if(!reveal)break;
+   act('ok');
+  }
+  if(reveal&&g.phase!=='reveal')throw Error('未触发判分');
+ }else if(id==='salon'){
+  Object.assign(g,{r:1,dealer:0,turn:0,common:[h(8),sp(6)],h:[d(4),sp(12),h(13),sp(8)]});
+  g.pile=stack([c(10)],[...g.h,...g.common]);
+  act('stake',1);
+  if(reveal)for(const move of ['追证','应变','反诘','停论'])act('move',move);
+ }else{
+  const solo=id==='solo';
+  Object.assign(g,{r:2,n:3,until:0,pile:stack([h(9),d(8),solo?c(10):sp(11)])});
+  if(solo){
+   g.sel=[0,1];act('buy');
+   if(reveal){act('place',0);act('place',1);bid(1,9)}
+  }else if(reveal){
+   bid(0,9);bid(1,10);bid(1,13);bid(0,8);
+  }else{g.sel=[0,2];g.side=0;g.num=9}
+ }
+ if(reveal&&['salon','solo','guess'].includes(id)&&g.phase!=='result')throw Error('未完成结算 '+id);
+ return show(g);
+}
+
+function home(){
+ game=null;covered=false;saved=null;host=0;goHome();neutral();window.scrollTo(0,0);
+}
+window.H={home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
+})();
