@@ -6,11 +6,15 @@ const net=HeartChannel,mode=MODES.heart;
 const id=name=>document.getElementById(name);
 const waiting={
   connecting:'正在连接',reconnecting:'正在重连',offline:'网络已断开',waiting:'等待好友',
-  finding:'正在寻找房主',connected:'双方已连接',lost:'等对方重连'
+  finding:'正在寻找房主',connected:'已入座',lost:'等对方重连',watching:'观战中',pending:'待审批'
 };
 const errors={
+  disconnect:'房间服务暂未确认退出，已保留你的席位。网络恢复后可重试。',
+  denied:'房主没有通过这次观战申请。',removed:'房主已结束你的观战。',disabled:'房主已关闭观战。',
+  unauthorized:'席位已过期或邀请无效，请用完整链接重新进入。',watchFull:'观战或申请席位已满，请稍后再试。',
+  gone:'这条申请已撤回或过期。',illegal:'牌局已更新，请按当前阶段重新选择。',label:'请输入有效的观战昵称。',
   invalid:'邀请链接不完整，请让房主重新复制整条链接。',
-  full:'两位玩家已经入座，无法加入这个房间。',
+  full:'两位玩家已经入座，你还可以向房主申请观战。',
   closed:'对方已离开，这个房间已关闭。',
   expired:'房间已过期，请重新开房。',
   busy:'本浏览器已在另一个标签页打开这张牌桌，请回到原标签页。',
@@ -27,7 +31,7 @@ const words=c=>[c.rounds?c.rounds+' 轮':'打到无牌',c.sea==='open'?'明海':
 const linkTo=hash=>{try{history.replaceState(null,'',location.pathname+location.search+hash)}catch{}};
 const headIcon='<span class="hn-icon" aria-hidden="true"><i>♥</i><i>♠</i></span>';
 const cardsIcon='<div class="hn-seal" aria-hidden="true"><span>♥</span><span>♠</span></div>';
-const privacy='房主的手机负责发牌，请保持页面在线。消息加密后经公共测试节点转发，只和信任的朋友玩。';
+const privacy='观战要经过房主同意。只有两位玩家能看到问答。';
 mode.onlineEntry=()=>{
   const saved=net.load();
   return `<section class="hn-entry" aria-label="双人联机">
@@ -47,16 +51,17 @@ function openPage(){
       <span id="hn-status" role="status"></span>${button('离开','exit','small hn-exit')}
     </div>
     <div id="hn-note" role="status" hidden></div>
+    <div id="hn-audience" hidden></div>
     <div id="hn-body"></div>
     <div id="hn-info" aria-live="polite"></div>
     <details class="hn-tips"><summary>牌局规则与重连说明</summary><p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
       <p>大王是红色，小王是黑色，均为 0 点。每轮换色，积分留在原席位。</p>
-      <p>${privacy} 席位与临时牌局在本浏览器保留，房间从创建起最多开放两小时。断网后可刷新原页面，或从「倾心夜」返回房间。主动解散会结束对局。</p>
+      <p>${room&&room.version!==2?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到手牌和问答。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从「倾心夜」返回房间。主动解散会结束对局。</p>
     </details>
     <dialog id="hn-confirm" aria-labelledby="hn-confirm-title">
-      <h3 id="hn-confirm-title">要结束这间房吗？</h3>
-      <p>离开后无法续玩。暂时切到聊天软件发链接时，保留这个网页就好。</p>
-      <div class="heart-buttons">${button('继续玩','cancel')}${button('结束房间','leave','danger')}</div>
+      <h3 id="hn-confirm-title">要离开牌桌吗？</h3>
+      <p>结束房间会让所有人离开。${room?.version===2?'暂时离开会保留你的席位，房间到期前用原浏览器返回即可。':'切换到聊天软件时，保留这个网页就好。'}</p>
+      <div class="heart-buttons">${button('继续玩','cancel')}${room?.version===2?button('暂时离开','pause'):''}${button('结束房间','leave','danger')}</div>
     </dialog>
   </div>`;
   id('hn-confirm').addEventListener('cancel',()=>{confirming=false});
@@ -73,6 +78,110 @@ function panel(title,description,actions=''){
 }
 function info(text=''){
   if(id('hn-info'))id('hn-info').textContent=text;
+}
+const watchHint='房主同意后可看轮次、比分和双方已亮出的牌。手牌、换牌选择和问答不会展示。';
+function showApplication(){
+  if(!preview?.version)return;
+  paint(`<section class="heart-game hn-panel hn-watch-request">
+    ${cardsIcon}<h2>申请观战</h2><p>${watchHint}</p>
+    <label class="hn-request-name">观战昵称 <small>选填，仅房主可见</small>
+      <input type="text" id="hn-name" autocomplete="off" maxlength="12" placeholder="留空将自动编号">
+    </label><div class="heart-buttons">${button('发送申请','apply','primary')}${button(preview.watchOnly?'返回大厅':'返回',preview.watchOnly?'home':'back','quiet')}</div>
+  </section>`);
+  info('无需注册，观战不会占用玩家席位。');
+}
+function choice(){
+  if(!preview)return;
+  if(preview.watchOnly)return showApplication();
+  const actions=button('加入房间','join','primary')+(preview.version===2?button('申请观战','watch'):'');
+  paint(panel('朋友邀你玩倾心夜','各看自己的四张手牌。你先执黑，下一轮交换红黑。'+
+    (preview.version===2?'也可以申请坐在一旁看牌。':''),actions));
+  info(preview.version===2?privacy:'此邀请来自旧版房间，请让房主保持页面在线。');
+}
+async function apply(){
+  const label=id('hn-name')?.value?.trim().normalize('NFC')||'';
+  if(label&&!/^[\p{L}\p{N} ·_.-]{1,12}$/u.test(label)){
+    info('请用 1 至 12 个汉字、字母、数字、空格或常用分隔符。');return;
+  }
+  const token=++epoch;
+  try{
+    const session=await net.watch(preview,label);
+    if(epoch===token)launch(session);
+  }catch{if(epoch===token)fail('invalid')}
+}
+function audience(data){
+  const box=id('hn-audience');if(!box||!room)return;
+  const count=Number(data.count)||0;
+  if(room.seat!==0){
+    box.hidden=!count||data.role==='waiting';
+    box.innerHTML=`<div class="hn-spectators">${count} 人观战 · 仅公开轮次、比分和亮牌</div>`;
+    return;
+  }
+  const queue=data.people.filter(p=>p.status==='waiting');
+  const present=data.people.filter(p=>p.status==='watching');
+  const wasOpen=box.querySelector('details')?.open;
+  const item=(p,waiting)=>`<li class="hn-observer"><span>${esc(p.label)}<small> #${Number(p.key)}</small></span>
+    ${waiting?btn('同意','!allow',p.key,'small hn-allow')+btn('拒绝','!deny',p.key,'small'):
+      btn('移出','!remove',p.key,'small')}</li>`;
+  box.hidden=false;
+  box.innerHTML=`<details class="hn-watch-admin" ${wasOpen?'open':''}>
+    <summary><b>${data.open?'邀请观战':'观战已关闭'}</b><span>${count} 人观战</span></summary>
+    <div class="hn-watch-options">
+      ${data.open?`<p>只想看牌的朋友用这个链接。每个人都需要你同意，最多 8 位。</p>
+        <input readonly id="hn-watch-url" aria-label="观战链接" value="${esc(net.watchInvite(room))}">
+        <div class="heart-buttons">${button('复制观战链接','watchCopy','small hn-allow')}${navigator.share?button('分享观战','watchShare','small'):''}</div>
+        <small id="hn-watch-notice" role="status"></small>`:''}
+      ${present.length?`<b>正在观战</b><ul>${present.map(p=>item(p,false)).join('')}</ul>`:''}
+      ${button(data.open?'关闭观战':'重新开放申请',data.open?'stopWatching':'enableWatching','small quiet')}
+    </div>
+  </details>${queue.length?`<section class="hn-queue" aria-live="polite"><b>${queue.length} 人申请观战</b><ul>${queue.map(p=>item(p,true)).join('')}</ul></section>`:''}`;
+  id('hn-watch-url')?.addEventListener('click',e=>e.target.select());
+}
+function watchTable(v){
+  const tag=id('hn-round');
+  const exit=root.querySelector('.hn-exit');
+  if(exit)exit.textContent=v?'退出观战':'撤回';
+  if(!v){
+    tag.textContent='观战申请';
+    paint(panel('申请已送达','等房主同意后，会自动进入观战席。',button('撤回申请','exit')));
+    info('等待期间看不到牌局，也不会占用玩家席位。');return;
+  }
+  tag.textContent='观战席';
+  info('退出观战不会打断玩家对局。');
+  if(v.phase==='waiting'){
+    paint(panel('已获准观战','玩家还没到齐，开局后会自动显示比分。'));return;
+  }
+  const revealed=['result','done'].includes(v.phase);
+  const name=i=>i===0?'房主':'好友';
+  const side=i=>i===v.red?'红方':'黑方';
+  const score=`<div class="heart-score">${[0,1].map(i=>`<div class="heart-side ${i===v.red?'carmine':'midnight'}">
+    <b>${i===v.red?'♥':'♠'} ${side(i)}</b><span>${name(i)}</span><strong>${v.score[i]}</strong></div>`).join('')}</div>`;
+  const phase={look:'双方正在看牌',meet:'双方正在问答',exchange:'正在情感海换牌',commit:'双方正在暗扣',result:'双方亮牌',done:'本局结束'}[v.phase];
+  let result='';
+  if(revealed){
+    const j=mode.settle(v.cover.flat());
+    const outcome=j.w===-1?'本轮同点，双方各得一分':name(j.w===0?v.red:1-v.red)+'本轮得一分';
+    const reason=j.mono?'全部为'+(j.nr?'红':'黑')+'牌，另一方得分':'红方 '+j.r+'　·　黑方 '+j.b+(j.j?'　·　王牌 '+j.j+' 张':'');
+    result=`<div class="heart-reveal-pair">${v.cover.map((h,i)=>`<div><b>${name(i)} · ${side(i)}</b>${cards(h)}</div>`).join('')}</div>
+      <p class="heart-reason">${reason}</p><b>${outcome}</b>
+      ${v.phase==='done'?`<div class="hn-final"><h2>${v.winner===-1?'今夜平分秋色':name(v.winner)+'赢下倾心夜'}</h2></div>`:''}`;
+  }
+  paint(`<section class="heart-game hn-watching" data-stage="${v.phase}">
+    <div class="heart-board">${score}<b>第 ${v.match} 局　·　第 ${v.round}${v.rounds?' / '+v.rounds:''} 轮</b></div>
+    <div class="heart-box ${revealed?'heart-reveal':'hn-waiting'}">${revealed?'':cardsIcon}<h3>${phase}</h3>
+      ${revealed?result:'<p>等两边都扣好，才会同时亮牌。</p>'}</div></section>`);
+}
+function decide(action,value){
+  if(room?.seat!==0||!link?.manage)return;
+  if(action==='stopWatching'&&!confirm('关闭观战会移出当前观众并拒绝待处理的申请。确定关闭吗？'))return;
+  const task=['stopWatching','enableWatching'].includes(action)?{op:'access',open:action==='enableWatching'}:
+    {op:'review',key:Number(value),action};
+  if(!link.manage(task)){info('正在同步，请稍后再试。');return}
+  for(const b of id('hn-audience').querySelectorAll('button'))b.disabled=true;
+}
+function warning(code){
+  if(code==='illegal'){submitting=false;stamp='';lockButtons()}
+  info(errors[code]||'请稍后重试。');
 }
 function waitingRoom(){
   const url=net.invite(room);
@@ -123,9 +232,18 @@ function lockButtons(){
 }
 function fail(code){
   if(!isOpen())openPage();
+  const exit=root.querySelector('.hn-exit');if(exit)exit.textContent='离开';
+  id('hn-round').textContent='双人联机';
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   id('hn-status').textContent='';id('hn-note').hidden=true;
   info();netState='';model=null;preview=null;
+  id('hn-audience').replaceChildren();id('hn-audience').hidden=true;
+  if(code==='full'&&room?.version===2){
+    preview={id:room.id,version:2,watchOnly:true};room=null;
+    linkTo('#watch=2.'+preview.id);
+    paint(panel('玩家席已满',errors.full,button('申请观战','watch','primary')+button('回到大厅','home','quiet')));
+    return;
+  }
   const retry=code==='network'&&room?button('重试','restart','primary'):'';
   paint(panel('倾心夜',errors[code]||errors.network,retry+button('回到大厅','home',retry?'':'primary')));
   if(!retry)room=null;
@@ -140,10 +258,13 @@ function launch(s){
   const token=++epoch;
   link?.stop();room=s;preview=null;model=null;stamp='';netState='';submitting=false;
   openPage();linkTo('#table='+room.id);
-  paint(panel(s.seat===0?'正在准备牌桌':'正在加入房间',s.seat===0?'连上后就可以复制邀请链接。':'请让房主保持网页在线。',button('取消','exit','quiet')));
+  paint(panel(s.seat===0?'正在准备牌桌':s.seat===2?'正在连接观战席':'正在加入房间',s.seat===0?'连上后就可以复制邀请链接。':'正在确认房间和席位。',button('取消','exit','quiet')));
   link=net.connect(s,{
     status:value=>{if(token===epoch)stateMessage(value)},
     data:v=>{if(token===epoch)receive(v,token)},
+    watch:v=>{if(token===epoch)watchTable(v)},
+    audience:v=>{if(token===epoch)audience(v)},
+    warning:code=>{if(token===epoch)warning(code)},
     error:code=>{if(token===epoch)fail(code)}
   });
 }
@@ -171,7 +292,7 @@ function handleHash(){
     DeepseaApp.route('@setup','heart');
     return;
   }
-  if(!/^#(?:heart|table)=/.test(location.hash))return;
+  if(!/^#(?:heart|table|watch)=/.test(location.hash))return;
   const raw=location.hash;
   if(!net.available())return fail('unsupported');
   if(raw.startsWith('#table=')){
@@ -182,11 +303,11 @@ function handleHash(){
   preview=net.invitation(raw);
   if(!preview)return fail('invalid');
   const previous=net.load(preview.id);
-  if(previous)return previous.host===preview.host?launch(previous):fail('invalid');
-  openPage();
-  paint(panel('朋友邀你玩倾心夜','两人各用一部手机，只看自己的手牌。<br>确认入座后，你先执黑，下一轮交换红黑。',
-    button('加入房间','join','primary')+button('回到大厅','home','quiet')));
-  info(privacy);
+  if(previous){
+    if(previous.version!==preview.version||previous.host!==preview.host)return fail('invalid');
+    return launch(previous);
+  }
+  openPage();choice();
 }
 function draft(){
   const v=model,i=v.seat,h=[[],[]];h[i]=v.hand||[];
@@ -304,16 +425,16 @@ async function act(kind){
     submitting=false;stamp='';lockButtons();info('操作未送达，请等连接恢复后重试。');
   }
 }
-async function share(native){
-  const url=net.invite(room);
+async function share(native,watch=false){
+  const url=watch?net.watchInvite(room):net.invite(room);
   if(native&&navigator.share){
-    try{await navigator.share({title:'倾心夜 · 好友邀请',text:'来和我玩一局倾心夜吧。',url});return}
+    try{await navigator.share({title:'倾心夜 · 好友邀请',text:watch?'来看看这局倾心夜吧。':'来和我玩一局倾心夜吧。',url});return}
     catch(e){if(e.name==='AbortError')return}
   }
-  const notice=id('hn-copy-info');
+  const notice=id(watch?'hn-watch-notice':'hn-copy-info');
   try{await navigator.clipboard.writeText(url);notice.textContent='已复制，发给朋友就可以了。'}
   catch{
-    const field=id('hn-url');if(!field)return;
+    const field=id(watch?'hn-watch-url':'hn-url');if(!field)return;
     field.focus();field.select();field.setSelectionRange(0,field.value.length);
     try{if(document.execCommand('copy')){notice.textContent='已复制，发给朋友就可以了。';return}}catch{}
     notice.textContent='链接已选中，请长按复制。';
@@ -321,26 +442,36 @@ async function share(native){
 }
 function askExit(){
   if(!room||!link)return finish();
+  if(room.seat===2)return leave();
   const dialog=id('hn-confirm');
   if(!dialog?.showModal){if(confirm('确认结束这个房间？'))leave();return}
   confirming=true;returnFocus=document.activeElement;dialog.showModal();
 }
 async function leave(){
-  confirming=false;id('hn-confirm')?.close();epoch++;
-  try{await link?.leave()}finally{finish()}
+  confirming=false;id('hn-confirm')?.close?.();
+  const token=epoch;
+  if(await link?.leave()===false||token!==epoch)return;
+  finish();
 }
 function handle(action,value){
   switch(action){
     case '!create':return start(true);
     case '!resume':{const s=net.load();return s?launch(s):fail('missing')}
     case '!join':return start(false);
+    case '!watch':return showApplication();
+    case '!back':return choice();
+    case '!apply':return apply();
+    case '!watchCopy':return share(false,true);
+    case '!watchShare':return share(true,true);
+    case '!allow':case '!deny':case '!remove':case '!stopWatching':case '!enableWatching':return decide(action.slice(1),value);
     case '!copy':return share(false);
     case '!share':return share(true);
     case '!exit':return askExit();
     case '!leave':return leave();
+    case '!pause':return finish();
     case '!retry':return link?.retry();
     case '!restart':return launch(room);
-    case '!cancel':confirming=false;id('hn-confirm')?.close();returnFocus?.focus?.();return;
+    case '!cancel':confirming=false;id('hn-confirm')?.close?.();returnFocus?.focus?.();return;
     case '!home':return finish();
     case 'prompt':prompt=(prompt+1)%mode.questions.length;draw();return;
     case 'select':case 'pickSea':return choose(action,Number(value));

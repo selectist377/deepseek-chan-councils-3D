@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const base=path.resolve(__dirname,'..');
 const remote=process.argv.slice(2).find(a=>a.startsWith('https://'));
@@ -8,15 +8,13 @@ const shots=process.env.ROOM_SHOTS;
 const issues=[];
 const pref='/deepseek-chan-councils-3D/';
 const warn=(...a)=>console.log(...a);
-function server(){
-  return http.createServer((req,res)=>{
-    const rel=new URL(req.url,'http://localhost').pathname.slice(pref.length)||'index.html';
-    const file=path.resolve(base,rel);
-    if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
-    const mime={html:'text/html;charset=utf-8',js:'text/javascript',png:'image/png',jpg:'image/jpeg',ogg:'audio/ogg'};
-    res.setHeader('Content-Type',mime[rel.split('.').pop()]||'application/octet-stream');
-    fs.createReadStream(file).pipe(res);
-  });
+const site='https://selectist377.github.io'+pref;
+// 预览时只替换待发布的站点静态文件，房间请求始终发往真实独立服务。
+async function staticPreview(route){
+  const rel=new URL(route.request().url()).pathname.slice(pref.length)||'index.html';
+  const file=path.resolve(base,rel);
+  if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+  return route.fulfill({path:file});
 }
 const click=(p,a,v)=>p.locator('[data-a="'+a+'"]'+(v===undefined?'':'[data-v="'+v+'"]')+':visible').first().click();
 const see=(p,q)=>p.locator(q).first().waitFor({state:'visible'});
@@ -27,17 +25,17 @@ async function snap(p,name){
 }
 async function page(b,w,h){
   const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'zh-CN'});
-  p.setDefaultTimeout(40000);
+  if(!remote)await p.route(site+'**',staticPreview);
+  p.setDefaultTimeout(55000);
   p.on('pageerror',e=>{issues.push(e.message);warn('pageerror',e.message)});
   p.on('response',r=>{if(r.status()>=400)issues.push([r.status(),new URL(r.url()).pathname])});
   p.on('console',msg=>{if(msg.type()==='error')warn('browser',msg.text().split('#')[0].slice(0,120))});
   return p;
 }
 (async()=>{
-  const srv=remote?null:server();let a,b,c,browser,other;
+  let a,b,c,visitor,browser,other;
   try{
-    if(srv)await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
-    const url=remote||'http://127.0.0.1:'+srv.address().port+pref;
+    const url=remote||site;
     const launch=channel=>chromium.launch({headless:true,channel,args:['--disable-background-networking','--enable-unsafe-swiftshader']});
     [browser,other]=await Promise.all([launch('chrome'),launch('msedge')]);
     a=await page(browser,390,844);b=await page(other,360,800);
@@ -50,15 +48,21 @@ async function page(b,w,h){
     await snap(a,'01-setup');await click(a,'!create');
     await see(a,'#hn-url');
     const link=await a.inputValue('#hn-url');
-    assert.ok(link.startsWith(url.split('?')[0]+'#heart=1.'));
+    assert.ok(link.startsWith(url.split('?')[0]+'#heart=2.'));
     assert.ok(a.url()===link,'候场页也可用手机浏览器的分享功能');
     await a.context().grantPermissions(['clipboard-write','clipboard-read'],{origin:new URL(url).origin});
     await click(a,'!copy');
     await a.waitForFunction(()=>document.getElementById('hn-copy-info').textContent.includes('已复制'));
     assert.ok(await a.evaluate(async link=>await navigator.clipboard.readText()===link,link));
     warn('房主已开房，复制出完整链接');await snap(a,'02-lobby');
+    const watchUrl=await a.inputValue('#hn-watch-url');
+    assert.ok(watchUrl.startsWith(url+'#watch=2.'));
+    assert.ok(!watchUrl.includes(link.split('.').pop()));
+    await a.context().setOffline(true);
     await b.goto(link,{waitUntil:'domcontentloaded'});await see(b,'[data-a="!join"]');await snap(b,'03-join');
-    await click(b,'!join');await Promise.all([see(a,'.heart-look'),see(b,'.heart-look')]);
+    await click(b,'!join');await see(b,'.heart-look');
+    await a.context().setOffline(false);
+    await see(a,'.heart-look');warn('房主暂时掉线时也能入座');
     warn('两边都拿到牌');await snap(a,'04-host');await snap(b,'05-guest');
     const text=(p,q)=>p.locator(q).first().textContent();
     const connected=p=>see(p,'#hn-status[data-state="connected"]');
@@ -84,7 +88,27 @@ async function page(b,w,h){
     c=await page(browser,320,640);
     await c.goto(link,{waitUntil:'domcontentloaded'});await click(c,'!join');
     await see(c,'text=两位玩家已经入座');assert.equal(await c.locator('.pc').count(),0);
-    await snap(c,'06-full');await c.close();c=null;warn('第三席被拒绝');
+    await snap(c,'06-full');
+    await click(c,'!watch');await click(c,'!apply');await see(c,'text=申请已送达');
+    await see(a,'[data-a="!deny"]');await click(a,'!deny');
+    await see(c,'text=房主没有通过');await c.close();c=null;warn('满房后能申请，拒绝生效');
+    visitor=await page(browser,320,665);
+    visitor.on('response',async r=>{
+      if(!r.url().endsWith('/room')||!r.ok())return;
+      try{
+        const payload=await r.json();
+        if(payload.role==='waiting'&&payload.view)issues.push('待审批收到牌局');
+        if(payload.view&&Object.keys(payload.view).some(k=>!['round','rounds','phase','score','red','match','cover','winner'].includes(k)))issues.push('观众收到了非公开字段');
+      }catch{}
+    });
+    await visitor.goto(watchUrl,{waitUntil:'domcontentloaded'});
+    assert.equal(await visitor.locator('[data-a="!join"]').count(),0);
+    await visitor.fill('#hn-name','小鲸鱼');await snap(visitor,'11-apply');
+    await click(visitor,'!apply');await see(visitor,'text=申请已送达');
+    await see(a,'.hn-queue');await see(a,'text=小鲸鱼');
+    assert.equal(await visitor.locator('.heart-score,.pc').count(),0);
+    await snap(a,'12-review');await click(a,'!allow');await see(visitor,'.hn-watching');
+    await balanced(visitor,'观众看牌');await snap(visitor,'13-watching');warn('观战申请、审批和隔离通过');
     const q='今晚想听什么歌？ <b>冰海</b>',ans='鲸灯夜曲 ♥';
     await b.fill('#heart-question',q);await click(a,'passQuestion');await see(a,'.hn-waiting');
     await b.waitForFunction(()=>document.getElementById('hn-info').textContent.includes('已看完牌'));
@@ -97,9 +121,14 @@ async function page(b,w,h){
       const serialized=await p.evaluate(()=>JSON.stringify(localStorage));
       assert.ok(!serialized.includes('冰海')&&!serialized.includes('鲸灯夜曲'));
     }
+    await see(visitor,'.hn-watching[data-stage="meet"]');
+    assert.ok(!(await text(visitor,'#hn-body')).includes('鲸灯夜曲'));
+    assert.equal(await visitor.locator('.heart-letter,#heart-question,.pc,.sea-card').count(),0);
     await snap(a,'07-meet');
     await Promise.all([click(a,'next'),click(b,'next')]);
     await ready(a,'.heart-exchange');await see(b,'.hn-waiting');
+    await see(visitor,'.hn-watching[data-stage="exchange"]');
+    assert.equal(await visitor.locator('.pc,.sea-card,.heart-letter').count(),0);
     assert.equal(await b.locator('.sea-card,.heart-hand .pc').count(),0);
     assert.equal(await a.locator('.sea-card').count(),54);
     if(hidden){
@@ -120,6 +149,8 @@ async function page(b,w,h){
     assert.deepEqual(await hands(b),keepB);warn('来宾刷新续桌');
     await click(b,'select',1);await click(b,'select',2);await click(b,'pledge');await see(b,'.hn-waiting');
     assert.equal(await a.locator('.heart-reveal,.heart-reveal-pair,.pc.mini').count(),0);
+    await visitor.reload({waitUntil:'domcontentloaded'});await see(visitor,'.hn-watching[data-stage="commit"]');
+    assert.equal(await visitor.locator('.pc,.sea-card,.heart-letter,[data-a="pledge"]').count(),0);
     await a.reload({waitUntil:'domcontentloaded'});await ready(a,'.heart-pledge');
     assert.deepEqual(await hands(a),keepA);warn('房主刷新保留来宾暗扣');
     await click(a,'select',0);await click(a,'pledge');await both('.heart-reveal');
@@ -127,6 +158,10 @@ async function page(b,w,h){
     const score=p=>p.locator('.heart-score strong').allTextContents();
     assert.deepEqual(await board(a),await board(b));assert.equal((await board(b)).length,3);
     assert.deepEqual(await score(a),await score(b));
+    await see(visitor,'.hn-watching[data-stage="result"]');
+    assert.deepEqual(await board(visitor),await board(a));assert.deepEqual(await score(visitor),await score(a));
+    assert.ok(await visitor.locator('.heart-reveal-pair .pc').evaluateAll(cards=>cards.every(c=>getComputedStyle(c.querySelector('b')).color===getComputedStyle(c).color)),'观众牌面数字要与花色同色');
+    await balanced(visitor,'亮牌');await snap(visitor,'14-public-reveal');
     await snap(a,'09-reveal');await balanced(b,'reveal');
     await click(b,'next');await see(b,'.hn-wait');
     assert.equal(await a.locator('.heart-look').count(),0);
@@ -142,6 +177,16 @@ async function page(b,w,h){
     await Promise.all([click(a,'select',0),click(b,'select',1)]);
     await Promise.all([click(a,'pledge'),click(b,'pledge')]);await both('.hn-final');
     assert.deepEqual(await score(a),await score(b));assert.deepEqual(await board(a),await board(b));
+    await see(visitor,'.hn-watching[data-stage="done"]');
+    assert.deepEqual(await board(visitor),await board(a));assert.deepEqual(await score(visitor),await score(a));
+    await snap(visitor,'15-public-done');
+    await click(a,'!exit');await click(a,'!pause');await see(a,'.heart-home');
+    await a.locator('.heart-home').click();await click(a,'!resume');await ready(a,'.hn-final');
+    assert.deepEqual(await score(a),await score(b));warn('房主暂离和原浏览器续桌通过');
+    await a.locator('summary').filter({hasText:'邀请观战'}).click();
+    await snap(a,'16-spectators');
+    await click(a,'!remove');await see(visitor,'text=房主已结束你的观战');
+    assert.equal(await visitor.locator('.pc,.heart-score').count(),0);warn('观战刷新、亮牌同分、移出清屏通过');
     await snap(b,'10-gameover');await balanced(b,'gameover');
     await Promise.all([click(a,'!again'),click(b,'!again')]);await both('.heart-look');
     assert.deepEqual(await score(a),['0','0']);assert.deepEqual(await score(b),['0','0']);
@@ -151,11 +196,11 @@ async function page(b,w,h){
 
     assert.deepEqual(issues,[]);warn('通过双浏览器联机验证');
   }catch(e){
-    for(const [n,p] of [a,b,c].entries()){
+    for(const [n,p] of [a,b,c,visitor].entries()){
       if(p&&!p.isClosed()){warn(n,(await p.locator('body').innerText()).slice(0,200));await snap(p,'err-'+n)}
     }
     throw e;
   }finally{
-    await browser?.close();await other?.close();srv?.close();
+    await browser?.close();await other?.close();
   }
 })().catch(e=>{console.error(e.message.split('#heart=')[0]);process.exitCode=1});

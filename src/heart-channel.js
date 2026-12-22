@@ -1,5 +1,5 @@
 // 网页专用。公共中转仅转发密文，房主本机运行原有裁定，另一端只接收自己的视图。
-const HeartChannel=(()=>{
+const LegacyHeartChannel=(()=>{
   'use strict';
   const engine=createHeartTable(make,MODES.heart);
   const relay='wss://broker.emqx.io:8084/mqtt';

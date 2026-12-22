@@ -142,5 +142,31 @@ function createHeartTable(makeGame,mode){
     }else if(v.cover!==undefined)return false;
     return p!=='done'||v.winner===-1||index(v.winner,2);
   }
-  return {start,project,move,validConfig,validView};
+  // 旁观使用完全独立的白名单，不拿玩家状态删字段，避免以后新增手牌字段漏发。
+  function publicView(t){
+    if(!t)return {phase:'waiting'};
+    const s=t.s;
+    const v={phase:s.phase,match:t.match,round:s.r,rounds:s.cfg.rounds,red:s.red,score:s.score.slice()};
+    if(s.phase==='result'||s.phase==='done')v.cover=s.cover.map(h=>h.slice());
+    if(s.phase==='done')v.winner=s.winner;
+    return v;
+  }
+  function validPublic(v){
+    if(!v||typeof v!=='object')return false;
+    if(v.phase==='waiting')return Object.keys(v).length===1;
+    if(!['look','meet','exchange','commit','result','done'].includes(v.phase))return false;
+    const allowed=['phase','match','round','rounds','red','score'];
+    if(!index(v.match,1000000)||v.match<1||!index(v.round,28)||v.round<1||!index(v.rounds,100)||v.red!==(v.round-1)%2)return false;
+    if(!Array.isArray(v.score)||v.score.length!==2||!v.score.every(n=>index(n,v.round+1)))return false;
+    if(v.phase==='result'||v.phase==='done'){
+      allowed.push('cover');
+      if(!Array.isArray(v.cover)||v.cover.length!==2||!v.cover.every(h=>Array.isArray(h)&&h.length>=1&&h.length<=2&&h.every(k=>index(k,54))))return false;
+    }
+    if(v.phase==='done'){
+      allowed.push('winner');
+      if(v.winner!==-1&&!index(v.winner,2))return false;
+    }
+    return Object.keys(v).every(k=>allowed.includes(k));
+  }
+  return {start,project,move,validConfig,validView,publicView,validPublic};
 }

@@ -6,7 +6,7 @@ const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
 const SCRIPTS=['core','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','world','shell','arcade','expedition'];
-const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-online.js'];
+const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const STAMP=new Date(Date.UTC(2026,11,22,0,0,0));
 const read=n=>fs.readFileSync(path.join(ROOT,n));
@@ -83,7 +83,7 @@ function buildHtml(web=false){
 function sourceFiles(){
  const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md'];
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
-  fixed.push('qa/manual-page-helpers.js',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
+  fixed.push('qa/manual-page-helpers.js','rooms/worker.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
  fixed.push('src/heart.css','src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
  fixed.push(...ART.map(n=>'characters/'+n+'.png'));
  fixed.push('native/icons/councils.svg','native/icons/councils.png','native/icons/councils.ico');

@@ -65,6 +65,8 @@
 #hn-confirm{width:min(400px,90vw);background:#122844;color:#e1ebfd;border-radius:18px;border:1px solid #edc09c9e;padding:24px}
 #hn-confirm p{font-size:16px;margin:14px 0 21px}
 #hn-confirm::backdrop{background:#060d20b5}
+#stage.heart-online #hn-confirm .btn{flex:1 0 auto;font-size:15px;padding-inline:11px}
+#stage.heart-online #hn-confirm .heart-buttons{gap:8px}
 #stage.heart-online .heart-game .btn.primary:disabled{opacity:.55}
 #stage.heart-online .heart-exchange .heart-buttons{padding-top:4px}
 body #stage #config .hn-entry .hn-create{background:linear-gradient(120deg,#ffb8a8,#ffdfa8);color:#402436;border-color:#ffe6c2;box-shadow:0 4px 15px #4d152b3d}
@@ -100,4 +102,55 @@ body #stage #config:has(.hn-entry)>.row:last-child{position:static}
  #stage.heart-online #hn-body .heart-buttons .btn{font-size:14px;padding-inline:9px}
  .hn-panel{padding-inline:12px}
  #stage.heart-online .heart-game .heart-side{line-height:1.3}
+}
+
+/* 观众和玩家有独立的入口。审批区不会触发牌桌重绘。 */
+#hn-audience{margin:0 0 12px}
+#hn-status[data-state=watching]{color:#aaf1dd}
+#hn-audience .hn-watch-admin,.hn-spectators,.hn-queue{
+ border-radius:15px;border:1px solid #c3ddff45;background:linear-gradient(120deg,#193754de,#18304bce);
+ color:#e0ecf6;font-size:14px
+}
+#hn-audience .hn-watch-admin summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:10px 14px;color:#ffe2b6;min-height:44px;list-style:none}
+#hn-audience .hn-watch-admin summary::-webkit-details-marker{display:none}
+#hn-audience .hn-watch-admin summary:before{content:'＋';font-weight:700;font-size:16px;color:#ffe0bc}
+#hn-audience .hn-watch-admin[open] summary:before{content:'−'}
+#hn-audience .hn-watch-admin summary span{margin-left:auto}
+.hn-watch-admin summary b{letter-spacing:.08em}
+.hn-watch-admin summary span{color:#b3e7e7}
+.hn-watch-options{display:grid;gap:10px;padding:0 14px 14px;text-align:left}
+.hn-watch-options .heart-buttons{justify-content:flex-start;gap:9px}
+#hn-audience button.hn-allow{background:#aae9e4;color:#163441;border-color:#b1f8ed;font-weight:700}
+.hn-watch-options small:empty{display:none}
+#hn-watch-notice{color:#c8f4de;font-size:14px}
+#hn-watch-url,#hn-name{
+ min-width:0;width:100%;border-radius:12px;border:1px solid #ebcda363;background:#0a182f9e;color:#f7eee5;
+ padding:12px;font:inherit;font-size:16px;line-height:1.5;text-overflow:ellipsis
+}
+#hn-name::placeholder{color:#b9cbdb}
+.hn-request-name{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:7px;color:#ffe1ba;width:min(100%,390px)}
+.hn-request-name input{grid-column:1/-1}
+.hn-spectators{padding:9px 16px;text-align:center;color:#caf1f0}
+.hn-queue{margin-top:10px;padding:14px 16px 7px;background:linear-gradient(108deg,#64334a,#342945);border-color:#ffcea960}
+.hn-queue>b{color:#ffdbb8;font-size:16px}
+#hn-audience ul{margin:0;padding:0;list-style:none}
+.hn-observer{display:flex;align-items:center;gap:7px;padding-block:8px;border-bottom:1px solid #bcd8f633}
+.hn-observer:last-child{border:0}
+.hn-observer>span{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
+.hn-observer>span small{color:#b8cadd}
+.hn-watching .heart-board{color:#f4d5b4;text-align:center}
+.hn-watching .heart-box>b,.hn-watching .heart-reveal-pair>div>b{color:#ffe5d2}
+#stage.heart-online .hn-watching .heart-reveal-pair .hand .pc{width:min(43%,64px);height:auto;aspect-ratio:.72}
+@media(max-width:420px){
+ .hn-nav{gap:6px}
+ #stage.heart-online .hn-nav{margin-bottom:7px}
+ #stage.heart-online .hn-shell:has(.heart-exchange) #hn-audience{margin-bottom:7px}
+ #stage.heart-online .heart-exchange{padding-block:10px}
+ #stage.heart-online .heart-exchange .heart-hand .pc{max-width:54px}
+ #stage.heart-online .hn-shell:has(.hn-watching) .hn-icon{display:none}
+ .hn-nav .hn-exit{padding-inline:10px}
+ .hn-observer .btn{padding-inline:11px;white-space:nowrap}
+ .hn-queue{padding-inline:11px}
+ .hn-spectators{font-size:13px;padding-inline:6px}
+ .hn-watch-request .heart-buttons{gap:7px}
 }
