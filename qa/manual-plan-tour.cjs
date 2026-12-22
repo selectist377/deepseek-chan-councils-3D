@@ -37,7 +37,7 @@ module.exports=[
   room('world','从中央牌桌去两侧玩','用 WASD 或摇杆移动。菜单中点「调整摇杆」可改大小、拖动圆盘或重置。网页放大时也能点摇杆旁的「调摇杆」，拖动空白处转身。人物和物品可以直接点，也能走近后按 E。底部可直接去两个侧厅。',main,[
    mark('.inn-title','当前厅室和返回首页'),mark('.inn-actions','游玩簿、逛逛、换厅和入座'),mark('.world-controls','摇杆与移动提示'),mark('.inn-nav','直达西厅、中央或东厅'),mark('#world-map-toggle','打开地图，也可按 M')
   ]),
-  room('wander','不用自己找路','点「逛逛」去找摆件或角色。「沙发邀约」让一位朋友陪你聊剧情。换人或离开时，每个人的书签分别保存在当前航程。',()=>DeepseaApp.route('@wander'),[
+  room('wander','不用自己找路','点「逛逛」找摆件、约朋友到沙发聊天，或从下方的「鲸灯画廊」选一幅画。每位朋友的故事进度分别保存在当前航程。',()=>DeepseaApp.route('@wander'),[
    mark('#overlay .sofa-link','去沙发继续剧情'),mark('#overlay .inn-options','六处摆件'),mark('.visit-friends','七名角色'),mark('#overlay [data-a="@close"]','返回当前视角')
   ]),
   room('halls','十三间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
@@ -45,6 +45,18 @@ module.exports=[
   ],{height:1140,fixed:false}),
   room('quality','电脑吃力时先开流畅优先','打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。',()=>DeepseaApp.route('@innMenu'),[
    mark('#overlay [data-a="@quality"]','切换自动与流畅优先'),mark('#overlay [data-a="@music"]','打开留声机'),mark('#overlay [data-a="@journal"]','查看手记')
+  ],{height:1060}),
+  room('screen-size','调整缩放和画面比例','在酒馆菜单或游戏设置里调整。缩放改变界面大小，选固定比例会保留画面两侧或上下的留白。小屏会自动限制放大幅度，确保按钮还在屏幕内。',()=>DeepseaApp.route('@screenOptions'),[
+   mark('.frame-slider','缩小、放大或拖动滑条'),mark('.frame-grid','自适应及五种固定比例'),mark('.frame-end','恢复默认或完成')
+  ]),
+  room('expressions','给她选个表情','从酒馆菜单点「酒馆表情」。每人可以分别设置。选「自然」恢复待机和剧情变化，固定表情只在漫游和对话里生效。',()=>{DeepseaApp.route('@innFaces');DeepseaApp.route('@setFace','deepseek.smile')},[
+   mark('.mood-all','一次调整七位角色'),mark('.mood-list [data-actor="deepseek"]','只为 DeepSeek 固定笑眼'),mark('.mood-list [data-actor="grok"]','点自然可单独还原')
+  ],{height:1000}),
+  room('sofa-visit','在沙发前聊一段','在西厅或东厅点「沙发邀约」，选中的朋友会来到沙发和茶几之间。点一句回应，她会回到原位。下次再邀请，就从保存的话题继续。',()=>{DeepseaApp.route('@inviteList','west');DeepseaApp.route('@invite','deepseek')},[
+   mark('#overlay [data-a="@sofaView"]','暂时收起对话看全景'),mark('#overlay .sofa-replies','回应一句并保存剧情进度')
+  ]),
+  room('exhibition','点画听故事','从「逛逛」或酒馆菜单进入「鲸灯画廊」。每个厅室有三幅画，点缩略图或墙上的画看故事，再点画面切换昼夜。画册进度和昼夜选择保存在本机。',()=>DeepseaApp.route('@exhibition','hall'),[
+   mark('#art-room','选择厅室'),mark('.art-preview','欣赏画面与故事',0),mark('#overlay [data-a="@findArt"]','直接走到这幅画前',1)
   ])
  ]},
  {key:'tour:arcade',heading:'两侧小游戏',shots:[
@@ -63,7 +75,7 @@ module.exports=[
   mini('darts','星环飞镖','按下方按钮或空格锁定横向，再锁定纵向。每局五镖，靶心每镖 100 分。',[
    mark('.dart-board','看准移动的线'),mark('.dart-scores','五次投掷记录'),mark('.aim-btn','按顺序锁定两个方向')
   ]),
-  mini('tea','月港调茶','每杯正好三勺，可以重复用料。让甜度和清香同时匹配客人的要求，再送上茶。',[
+  mini('tea','月港调茶','点原料或空格里的「＋」加一勺，同一种可以重复用。三勺凑齐甜度和清香后送茶。如果没调对，配料会清空，点过的配方提示会保留。',[
    mark('.tea-order','客人及目标数值'),mark('.tea-cup','已经加入的分量'),mark('.tea-goods','选择原料'),mark('.tea-actions','撤一勺、看配方和送茶')
   ]),
   mini('lamps','九星点灯','点一盏灯会同时翻转它和上下左右相邻的灯。把九盏全部点亮，连过三关就能盖章。',[

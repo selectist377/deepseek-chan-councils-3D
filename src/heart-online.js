@@ -63,7 +63,9 @@ function openPage(){
     <div id="hn-audience" hidden></div>
     <div id="hn-body"></div>
     <div id="hn-info" aria-live="polite"></div>
-    <details class="hn-tips"><summary>规则与重连说明</summary>${extra?net.definition(extra).help:`<p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
+    <details class="hn-tips"><summary>规则与重连说明</summary>
+      <p>真人席旁的绿点表示在线，黄点表示切到后台或暂时没有回应，灰点表示离线。断网约 40 秒后会显示离线，原席位仍保留。看到「待同步」时，请先检查自己的连接。</p>
+      ${extra?net.definition(extra).help:`<p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
       <p>大王是红色，小王是黑色，均为 0 点。每轮换色，积分留在原席位。</p>`}
       <p>${room&&!(room.version>=2)?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到暗牌和私密问答。房间聊天对已入座玩家和获准观战的朋友公开。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从玩法设置页返回房间。主动解散会结束对局。</p>
     </details>

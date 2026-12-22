@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=requir
 const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
-const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','display','world','portraits','shell','arcade','tea-ui','controls','court','social','expedition'];
+const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','display','pictures','world','portraits','shell','arcade','tea-ui','controls','court','social','expedition'];
 const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const POSES=['thumb','poster','stand','table','guess-still','smile-still','idle-lite','guess-lite','smile-lite','idle-wide','guess-wide','smile-wide'];

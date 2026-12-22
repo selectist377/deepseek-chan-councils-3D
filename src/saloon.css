@@ -4,6 +4,7 @@ html.game-framed{height:100%;overflow:hidden;background:#050d18}
 .game-framed body{position:fixed;min-width:0;min-height:0;overflow:hidden;transform-origin:0 0}
 .game-framed #game-scroll{display:block;width:100%;height:100%;overflow:auto;overscroll-behavior:contain}
 .game-framed :is(.in-world,.open,.opening) #game-scroll{overflow:hidden}
+.game-framed body.in-world #game-scroll{pointer-events:none}
 .game-framed #stage{min-width:0;min-height:100%}
 .game-framed #overlay .modal{max-height:100%;max-width:100%}
 #overlay .frame-modal{width:min(492px,100%);color:#f0f7fd}
@@ -86,7 +87,7 @@ html.game-framed{height:100%;overflow:hidden;background:#050d18}
 .sofa-conversation #stage,.sofa-conversation #world-map-toggle,.sofa-conversation #world-map-panel{visibility:hidden}
 body.sofa-conversation #overlay{justify-content:center;align-items:flex-end;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 10px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent 38%,#06102478)}
 body.sofa-conversation #overlay .sofa-story{
- max-height:51%;width:min(680px,100%);background:linear-gradient(145deg,#102c41f7,#0b2235fa 62%,#12354af7);
+ max-height:58%;width:min(680px,100%);background:linear-gradient(145deg,#102c41f7,#0b2235fa 62%,#12354af7);
  border:1px solid #f8ce8975;box-shadow:0 10px 34px #020e219e,inset 0 0 0 3px #a6cbcd0c;border-radius:19px;
 }
 body #overlay .sofa-story .section-head{padding:8px 14px;border-bottom:1px solid #fddca42b;min-height:0;flex:none;background:#153245}
@@ -140,4 +141,47 @@ body #overlay .sofa-story .section-head .btn{font-size:14px;min-height:34px;padd
 }
 @media(max-width:510px) and (max-height:520px){
  #frame-options .frame-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* 鲸灯画廊 */
+#stage .inn-dot.dot-painting{background:#192a3deb;border:1px solid #e9bd73;color:#ffebc3;min-width:73px;box-shadow:0 3px 12px #09091a4f;letter-spacing:.12em}
+#stage .inn-dot.dot-painting:after{border-top-color:#e9bd73}
+#stage .inn-dot.dot-painting:is(:hover,:focus-visible){background:#fed795;color:#34233b}
+#overlay .inn-modal .btn.art-entry{color:#ffe3ac;border-color:#e5bb7466;background:linear-gradient(115deg,#563747,#193951)}
+#overlay .inn-modal .btn.art-entry small{display:inline;margin-left:.28em;color:#f5d69c}
+#overlay .inn-modal .modal-body>.art-entry{width:100%;margin-top:12px}
+#overlay .art-modal .modal-body{padding:14px 20px 18px}
+.art-heading,.art-line,.art-preview{display:flex;align-items:center;gap:12px}
+.art-heading{justify-content:space-between;color:#ffe5b3;margin-bottom:12px;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:600}
+.art-heading small,.art-line small,#overlay .art-modal .art-caption{color:#9fdcd4;font-weight:400;font-size:13px;line-height:1.6}
+#overlay .art-modal .art-caption{margin:10px 0 0}
+.art-nav,.art-buttons{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+.art-nav select{max-width:100%;min-width:0;width:100%;padding:4px 8px;cursor:pointer;background:#11283e;color:#ffdfaf;border:1px solid #ba925a82;border-radius:12px;text-align:center;font:inherit;font-size:16px}
+#overlay .inn-modal .art-nav .btn{font:500 25px/1 system-ui;padding:0;min-height:44px}
+.art-line{justify-content:space-between;border-bottom:1px solid #83becb34;padding:12px 0}
+.art-preview,.art-print{padding:0;text-align:left;color:#ffebbe;border:none;background:none;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.art-preview{flex:1;min-width:0}
+.art-line b{display:block;line-height:1.44;font-size:16px}
+.art-preview canvas{width:36%;max-width:154px;min-width:0;border-radius:5px;border:1px solid #f9d8968f}
+.art-line>.btn{flex:none}
+#overlay .art-detail{width:min(800px,100%)}
+.art-print{display:block;margin:auto;width:min(100%,84dvh)}
+.art-print canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:7px;box-shadow:0 10px 30px #0004;outline:1px solid #ecc3799c}
+.art-modal :is(.art-preview,.art-print):is(:hover,:focus-visible) canvas{outline:2px solid #fddea7}
+#overlay .art-modal .art-story{font-size:16px;line-height:1.82;letter-spacing:.03em;color:#f5e5c7;max-width:38em;margin:15px auto}
+.art-buttons{grid-template-columns:1fr 1fr;max-width:410px;margin:auto}
+@media(max-width:500px){
+ #overlay .art-modal .modal-body{padding:13px}
+ .art-line,.art-preview{gap:8px}
+ .art-line b{font-size:15px}
+ #overlay .art-modal .art-line .btn{padding:6px 9px;font-size:14px}
+ .art-heading,.art-line small{font-size:12px}
+ .art-nav select{font-size:14px;padding-inline:3px}
+ .art-nav{gap:6px}
+}
+@media(min-width:490px) and (max-height:520px){
+ #overlay .art-detail .modal-body{display:grid;grid-template-columns:1fr 1fr;gap:8px 15px;align-items:center}
+ .art-print{grid-row:1/4;width:100%}
+ #overlay .art-detail :is(.art-story,.art-heading){margin:0;font-size:14px;line-height:1.58}
+ .art-buttons{width:100%}
 }

@@ -51,7 +51,7 @@ function installProbes(){
  };
 }
 
-const source=fs.readFileSync(path.join(__dirname,'../src/world.js'),'utf8');
+const source=['pictures','world'].map(file=>fs.readFileSync(path.join(__dirname,'../src/'+file+'.js'),'utf8')).join('\n');
 const marker='window.DeepseaWorld=';
 assert(source.includes(marker));
 vm.runInNewContext(source.replace(marker,'('+installProbes+')();'+marker),

@@ -444,8 +444,95 @@ function garland(x1,x2,y,z,n){
   }
  }
 }
+// 墙纸和藻井复用两张纹理；换厅时重绘，漫游时只使用静态批次。
+const gallery=window.InnGallery;
+let wallpaper,ceiling,decorIndex=-1;
+const frames=new Map();
+const frameW=3.44,frameH=frameW*5/8;
+function hangFrames(){
+ // 靠近同一堵隔墙的画各朝自己的厅。定位、点选和换画共用这一组坐标。
+ const mounts=[['main',-8.78,half],['west',-9.06,-half],['east',9.06,half]];
+ const z=6.32,y=3.23;
+ const panels=new T.Group();group.add(panels);
+ for(const [wing,x,yaw] of mounts){
+  const map=surface(640,400,()=>{});
+  const picture=keep(new T.MeshBasicMaterial({map,toneMapped:false,fog:false}));
+  nest(x,y,z,yaw,()=>{
+   box(0,0,.081,frameW+.36,frameH+.36,.134,walnut);
+   box(0,0,.154,frameW+.26,frameH+.26,.04,brass,0,brushed);
+   box(0,0,.179,frameW+.19,frameH+.19,.03,ink);
+   for(const j of [-1,1]){
+    box(0,j*(frameH/2+.04),.197,frameW+.115,.032,.03,gilt,0,brushed);
+    box(j*(frameW/2+.04),0,.197,.032,frameH+.115,.03,gilt,0,brushed);
+    for(const k of [-1,1])gem(j*(frameW/2+.117),k*(frameH/2+.113),.219,.093,gilt);
+    rod([j*.57,1.43,.07],[j*.57,1.51,.336],.033,brass);
+   }
+   box(0,1.53,.348,1.68,.101,.164,brass,0,brushed);
+   box(0,1.468,.352,1.54,.027,.13,0xffe3a0,0,lit);
+   const panel=plane(0,0,.199,frameW,frameH,picture);
+   panels.add(panel);
+  });
+  frames.set(wing,map);
+  hotspots.push({type:'painting',id:'art-'+wing,zone:wing,x:x+Math.sin(yaw)*.199,y,z,
+   top:1.82,radius:frameW/2,label:'赏画'});
+ }
+}
+function setPainting(wing,lit){
+ const map=frames.get(wing),item=gallery?.record(active,wing);
+ if(!map||!item)return;
+ redraw(map,(c,w,h)=>gallery.paint(c,w,h,item,lit));
+ invalidate();
+}
+function hangExhibit(id){
+ if(!gallery)return;
+ const index=gallery.rooms.indexOf(id);
+ if(index<0||decorIndex===index)return;
+ decorIndex=index;
+ redraw(wallpaper.map,(c,w,h)=>gallery.fabric(c,w,h,index));
+ redraw(ceiling.map,(c,w,h)=>gallery.vault(c,w,h,index));
+ for(const wing of gallery.wings)setPainting(wing,config.isLit?.(id+'.'+wing));
+}
+function textile(width,height){
+ const map=surface(width,height,()=>{});
+ map.wrapS=T.RepeatWrapping;
+ return keep(new T.MeshBasicMaterial({map,toneMapped:false}));
+}
+function redraw(map,draw){
+ const c=map.image,ctx=c.getContext('2d');
+ if(ctx){draw(ctx,c.width,c.height);map.needsUpdate=true}
+}
+function wallLight(x,z,yaw,accent){
+ nest(x,3.31,z,yaw,()=>{
+  box(0,0,.045,.42,1.08,.068,walnut);
+  for(const sign of [-1,1]){
+   rod([sign*.27,-.53,.11],[sign*.27,.53,.11],.02,brass,brushed,5);
+   for(const j of [-1,1])rod([sign*.27,j*.53,.11],[0,j*.92,.11],.02,gilt,brushed,5);
+   gem(0,sign*.89,.12,.098,accent);
+   drum(0,sign*.345,.21,.173,.09,brass,.167,8);
+  }
+  drum(0,0,.21,.124,.62,0xffdd9e,.124,8,lit);
+  gem(0,0,.36,.118,accent);
+ });
+}
+function ceilingPanels(){
+ const axes=[-16.95,-12.83,-8.9,-7.07,-4.37,-1.67,1.67,4.37,7.07,8.9,12.83,16.95];
+ const spans=[-9.45,-5.55,-1.75,2.2,6.37,10.5];
+ for(const x of axes.slice(1,-1)){
+  if(Math.abs(x)>=8.9)box(x,5.52,.76,.21,.24,22,honey);
+  box(x,5.393,.76,.055,.021,22,brass);
+ }
+ const slab=geom('plane',()=>new T.PlaneGeometry());
+ for(let i=1;i<axes.length;i++)for(let j=1;j<spans.length;j++){
+  const w=axes[i]-axes[i-1],h=spans[j]-spans[j-1];
+  batchPart(slab,0xffffff,axes[i]-w/2,5.64,spans[j]-h/2,w-.18,h-.33,1,half,0,0,ceiling);
+ }
+}
 function building(def){
  const sky=panorama();
+ if(gallery){
+  wallpaper=textile(256,512);ceiling=textile(420,420);decorIndex=-1;
+  ceilingPanels();hangFrames();
+ }
  // 错缝木地板，拼墙裙和顶梁。
  const planks=[0x93523f,0x844338,0x9b5943,0x9a503a,0x8b4d40,0x794139];
  for(let i=0;i<39;i++){
@@ -462,6 +549,15 @@ function building(def){
  function wall(x,z,len,yaw){
   nest(x,0,z,yaw,()=>{
    box(0,2.85,-.11,len,5.8,.22,wallColor);
+   if(gallery){
+    const cloth=geom('wall-'+len,()=>{
+     const g=new T.PlaneGeometry(),uv=g.attributes.uv;
+     const tiles=Math.round(len/1.82);
+     for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*tiles);
+     return g;
+    });
+    batchPart(cloth,0xffffff,0,3.29,.012,len,3.62,1,0,0,0,wallpaper);
+   }
    box(0,.71,.035,len,1.42,.08,wood);
    for(let i=0;i<len-.15;i+=.58)box(-len/2+.13+i,.73,.095,.05,1.25,.05,cherry);
    for(const y of [.1,1.41,5.18])box(0,y,.125,len,.18,.23,honey);
@@ -485,6 +581,9 @@ function building(def){
   sign(side<0?'西 厅  ·  游 艺':'东 厅  ·  茶 歇',side*8.51,4.79,.975,3,-side*half);
   bay(side*12.83,3.28,-9.78,6.95,0,sky);
   for(const z of [-5.7,1,7.55])bay(side*16.72,3.38,z,4.5,-side*half,sky);
+  const accent=side<0?coral:seafoam;
+  for(const z of [-2.38,4.28])wallLight(side*16.95,z,-side*half,accent);
+  for(const dx of [-2.66,2.66])wallLight(side*12.83+dx,11.6,Math.PI,accent);
   for(const z of [-5.1,2.1,8.9])pendant(side*4.18,z===2.1?4.12:3.74,z,.89);
   for(const z of [-5.7,1.76,7.39])pendant(side*12.84,4.03,z,.92);
   for(let i=0;i<3;i++)box(side*(1.67+i*2.7),5.52,.76,.2,.24,22,honey);
@@ -930,8 +1029,8 @@ function accents(def){
   const x=side*5.4;soft(x,2.63,11.264,2.75,4.52,.176,brass);soft(x,2.63,11.15,2.55,4.29,.197,0x517d9c);
   for(let i=-2;i<=2;i++)gem(x,2.6+i*.66,10.989,.19,ivory);
  }
- if(['duel','bridge','salon','feast','heart'].includes(id))for(const s of [-1,1]){
-  nest(s*8.42,0,6.522,-s*half,()=>{
+ if(['duel','bridge','salon','feast','heart'].includes(id)){
+  nest(8.42,0,6.522,-half,()=>{
    box(0,2.98,0,2.57,3.74,.1,rug);
    for(let i=-1;i<=1;i++)gem(i*.64,3.08,.12,i?.34:.87,gilt);
    for(const yy of [1.23,4.77])box(0,yy,.08,2.66,.088,.074,brass);
@@ -1035,7 +1134,7 @@ function layout(id){
  resources=roomResources;baseGeom=new Map();dest=roomParts;
  frame=new T.Matrix4();seed=5417;wood=def.wood;rug=def.cloth;
  collisions=common.collisions.slice();hotspots=common.hotspots.slice();
- mainTable(def);accents(def);finishBatch();
+ mainTable(def);accents(def);finishBatch();hangExhibit(id);
  resources=shared;baseGeom=primitives;dest=group;
  // 每间厅拥有独立桌椅布局与探索位置。
  const eventSide=Math.random()<.5?-1:1;
@@ -1119,6 +1218,7 @@ function signal(id){
 }
 function clear(){
  if(!scene)return;
+ frames.clear();wallpaper=ceiling=null;decorIndex=-1;
  window.DeepseaPortraits?.stopWorld();
  scene.clear();group=roomParts=null;common=null;for(const r of roomResources)r.dispose?.();roomResources.clear();
  for(const r of resources)r.dispose?.();resources.clear();batch.clear();
@@ -1207,10 +1307,10 @@ function goZone(key){
 // 直达时选用碰撞盒以外的观察点，镜头看向物件中心。
 function visit(key){
  if(invited?.actor.id===key)return invite(key);
- const h=hotspots.find(v=>['prop','character'].includes(v.type)&&v.id===key);
+ const h=hotspots.find(v=>['prop','character','painting'].includes(v.type)&&v.id===key);
  if(!h||!supported||!['walk','seated'].includes(view))return false;
  if(seated!==null)stand();
- const [x,z]=({
+ const [x,z]=h.type==='painting'?[h.zone==='main'?-4.34:h.zone==='west'?-13.45:13.45,h.z]:({
   cat:[-3.93,6.29],music:[3.99,6.35],fire:[5.01,-2.11],bar:[-5.04,-1.42],glass:[.03,-7.16],light:[0,4.92],
   deepseek:[-1.831,5.723],chatgpt:[4.39,-1.81],claude:[-3.211,-5.702],gemini:[1.876,5.724],
   qianwen:[-4.085,-2.13],zhipu:[-5.8,2.384],grok:[5.591,2.297]
@@ -1270,6 +1370,16 @@ function updateCamera(){
   let best=null,dist=2.65;
   for(const h of hotspots){
    const d=Math.hypot(position.x-h.x,position.z-h.z);
+   if(h.type==='painting'){
+    // 在观画位置，E 键应选中画面，别让旁边的橘猫或沙发遮住画心。
+    if(h.zone===zone()&&d<6){
+     const p=project(h);
+     if(p&&Math.abs(p.x-frameBox().cols/2)<.82*p.radius&&Math.abs(p.y-frameBox().rows/2)<.54*p.radius){
+      best=h;break;
+     }
+    }
+    continue;
+   }
    if(d>2.65)continue;
    const toward=((position.x-h.x)*Math.sin(look.yaw)+(position.z-h.z)*Math.cos(look.yaw))/Math.max(.1,d);
    if(toward<-.32&&(d>1.02||h.type==='door'))continue;
@@ -1299,18 +1409,26 @@ function atClient(x,y){
 }
 function objectAt(x,y){
  if(blocked||view!=='walk')return null;
- let best=null,score=1.1;
+ let best=null,score=1.1,painting=null;
  for(const h of hotspots){
   if(h.type==='event'&&eventConsumed)continue;
   const spot=h.zone??(h.x< -9?'west':h.x>9?'east':'main');
   if(zone()!==spot)continue;
+  if(h.type==='painting'){
+   // 斜看时按实际画框平面拾取，避免用一个外接圆误触隔壁的沙发。
+   const f=frameBox(),eye=camera.position;
+   const ray=new T.Vector3(2*x/f.cols-1,1-2*y/f.rows,.5).unproject(camera).sub(eye);
+   const k=(h.x-eye.x)/ray.x;
+   if(k>0&&Math.abs(eye.y+k*ray.y-h.y)<=frameH/2+.15&&Math.abs(eye.z+k*ray.z-h.z)<=frameW/2+.15)painting=h;
+   continue;
+  }
   const p=project(h);if(!p||p.dist>20)continue;
   const dx=(x-p.x)/p.radius,dy=(y-p.y)/p.radius;
   const height=h.type==='character'?1.88:h.type==='table'||h.type==='sofa'?.48:h.type==='arcade'?1.26:1;
   const d=Math.hypot(dx,dy/height)+p.dist*.006;
   if(d<score){score=d;best=h}
  }
- return best;
+ return best||painting;
 }
 function useTarget(h){
  if(!h||view!=='walk'||blocked||!hotspots.includes(h))return false;
@@ -1358,7 +1476,8 @@ function drawMarkers(){
    const top=frameBox().rows<500?65:narrow?77:84;
    // 横屏时游戏机的上沿离菜单很近，标签下移到机器面板内。
    if(station&&p.y>=-10&&p.y<top)p.y=top+5;
-   if(p.x<10||p.x>frameBox().cols-10||p.y<top||p.y>frameBox().rows-113)show=false;
+   const bottom=h.type==='painting'&&frameBox().rows<500?77:113;
+   if(p.x<10||p.x>frameBox().cols-10||p.y<top||p.y>frameBox().rows-bottom)show=false;
    p.x=Math.max(border,Math.min(frameBox().cols-border,p.x));
    if(rects.some(([x,y])=>Math.abs(x-p.x)<(station?91:82)&&Math.abs(y-p.y)<38))show=false;
    if(show)rects.push([p.x,p.y]);
@@ -1366,7 +1485,7 @@ function drawMarkers(){
   if(el.hidden===show)el.hidden=!show;
   if(!show)continue;
   if(h.type==='sofa')sofaInView=true;
-  const value=(station?'▶　':h.type==='event'?'✦ ':h.type==='prop'?'◇ ':'')+label;
+  const value=(station?'▶　':h.type==='event'?'✦ ':h.type==='painting'?(near===h&&!narrow?'E · ':'✧ '):h.type==='prop'?'◇ ':'')+label;
   if(el.textContent!==value)el.textContent=value;
   el.style.transform='translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) translate(-50%,-50%)';
  }
@@ -1515,7 +1634,9 @@ function init(opts={}){
  window.addEventListener('resize',resize);window.addEventListener('blur',()=>{keys.clear();move={x:0,y:0};drag=null});
  document.addEventListener('keydown',e=>{if(document.querySelector('dialog.pad-editor[open]'))return;if(!blocked&&e.code==='KeyM'&&!e.target.closest?.('input,textarea,select')){e.preventDefault();toggleMap()}if(blocked||view!=='walk'||e.target.closest?.('input,textarea,select'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);e.preventDefault()}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  document.addEventListener('keyup',e=>keys.delete(e.code));
+ let tapped=null;
  canvas.addEventListener('pointerdown',e=>{
+  tapped=null;
   if(blocked||!['walk','seated'].includes(view)||e.button!==0)return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId);
  });
@@ -1533,11 +1654,17 @@ function init(opts={}){
  const end=e=>{
   if(drag?.id!==e.pointerId)return;
   const tap=!drag.moved&&e.type==='pointerup';drag=null;canvas.style.cursor='grab';
-  if(tap)useTarget(atClient(e.clientX,e.clientY));
+  if(tap)tapped=atClient(e.clientX,e.clientY);
  };
+ // 等浏览器的 click 落到原画布再打开面板。触屏在 pointerup 后还会派发一次点击，
+ // 此时若已渲染新面板，手指下方的按钮会被意外按下。
+ canvas.addEventListener('click',()=>{
+  const target=tapped;tapped=null;
+  if(target)useTarget(target);
+ });
  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  canvas.addEventListener('pointerleave',()=>{focus=null});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();supported=false;config.onStatus?.('lost')});canvas.addEventListener('webglcontextrestored',()=>{location.reload()});config.onStatus?.('ready');return true;
 }
-window.DeepseaWorld={SCENES,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
+window.DeepseaWorld={SCENES,setPainting,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
 })();

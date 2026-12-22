@@ -56,13 +56,17 @@ async function page(b,w,h){
     assert.ok(await a.evaluate(async link=>await navigator.clipboard.readText()===link,link));
     warn('房主已开房，复制出完整链接');await snap(a,'02-lobby');
     const watchUrl=await a.inputValue('#hn-watch-url');
-    assert.ok(watchUrl.startsWith(url+'#watch=2.'));
+    assert.ok(watchUrl.startsWith(url.split('?')[0]+'#watch=2.'));
     assert.ok(!watchUrl.includes(link.split('.').pop()));
+    // 邀请地址在建房请求前就可复制；等服务确认房主已入座，再模拟房主断网。
+    const seats=(page,value)=>see(page,'#hn-seats[data-states="'+value+'"]');
+    await seats(a,'online.empty');
     await a.context().setOffline(true);
     await b.goto(link,{waitUntil:'domcontentloaded'});await see(b,'[data-a="!join"]');await snap(b,'03-join');
     await click(b,'!join');await see(b,'.heart-look');
     await a.context().setOffline(false);
     await see(a,'.heart-look');warn('房主暂时掉线时也能入座');
+    await Promise.all([seats(a,'online.online'),seats(b,'online.online')]);
     warn('两边都拿到牌');await snap(a,'04-host');await snap(b,'05-guest');
     const text=(p,q)=>p.locator(q).first().textContent();
     const connected=p=>see(p,'#hn-status[data-state="connected"]');
@@ -97,7 +101,7 @@ async function page(b,w,h){
       if(!r.url().endsWith('/room')||!r.ok())return;
       try{
         const payload=await r.json();
-        if(payload.role==='waiting'&&payload.view)issues.push('待审批收到牌局');
+        if(payload.role==='waiting'&&(payload.view||payload.seats))issues.push('待审批收到牌局或席位状态');
         if(payload.view&&Object.keys(payload.view).some(k=>!['round','rounds','phase','score','red','match','cover','winner'].includes(k)))issues.push('观众收到了非公开字段');
       }catch{}
     });
@@ -106,8 +110,9 @@ async function page(b,w,h){
     await visitor.fill('#hn-name','小鲸鱼');await snap(visitor,'11-apply');
     await click(visitor,'!apply');await see(visitor,'text=申请已送达');
     await see(a,'.hn-queue');await see(a,'text=小鲸鱼');
-    assert.equal(await visitor.locator('.heart-score,.pc').count(),0);
+    assert.equal(await visitor.locator('.heart-score,.pc,.hn-presence').count(),0);
     await snap(a,'12-review');await click(a,'!allow');await see(visitor,'.hn-watching');
+    await seats(visitor,'online.online');
     await balanced(visitor,'观众看牌');await snap(visitor,'13-watching');warn('观战申请、审批和隔离通过');
     await visitor.click('.tc-toggle');await visitor.click('[data-chat=tray]');
     await visitor.click('[data-index="6"]');await visitor.click('[data-code="grok:1"]');
@@ -189,7 +194,9 @@ async function page(b,w,h){
     assert.deepEqual(await board(visitor),await board(a));assert.deepEqual(await score(visitor),await score(a));
     await snap(visitor,'15-public-done');
     await click(a,'!exit');await click(a,'!pause');await see(a,'.heart-home');
+    await Promise.all([seats(b,'offline.online'),seats(visitor,'offline.online')]);
     await a.locator('.heart-home').click();await click(a,'!resume');await ready(a,'.hn-final');
+    await Promise.all([seats(b,'online.online'),seats(visitor,'online.online')]);
     assert.deepEqual(await score(a),await score(b));warn('房主暂离和原浏览器续桌通过');
     await a.locator('summary').filter({hasText:'邀请观战'}).click();
     await snap(a,'16-spectators');

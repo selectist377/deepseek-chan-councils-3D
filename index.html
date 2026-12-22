@@ -1676,6 +1676,7 @@ html.game-framed{height:100%;overflow:hidden;background:#050d18}
 .game-framed body{position:fixed;min-width:0;min-height:0;overflow:hidden;transform-origin:0 0}
 .game-framed #game-scroll{display:block;width:100%;height:100%;overflow:auto;overscroll-behavior:contain}
 .game-framed :is(.in-world,.open,.opening) #game-scroll{overflow:hidden}
+.game-framed body.in-world #game-scroll{pointer-events:none}
 .game-framed #stage{min-width:0;min-height:100%}
 .game-framed #overlay .modal{max-height:100%;max-width:100%}
 #overlay .frame-modal{width:min(492px,100%);color:#f0f7fd}
@@ -1758,7 +1759,7 @@ html.game-framed{height:100%;overflow:hidden;background:#050d18}
 .sofa-conversation #stage,.sofa-conversation #world-map-toggle,.sofa-conversation #world-map-panel{visibility:hidden}
 body.sofa-conversation #overlay{justify-content:center;align-items:flex-end;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 10px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent 38%,#06102478)}
 body.sofa-conversation #overlay .sofa-story{
- max-height:51%;width:min(680px,100%);background:linear-gradient(145deg,#102c41f7,#0b2235fa 62%,#12354af7);
+ max-height:58%;width:min(680px,100%);background:linear-gradient(145deg,#102c41f7,#0b2235fa 62%,#12354af7);
  border:1px solid #f8ce8975;box-shadow:0 10px 34px #020e219e,inset 0 0 0 3px #a6cbcd0c;border-radius:19px;
 }
 body #overlay .sofa-story .section-head{padding:8px 14px;border-bottom:1px solid #fddca42b;min-height:0;flex:none;background:#153245}
@@ -1813,18 +1814,61 @@ body #overlay .sofa-story .section-head .btn{font-size:14px;min-height:34px;padd
 @media(max-width:510px) and (max-height:520px){
  #frame-options .frame-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* 鲸灯画廊 */
+#stage .inn-dot.dot-painting{background:#192a3deb;border:1px solid #e9bd73;color:#ffebc3;min-width:73px;box-shadow:0 3px 12px #09091a4f;letter-spacing:.12em}
+#stage .inn-dot.dot-painting:after{border-top-color:#e9bd73}
+#stage .inn-dot.dot-painting:is(:hover,:focus-visible){background:#fed795;color:#34233b}
+#overlay .inn-modal .btn.art-entry{color:#ffe3ac;border-color:#e5bb7466;background:linear-gradient(115deg,#563747,#193951)}
+#overlay .inn-modal .btn.art-entry small{display:inline;margin-left:.28em;color:#f5d69c}
+#overlay .inn-modal .modal-body>.art-entry{width:100%;margin-top:12px}
+#overlay .art-modal .modal-body{padding:14px 20px 18px}
+.art-heading,.art-line,.art-preview{display:flex;align-items:center;gap:12px}
+.art-heading{justify-content:space-between;color:#ffe5b3;margin-bottom:12px;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:600}
+.art-heading small,.art-line small,#overlay .art-modal .art-caption{color:#9fdcd4;font-weight:400;font-size:13px;line-height:1.6}
+#overlay .art-modal .art-caption{margin:10px 0 0}
+.art-nav,.art-buttons{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+.art-nav select{max-width:100%;min-width:0;width:100%;padding:4px 8px;cursor:pointer;background:#11283e;color:#ffdfaf;border:1px solid #ba925a82;border-radius:12px;text-align:center;font:inherit;font-size:16px}
+#overlay .inn-modal .art-nav .btn{font:500 25px/1 system-ui;padding:0;min-height:44px}
+.art-line{justify-content:space-between;border-bottom:1px solid #83becb34;padding:12px 0}
+.art-preview,.art-print{padding:0;text-align:left;color:#ffebbe;border:none;background:none;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.art-preview{flex:1;min-width:0}
+.art-line b{display:block;line-height:1.44;font-size:16px}
+.art-preview canvas{width:36%;max-width:154px;min-width:0;border-radius:5px;border:1px solid #f9d8968f}
+.art-line>.btn{flex:none}
+#overlay .art-detail{width:min(800px,100%)}
+.art-print{display:block;margin:auto;width:min(100%,calc(84 * var(--game-dvh,1dvh)))}
+.art-print canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:7px;box-shadow:0 10px 30px #0004;outline:1px solid #ecc3799c}
+.art-modal :is(.art-preview,.art-print):is(:hover,:focus-visible) canvas{outline:2px solid #fddea7}
+#overlay .art-modal .art-story{font-size:16px;line-height:1.82;letter-spacing:.03em;color:#f5e5c7;max-width:38em;margin:15px auto}
+.art-buttons{grid-template-columns:1fr 1fr;max-width:410px;margin:auto}
+@media(max-width:500px){
+ #overlay .art-modal .modal-body{padding:13px}
+ .art-line,.art-preview{gap:8px}
+ .art-line b{font-size:15px}
+ #overlay .art-modal .art-line .btn{padding:6px 9px;font-size:14px}
+ .art-heading,.art-line small{font-size:12px}
+ .art-nav select{font-size:14px;padding-inline:3px}
+ .art-nav{gap:6px}
+}
+@media(min-width:490px) and (max-height:520px){
+ #overlay .art-detail .modal-body{display:grid;grid-template-columns:1fr 1fr;gap:8px 15px;align-items:center}
+ .art-print{grid-row:1/4;width:100%}
+ #overlay .art-detail :is(.art-story,.art-heading){margin:0;font-size:14px;line-height:1.58}
+ .art-buttons{width:100%}
+}
 </style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><div id="game-scroll"><main id="stage"></main></div><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>
 <script src="vendor/three.min.js"></script>
 <script>
 'use strict';
 const DRAFTS=[["特殊模式——自我重演.txt","特殊模式——自我重演\r\n本模式仅供一名玩家游玩，需要一副完整的含大小王的54张扑克牌，玩家同时代表和操控红方与黑方，并以一个需要思考的问题作为本局议事主题。\r\n游戏流程：\r\n1.重新洗好五十四张扑克牌后，红方和黑方各从洗好的牌堆中抽取四张牌，保持牌面朝下（即暗置）。\r\n2.随后玩家轮流从双方手牌中随机抽取一张或两张牌，以牌面向下的方式扣置；每轮双方均可选择扣置一张牌或两张牌。\r\n3.为减少主观选择对结果的影响，推荐使用随机数决定扣牌位置及数量，具体随机方式由玩家自行决定。\r\n4.扣牌结束后，双方同时明置并展示所扣置的手牌，比较双方的议事点数，点数较大者获得一分，点数相同则双方共同加分。议事点数按照普通规则计算，即对应颜色的牌面点数总和除以该颜色的牌张数，计算结果有小数部分时须向上取整。\r\n5.J、Q、K、A的点数分别为11、12、13、1，王牌点数为0。若启用王牌交换规则，则双方议事点数的大小按照本次总扣置王牌张数强制交换相应次数。\r\n6.每轮结算后，所有公开过的牌均放入弃牌堆，模拟中的双方应将剩余手牌全部弃置，再从剩余牌堆中依次摸牌，将手牌补至四张，由红方先行摸牌。此后继续进行下一轮议事，直至牌堆无法继续支持正常摸牌，或玩家主动结束本局。玩家亦可预先限定总游戏轮数。\r\n本模式不以双方总积分的高低决定最终胜负，而以每轮议事结果作为自我反思的参考。玩家可在每轮结束后，结合预先设定的红黑立场，记录自己对结果的直觉反应、认同或抵触之处，并重新审视问题本身。红黑双方的含义由玩家自行设定，例如将红方设为“是”、黑方设为“否”，或分别代表两种相互冲突的选择。每轮的具体解释与讨论方式不作强制规定，玩家可根据自身需要自由调整。\r\n“自我重演”亦可用于个人决策、沟通准备、创作构思及其他自我探索场景。若将其用于心理健康相关的交流，应将牌局视为辅助表达与思考的工具，而非专业心理评估或治疗的替代品。本游戏得出的结果仅供参考。"],["特殊模式——纵横控辩.txt","特殊模式——纵横控辩\r\n1. 赛前准备：本局游戏将由四名玩家进行参与并分为两队， 1、3号位为一队，2、4号位为一队。随机分配红黑阵营，每方两人。54张扑克牌，初始每人将手牌摸至两张。\r\n2. 议事结算： 每人可暗置一张牌或不扣牌，全员同时亮牌，分别计算红黑牌的平均点数并向上取整，点数较大的一方得1分，平局则双方各得1分。A、J、Q、K、王牌分别计1、11、12、13、0点。每出现一张王牌，得分判定权就翻转一次。\r\n3. 反思环节：若全员均扣牌或均不扣牌，所有玩家亮出剩余手牌，双方分别比较手牌中的最大点数，拥有较大点数的一方额外获得1分；若某方无牌，最小点数视为0。\r\n4. 补牌与轮替： 每轮结束后红黑阵营互换，弃置已打出的牌，并按顺时针顺序补牌至两张，牌堆不足则不补。\r\n5. 游戏结束： 当牌堆抽尽且无法让玩家补至两张牌时游戏结束。两队累计各自两名玩家的积分并求和，总分较高的一队获胜。"],["特殊模式——针锋相对.txt","特殊模式——针锋相对\r\n本模式内增加血量机制作为额外胜负判定条件，红黑双方初始血量均为20点。每轮议事结束后，获胜方可以选择将自己的议事点数转化为等量的攻击、回血、临时盾，攻击使对方扣除等量血量，回血则恢复自身等量血量，临时盾则令自己仅在下一轮受到攻击时最多受到等量点伤害，但总血量不得超过20点。若双方议事点数相同，则本轮无人攻击或回血。当任意一方血量降至0点或以下时，该方落败，另一方获胜。\r\n此模式可作为类rpg衍生模式进行创作，可增加类特殊机制“回归”进行作战。当然也可以增加不同角色的能力和不同机制（比如蓄能条）什么的……前景很丰富就是了……\r\n对议牌术语：\r\n信念条——初始血量\r\n知识储备——蓄能条\r\n语言伤害——攻击\r\n精神食粮——回血\r\n理论维护——临时盾"],["特殊模式——誉谤谋争.txt","特殊模式——誉谤谋争\r\n1. 势力与准备： 本模式由三名玩家参与，分别担任红方（攻）、黑方（守）与裁判方。红黑双方共用一副54张牌，裁判方单独使用另一副54张牌。三方须各从各自对应且洗好的牌堆中摸取4张手牌。\r\n2. 暗置扣牌： 红黑双方与裁判方每轮可各自暗置1-2张牌。裁判方须尽可能暗置红牌和黑牌，作为对应颜色的裁定牌；若缺少对应颜色，则该裁定牌按0点计算。\r\n3. 议事结算： 全员同时亮牌。分别计算红黑双方对应颜色牌的平均点数，向上取整，点数较大的一方得1分，平局则双方各得1分。A、J、Q、K、王牌分别计1、11、12、13、0点。每出现一张王牌，胜负判定翻转一次；大王为红，小王为黑。\r\n4. 裁判判定： 完成红黑双方的议事结算后，裁判方分别检查红黑双方的牌。若某方对应颜色牌的点数总和不大于裁判方对应颜色裁定牌的点数，或某方的扣牌中存在与对应裁定牌点数相同的牌，裁判方获得0.5分。红黑双方分别判定，裁判方每轮最多获得1分。\r\n5. 补牌与轮替： 每轮结束后，红黑双方互换阵营颜色及攻守身份，裁判方身份不变。各方丢弃已扣置的牌，并依次补牌至4张；牌堆不足则按实际剩余数量补牌。红黑双方先补，裁判方最后补牌，三方都需要需从对应的牌堆中补牌。\r\n6. 游戏结束： 当牌堆耗尽且无法继续正常补牌，或达到预设轮数时，游戏结束。三方分别累计积分，积分最高者获胜。"],["特殊规则dlc——回归.txt","特殊规则dlc——回归\r\n回归：我回来啦\r\n引入此特殊规则后，游戏进入挑战模式，每四轮结束后，将所有进入弃牌堆的牌重新洗入牌堆，以此类推，一方分数达到指定分数时或达到指定挑战轮数时，游戏终止。"],["特殊模式——群席联议.txt","特殊模式——群席联议\r\n游戏玩家数：3-6人\r\n游戏所需牌堆：54张（含大小王）\r\n游戏流程：\r\n发放筹码：每人初始拥有20筹码\r\n发牌： 每名玩家初始从牌堆中获得1张暗牌，随后每轮从牌堆顶翻开2张公共牌。\r\n执行操作：随机抽取一名玩家作为初始庄家，从初始玩家开始，顺时针依次选择当轮全部需要执行的一项操作，在执行轮中所消耗的筹码会加入当轮的奖池，所有玩家操作完成后直接进入亮牌环节。\r\n亮牌： 所有未离场的玩家同时亮出手牌，将自身手牌与当前公共牌组合进行各自议事点数的计算和比较。需要注意，若一方手里没有对应颜色的牌，则该颜色议事点数记为0。\r\n结算： 自身红方议事点数与黑方议事点数的差的绝对值更小的玩家获胜，输家所消耗的筹码不会返还。所有获胜的玩家平分奖池（向下取整）。\r\n若所有其他玩家均离场，最后未离场者直接获胜独吞奖池，无须亮牌。\r\n进入下一轮： 收回并弃置本轮使用的公共牌，自当轮庄家开始重新补牌。后续每轮庄家顺时针移动一位。从新一轮的庄家开始执行新的操作，依次行动直到游戏结束。\r\n牌堆不足时，则收回弃牌堆的牌并重新洗牌。\r\n游戏结束：当有一方筹码数小于等于零或达到指定轮次时，游戏结束。拥有最多筹码的一方获得最终的胜利，多名玩家筹码数相同且为最多则共同获胜。\r\n执行轮可执行的操作如下：\r\n停论：消耗两枚筹码，保留手牌但放弃本轮竞争，已投入的筹码不退还。\r\n应变：消耗两枚筹码，弃置当前手牌并重新从牌堆顶摸一张牌。\r\n反诘：消耗两枚筹码，如果自己本轮落败且自身红方议事点数与黑方议事点数的差的绝对值为全场最大，则获得四枚筹码。\r\n追证：消耗至少两枚筹码，如果自己本轮获胜，除正常分得奖池外，加注者将额外获得等量枚加注的筹码。\r\n鬼牌判定：当轮若有鬼牌被使用，则所有落败的玩家改为全部获胜，所有获胜的玩家改为全部落败。"],["特殊模式——旁敲侧击.txt","特殊模式——旁敲侧击\r\n游戏玩家数：2-9人\r\n游戏所需扑克牌牌堆：54张\r\n游戏额外道具：2-9张A4纸和2-9根笔（根据人数相应配置）\r\n发放筹码：初始拥有40筹码\r\n游戏流程：\r\n玩家初始获得一张A4纸和一根笔，用来参与预测流程。所有玩家初始不补充手牌，改为从牌堆顶依次翻开2-3-4张牌进行议事点数计算和比较，然后将这些牌置入弃牌堆（每三轮构成一个翻牌循环，牌堆不足以支撑一次翻牌循环则将弃牌堆的牌置入牌堆并重新洗牌），玩家在翻牌前需往奖池支付两枚筹码，并需要对每一轮获胜方的颜色和获胜方的议事点数进行竞猜，玩家若竞猜获胜方颜色正确且竞猜结果更接近实际获胜方议事点数则获得奖池中的全部筹码，若有多名玩家获胜则平分奖池，但如果奖池不足令获胜方平分获得整数枚筹码，则未获胜的玩家平分奖池。若两方皆不满足平分奖池的相应条件，则不进行奖池平分，保留奖池。\r\n议事点数计算：\r\n议事点数计算公式（向上取整）：\r\n红方议事点数 = {全场红色牌点数总和} /{全场红色牌数量} \r\n黑方议事点数 = {全场黑色牌点数总和} /{全场黑色牌数量} \r\n(大王为红，小王为黑)\r\n (A=1, J=11, Q=12, K=13, 王牌=0)\r\n竞猜与交流环节：\r\n每轮竞猜与交流持续八分钟，玩家之间可以进行一次公开交流，而各自需要将各自的竞猜结果写在纸上，八分钟后统一停笔并公开，未写下结果的视为放弃竞猜。\r\n信息购买机制：\r\n在每个三轮翻牌循环的竞猜阶段，玩家可以消耗筹码购买牌面信息，因此消耗的筹码不会进入奖池。每名玩家每轮仅有一次购买机会，且可查看的牌数随当前轮次固定变化：\r\n- 第一轮：消耗2枚筹码，可查看当前轮次牌堆顶前两张牌中任意指定的1张。\r\n- 第二轮：消耗2/4枚筹码，可查看当前轮次牌堆顶前三张牌中任意指定的1/2张。\r\n- 第三轮：消耗4/6枚筹码，可查看当前轮次牌堆顶前四张牌中任意指定的2/3张。\r\n此机制每三个翻牌轮次循环一次，即第四轮重新按照第一轮的规则执行，以此类推。\r\n线下环节中，若有人要查看消息，则需要公开宣称，其余玩家闭眼至其查看完牌面为止。\r\n游戏结束：当有一方筹码数小于等于零、一方筹码数大于等于两百，牌堆无法再洗牌或达到指定轮次时，游戏结束。拥有最多筹码的一方获得最终的胜利。若有多名玩家同时获胜，则这些玩家同事获胜。"],["特殊模式——旋驻言棋.txt","特殊模式——旋驻言棋\r\n一、前置规则与说明\r\n对议牌基础规则，但不进行扣牌，也不比较议事点数大小，而是将牌作为棋子。\r\n二、战场构筑：几何棋盘与双轴驻线\r\n游戏改为在标准8×8国际象棋棋盘上进行，但玩家必须打破传统的行、列思维，改以“环”与“轴”的逻辑观察棋盘。\r\n1. 双轴驻线——“立场”\r\n这是得分与胜负判定的核心区域。\r\n红方驻线主轴为连接 A8 至 H1 的主对角线。\r\n黑方驻线主轴为连接 A1至H8的副对角线。\r\n禁区指棋盘最中心的2×2区域（D4, D5, E4, E5），此区域严禁直接落子，但可以通过“重构移动”使得棋子落入禁区。\r\n2. 四重旋宫——“重重推演”\r\n棋盘被视为由内向外的四层正方形轨道：\r\n第一旋宫: 禁区的中心4格。\r\n第二旋宫: 4×4边框，共12格。\r\n第三旋宫: 6×6边框，共20格。\r\n第四旋宫: 最外围8×8边框，共28格。\r\n二、 核心流程：布阵与旋移\r\n双方各自行动一回合后计做一轮。\r\n每一轮游戏分为两个阶段。\r\n请注意，每轮结束后，红黑方身份依旧互换。\r\n阶段 A：落子布阵——“问与答”\r\n摸牌: 双方将各自手牌摸至 4 张。\r\n落子: 当轮的红方先行，双方交替放置各自手牌中的一张牌。（注意双方手牌各自独立）\r\n补牌：双方各自将手牌补至四张。自当轮红方先摸，不足则不补。\r\n三大行动铁律：\r\n1.空位法则：牌只能放在空余的格子之中，且不能直接放进中心2×2禁区。\r\n2.镜像禁止：你不能落在对手刚刚落子的镜像位置（也就是你的落点与对方前一步落点的连线不能被棋盘的对称轴垂直平分）。\r\n3.防叠机制：若棋盘因镜像规则导致无法落子，则豁免镜像禁止限制。\r\n阶段 B：自动旋移——“风云变幻”\r\n这是本游戏最独特的机制。落子完成后，所有棋子将发生物理位移。\r\n顺时针位移：所有棋子必须沿其所在的旋宫轨道，顺时针移动2格。\r\n三、 战术进阶：重构移动——“随机应变”\r\n为了打破自动旋转的预测性，每 3 轮结束后插入一轮特殊轮（此特殊轮不计入总轮数），当轮的红黑方各自触发一次特殊行动机会。双方在本轮不放置棋子，改为各自选择一张未以此法移动过的“要点牌”（即从未被手动移动过的自己放置于棋盘上的牌）进行一种特殊棋子行动方式并执行之（不能是上一次选择过的特殊移动方式）。\r\n特殊行动方式的种类如下：\r\n1.马：进行“日”字跳跃（横向移动两格，竖向移动一格或横向移动一格，竖向移动两格）\r\n2.相：斜向移动1-2格。\r\n3.车：横向或纵向移动1-2格。\r\n注意： 执行重构移动后的牌，不再参与后续重构移动，它是该回合唯一“锚定”的力量。\r\n四、 胜负判定：共振与压制\r\n游戏不以吃子为目的，而以驻线点数权重为准，具体胜负判定如下：\r\n1. 瞬时判定\r\n共振平衡：在所有移动结束后，结算时，若某方驻线上存在牌，且红牌总点数之和=黑牌总点数之和，则驻线所属方获胜。\r\n绝对压制：在所有移动结束后，若某方驻线上所有牌的点数总和不小于36（不看颜色），则该方直接获胜。\r\n同时满足条件则双方都获胜。\r\n2. 终局结算\r\n若牌堆耗尽，计算双方各自驻线上的所有牌点数之和，总和更高的一方获胜：\r\n总和 = 己方驻线上所有牌的点数和（不分红黑颜色，只看位置）。\r\n换算标准: A=1, J=11, Q=12, K=13, 王牌=0，其余按面值计算。"],["导出笔记20261124-1435/特殊规则dlc——共联.txt","11.12 23:10\r\n特殊规则dlc——连接\r\n连接：带我一个\r\n引入此特殊规则后，每局游戏每名玩家限三次，在每轮议事结束后，当轮的红方可以选择翻开牌堆顶的一张牌并向双方公开其牌面信息，若双方手上的剩余手牌中有与之相同花色或点数的手牌，则可自当轮红方开始依次弃置一张符合条件的牌，最后将本轮牌堆顶的此公开牌丢入弃牌堆，然后正常进行补牌流程。"],["特殊规则——互问.txt","特殊规则——互问\r\n别名:那我问你\r\n互问:引入此特殊规则后，每一轮开始时，每名玩家可以向对方按照如下格式提出问题。被提问的一方需向另一方提供问题的相应答案，无论真假（只能回答是或否）:\r\n1.你手上有X张红色/黑色牌吗？\r\n2.你手上有牌面点数为Y的牌吗？\r\n3.你手上有花牌/鬼牌吗？\r\n……\r\n（X的范围是 1-4的整数，Y的范围是 1-10的整数，问题范围持续扩充中)\r\n若提问方对回答方的答案产生质疑，其可以立即提出质疑，然后双方公开全部手牌，若回答方对此撒谎，提问方额外获得一分，反之，回答方获得一分，最后提前结束本轮的提问。"],["导出笔记20261124-1435/特殊得分规则——牌注.txt","11.12 23:23\r\n特殊得分规则——牌注\r\n牌注：引入此规则后，双方完成正常扣牌后，可各自从剩余手牌中额外暗置至多两张牌放入处理区作为“牌注”。议事结算结束后，双方牌注均会置入弃牌堆。获胜方额外获得等同于双方本轮牌注总数的分数；若本轮平局，则双方均不获得牌注加分。"],["导出笔记20261124-1435/特殊模式——群席联议.txt","11.15 18:25\r\n特殊模式——群席联议\r\n游戏玩家数：3-6人\r\n游戏所需牌堆：54张（含大小王）\r\n游戏流程：\r\n发放筹码：每人初始拥有20筹码\r\n发牌： 每名玩家初始从牌堆中获得1张暗牌，随后每轮从牌堆顶翻开2张公共牌。\r\n执行操作：随机抽取一名玩家作为初始庄家，从初始玩家开始，顺时针依次选择当轮全部需要执行的一项操作，在执行轮中所消耗的筹码会加入当轮的奖池，所有玩家操作完成后直接进入亮牌环节。\r\n亮牌： 所有未离场的玩家同时亮出手牌，将自身手牌与当前公共牌组合进行各自议事点数的计算和比较。需要注意，若一方手里没有对应颜色的牌，则该颜色议事点数记为0。\r\n结算： 自身红方议事点数与黑方议事点数的差的绝对值更小的玩家获胜，输家所消耗的筹码不会返还。所有获胜的玩家平分奖池（向下取整）。\r\n若所有其他玩家均离场，最后未离场者直接获胜独吞奖池，无须亮牌。\r\n进入下一轮： 收回并弃置本轮使用的公共牌，自当轮庄家开始重新补牌。后续每轮庄家顺时针移动一位。从新一轮的庄家开始执行新的操作，依次行动直到游戏结束。\r\n牌堆不足时，则收回弃牌堆的牌并重新洗牌。\r\n游戏结束：当有一方筹码数小于等于零或达到指定轮次时，游戏结束。拥有最多筹码的一方获得最终的胜利，多名玩家筹码数相同且为最多则共同获胜。\r\n执行轮可执行的操作如下：\r\n停论：消耗两枚筹码，保留手牌但放弃本轮竞争，已投入的筹码不退还。\r\n应变：消耗两枚筹码，弃置当前手牌并重新从牌堆顶摸一张牌。\r\n反诘：消耗两枚筹码，如果自己本轮落败且自身红方议事点数与黑方议事点数的差的绝对值为全场最大，则获得四枚筹码。\r\n追证：消耗至少两枚筹码，如果自己本轮获胜，除正常分得奖池外，加注者将额外获得等量枚加注的筹码。\r\n鬼牌判定：当轮若有鬼牌被使用，则所有落败的玩家改为全部获胜，所有获胜的玩家改为全部落败。"],["导出笔记20261124-1435/特殊事件——执行方针.txt","11.15 17:13\r\n特殊事件——执行方针\r\n引入此特殊事件后，本局游戏增加一个特殊事件——执行方针，每一轮开始时，系统会随机抽取一条行动方针并令双方在当轮相应时机执行此条方针：\r\n1.底牌交易：令双方强制交换1-4张手牌\r\n2.临界宣告：向一名其他角色展示一张点数最大/点数最小的牌\r\n3.换位思考：令随机指定的两个不同的非零点数在本轮内强制互换\r\n4.物极必反：若所有参与本轮议事计算的牌均为同一颜色，则胜负翻转\r\n5.局部微操：双方所出示的所有牌中，牌面数字为偶数的实际计算点数+1/-1，牌面数字为奇数的实际计算点数减-1/+1\r\n6.定向调节：令双方弃置手上所有的鬼牌/所有的花牌/所有的数字牌并重新摸取等量张牌\r\n7.互通有无：令双方依次公开自己手牌的牌面点数总和/牌面点数中奇数和偶数的个数/手牌中红牌和黑牌的数量/手牌中花牌和鬼牌的数量/手牌中大于（小于）随机点数的牌的数量/手牌中牌面点数两两组合的最大极差\r\n8.低位妥协：本轮的议事点数计算改为向下取整/本轮的议事点数比拼改为议事点数更小的一方获胜\r\n9.风云突变：本轮的红黑方强制交换/本轮双方的手牌将混合在一起并随机均分给两名玩家/随机抽取一条特殊规则dlc（不包括执行方针），令其仅在本轮强制生效\r\n（……等待补充）\r\n请注意：加入此类特殊事件会极度影响游戏平衡，请谨慎考虑。若多人参与游戏，则改为所有玩家均需要遵循此规则，并根据实际情况对执行方针进行取舍。"],["导出笔记20261124-1435/特殊规则dlc——连辩.txt","11.22 17:37\r\n特殊规则dlc——连辩\r\n连辩——不服来战\r\n引入此特殊规则后，每局每名玩家限三次，当双方扣牌完毕之后，当轮的红方可再次强制令双方从各自的剩余手牌中选择扣置1-2手牌并进行一次额外的议事点数比较，这两次扣牌独立计分，议事点数计算完毕后，将这些牌置入弃牌堆。"],["导出笔记20261124-1435/特殊规则dlc——反述.txt","11.12 23:09\r\n特殊规则dlc——反述\r\n反述：反话连篇\r\n引入此特殊规则后，在游戏的所有奇数/偶数轮中，本轮所有奇数/偶数牌牌面的实际计算点数是奇数牌/偶数牌牌面点数的相反数。"],["导出笔记20261124-1435/特殊得分规则——增益投资.txt","11.13 15:09\r\n特殊得分规则——增益投资\r\n增益投资：引入此特殊得分规则后，当玩家要获得分数时，该玩家可以拒绝获得分数，并进行一次增益投资，此后根据玩家对局内参与增益投资的次数，每名玩家在本局内会获得以下增益：\r\n投资两次：你的议事点数始终加一。\r\n投资四次：你因获胜获得的分数始终加一。\r\n投资六次：每局游戏限两次，当你需要进行补牌时，可改为从弃牌堆中获取1-2张指定花色和点数的牌加入手牌。\r\n投资八次：若双方参与增益投资的次数之和不大于当前轮次数，你直接获胜。"],["导出笔记20261124-1435/特殊模式——孤芳自赏.txt","11.22 17:42\r\n特殊模式——孤芳自赏\r\n游戏玩家数：1人\r\n游戏所需扑克牌牌堆：54张\r\n游戏额外道具：一张A4纸和一根笔\r\n发放筹码：初始拥有40筹码\r\n奖池：初始拥有80筹码\r\n游戏流程：\r\n玩家初始获得一张A4纸和一根笔，用来参与预测流程。所有玩家初始不补充手牌，改为从牌堆顶依次翻开2-3-4张牌进行议事点数计算和比较，然后将这些牌置入弃牌堆（每三轮构成一个翻牌循环，牌堆足以支撑一次翻牌循环则将弃牌堆的牌置入牌堆并重新洗牌），玩家在翻牌前需往奖池方支付两枚筹码（奖池持续累计），并需要对每一轮获胜方的颜色和获胜方的议事点数进行竞猜，玩家若竞猜获胜方颜色正确且竞猜结果与每轮实际议事点数计算结果相差不大于2，玩家获胜并从奖池中获得八枚筹码，奖池方则不因此获得筹码。\r\n议事点数计算：\r\n议事点数计算公式（向上取整）：\r\n红方议事点数 = {全场红色牌点数总和} /{全场红色牌数量} \r\n黑方议事点数 = {全场黑色牌点数总和} /{全场黑色牌数量} \r\n(大王为红，小王为黑)\r\n (A=1, J=11, Q=12, K=13, 王牌=0)\r\n竞猜环节：\r\n每轮竞猜持续三分钟，玩家需将各自的竞猜结果写在纸上，三分钟后统一停笔并公开。\r\n信息购买机制：\r\n在每个三轮翻牌循环的竞猜阶段，玩家可以消耗筹码购买牌面信息，这些消耗的筹码不会进入奖池。每名玩家每轮仅有一次购买机会，且可查看的牌数随当前轮次固定变化：\r\n- 第一轮：消耗2枚筹码，可查看当前轮次牌堆顶前两张牌中任意指定的1张，并调整它的位置。\r\n- 第二轮：消耗4枚筹码，可查看当前轮次牌堆顶前三张牌中任意指定的2张，并调整它们的位置。\r\n- 第三轮：消耗6枚筹码，可查看当前轮次牌堆顶前四张牌中任意指定的3张，并调整它们的位置。\r\n此机制每三个翻牌轮次循环一次，即第四轮重新按照第一轮的规则执行，以此类推。\r\n*在单人模式中，玩家查看牌面信息后，可以将所查看的牌放至任意允许的位置，包括放到牌堆顶或牌堆底四张牌中、收回手中和置入弃牌堆，手中的牌不会参与洗牌。\r\n在线下游戏单人模式中，玩家如需购买信息，可在符合规则的前提下自由操作。\r\n游戏结束：当有一方筹码数小于等于零、牌堆无法再洗牌或达到指定轮次时，游戏结束。拥有最多筹码的一方获得最终的胜利。在单人模式中，若玩家筹码数大于奖池筹码数，玩家获胜；反之则玩家落败。"],["导出笔记20261124-1435/特殊规则——共览.txt","11.22 17:41\r\n特殊规则——共览\r\n别名：你看我也看\r\n共览：引入此特殊规则后，若双方议事点数相同，则游戏牌堆强制改为明置，摸牌方式改为自行从牌堆中重新秘密挑选自己想要的牌。双方若选中同一张牌，双方共同获得一分且将此牌置入弃牌堆，重新选牌直到双方将手牌补满为止，然后将牌堆改为暗置并重新洗牌，摸牌方式则改回为从牌堆顶摸牌。"],["导出笔记20261124-1435/特殊规则——巧礼.txt","11.22 17:34\r\n特殊规则——巧礼\r\n别名：额外惊喜\r\n巧礼：引入此特殊规则后，每轮议事点数计算完之后，若一方的议事点数不小于当前轮次数或不大于剩余手牌数，其额外获得一分。"],["导出笔记20261124-1435/特殊规则dlc——回归.txt","11.13 21:15\r\n特殊规则dlc——回归\r\n回归：我回来啦\r\n引入此特殊规则后，游戏进入挑战模式，每四轮结束后，将所有进入弃牌堆的牌重新洗入牌堆，以此类推，一方分数达到指定分数时或达到指定挑战轮数时，游戏终止。"],["导出笔记20261124-1435/特殊规则dlc——明察.txt","11.12 23:22\r\n特殊规则dlc——明察\r\n明察：让我看看\r\n引入此规则后，双方每轮补充完手牌后，需向对方展示至少一张未以此法展示过的手牌，每轮中，展示全部手牌的玩家额外获得一分。"],["导出笔记20261124-1435/特殊规则dlc——调色.txt","11.13 14:51\r\n特殊规则dlc——调色\r\n调色：反复变身\r\n引入此特殊规则后，所有牌实际进入议事点数计算时，若牌面点数与当轮的轮次数满足一奇一偶，则当轮所有满足此条件的牌在参与实际议事点数计算时红牌变黑牌、黑牌变红牌；若同为奇数或偶数，则颜色保持不变。"],["导出笔记20261124-1435/特殊模式——自我重演.txt","11.12 23:24\r\n特殊模式——自我重演\r\n本模式仅供一名玩家游玩，需要一副完整的含大小王的54张扑克牌，玩家同时代表和操控红方与黑方，并以一个需要思考的问题作为本局议事主题。\r\n游戏流程：\r\n1.重新洗好五十四张扑克牌后，红方和黑方各从洗好的牌堆中抽取四张牌，保持牌面朝下（即暗置）。\r\n2.随后玩家轮流从双方手牌中随机抽取一张或两张牌，以牌面向下的方式扣置；每轮双方均可选择扣置一张牌或两张牌。\r\n3.为减少主观选择对结果的影响，推荐使用随机数决定扣牌位置及数量，具体随机方式由玩家自行决定。\r\n4.扣牌结束后，双方同时明置并展示所扣置的手牌，比较双方的议事点数，点数较大者获得一分，点数相同则双方共同加分。议事点数按照普通规则计算，即对应颜色的牌面点数总和除以该颜色的牌张数，计算结果有小数部分时须向上取整。\r\n5.J、Q、K、A的点数分别为11、12、13、1，王牌点数为0。若启用王牌交换规则，则双方议事点数的大小按照本次总扣置王牌张数强制交换相应次数。\r\n6.每轮结算后，所有公开过的牌均放入弃牌堆，模拟中的双方应将剩余手牌全部弃置，再从剩余牌堆中依次摸牌，将手牌补至四张，由红方先行摸牌。此后继续进行下一轮议事，直至牌堆无法继续支持正常摸牌，或玩家主动结束本局。玩家亦可预先限定总游戏轮数。\r\n本模式不以双方总积分的高低决定最终胜负，而以每轮议事结果作为自我反思的参考。玩家可在每轮结束后，结合预先设定的红黑立场，记录自己对结果的直觉反应、认同或抵触之处，并重新审视问题本身。红黑双方的含义由玩家自行设定，例如将红方设为“是”、黑方设为“否”，或分别代表两种相互冲突的选择。每轮的具体解释与讨论方式不作强制规定，玩家可根据自身需要自由调整。\r\n“自我重演”亦可用于个人决策、沟通准备、创作构思及其他自我探索场景。若将其用于心理健康相关的交流，应将牌局视为辅助表达与思考的工具，而非专业心理评估或治疗的替代品。本游戏得出的结果仅供参考。"],["导出笔记20261124-1435/特殊模式——针锋相对.txt","11.13 15:14\r\n特殊模式——针锋相对\r\n本模式内增加血量机制作为额外胜负判定条件，红黑双方初始血量均为20点。每轮议事结束后，获胜方可以选择将自己的议事点数转化为等量的攻击、回血、临时盾，攻击使对方扣除等量血量，回血则恢复自身等量血量，临时盾则令自己仅在下一轮受到攻击时最多受到等量点伤害，但总血量不得超过20点。若双方议事点数相同，则本轮无人攻击或回血。当任意一方血量降至0点或以下时，该方落败，另一方获胜。\r\n此模式可作为类rpg衍生模式进行创作，可增加类特殊机制“回归”进行作战。当然也可以增加不同角色的能力和不同机制（比如蓄能条）什么的……前景很丰富就是了……\r\n对议牌术语：\r\n信念条——初始血量\r\n知识储备——蓄能条\r\n语言伤害——攻击\r\n精神食粮——回血\r\n理论维护——临时盾"],["导出笔记20261124-1435/特殊模式——纵横控辩.txt","11.12 23:28\r\n特殊模式——纵横控辩\r\n1. 赛前准备：本局游戏将由四名玩家进行参与并分为两队， 1、3号位为一队，2、4号位为一队。随机分配红黑阵营，每方两人。54张扑克牌，初始每人将手牌摸至两张。\r\n2. 议事结算： 每人可暗置一张牌或不扣牌，全员同时亮牌，分别计算红黑牌的平均点数并向上取整，点数较大的一方得1分，平局则双方各得1分。A、J、Q、K、王牌分别计1、11、12、13、0点。每出现一张王牌，得分判定权就翻转一次。\r\n3. 反思环节：若全员均扣牌或均不扣牌，所有玩家亮出剩余手牌，双方分别比较手牌中的最大点数，拥有较大点数的一方额外获得1分；若某方无牌，最小点数视为0。\r\n4. 补牌与轮替： 每轮结束后红黑阵营互换，弃置已打出的牌，并按顺时针顺序补牌至两张，牌堆不足则不补。\r\n5. 游戏结束： 当牌堆抽尽且无法让玩家补至两张牌时游戏结束。两队累计各自两名玩家的积分并求和，总分较高的一队获胜。"]];
  window.DEEPSEA_FILM="media/shengdan.mp4";
- window.DEEPSEA_MEDIA={"art":{"deepseek":"characters/deepseek.png","chatgpt":"characters/chatgpt.png","claude":"characters/claude.png","gemini":"characters/gemini.png","qianwen":"characters/qianwen.png","zhipu":"characters/zhipu.png","grok":"characters/grok.png","whale-logo":"characters/whale-logo.png"},"music":{"banquet-embers":"src/audio/banquet-embers.ogg","council-lamps":"src/audio/council-lamps.ogg","dawn-return":"src/audio/dawn-return.ogg","luoji-de-zhongliang":"src/audio/luoji-de-zhongliang.mp3","shengdan-qingxiang":"src/audio/shengdan-qingxiang.mp3","tavern-chorus":"src/audio/tavern-chorus.ogg","tide-window":"src/audio/tide-window.ogg","whale-current":"src/audio/whale-current.ogg","xiexuequ":"src/audio/xiexuequ.mp3","xingmian":"src/audio/xingmian.mp3","yuexia-zhuiji":"src/audio/yuexia-zhuiji.mp3","zhuiyi":"src/audio/zhuiyi.mp3"},"shots":{"backup":"src/plates/backup.jpg?v=c19ba6fe10","book":"src/plates/book.jpg?v=1a41a88482","cast":"src/plates/cast.jpg?v=3e2f5f1f5a","chat":"src/plates/chat.jpg?v=461d3ab808","dialogue":"src/plates/dialogue.jpg?v=150273b8fb","east":"src/plates/east.jpg?v=9b6fa69402","halls":"src/plates/halls.jpg?v=179c0b680b","home":"src/plates/home.jpg?v=99dd69edfa","journal":"src/plates/journal.jpg?v=5c3b8fcb15","mini-darts":"src/plates/mini-darts.jpg?v=d56812bb9b","mini-lamps":"src/plates/mini-lamps.jpg?v=627d454a6b","mini-pairs":"src/plates/mini-pairs.jpg?v=c35e0ad17d","mini-tea":"src/plates/mini-tea.jpg?v=2b926a8204","quality":"src/plates/quality.jpg?v=8a9b387e5f","record":"src/plates/record.jpg?v=b46e4e6c94","rule-base-binary-1":"src/plates/rule-base-binary-1.jpg?v=81564b0de0","rule-base-binary-2":"src/plates/rule-base-binary-2.jpg?v=5de3889e72","rule-base-coin-1":"src/plates/rule-base-coin-1.jpg?v=fdba07a50e","rule-base-coin-2":"src/plates/rule-base-coin-2.jpg?v=af8da081f9","rule-base-court-1":"src/plates/rule-base-court-1.jpg?v=9e84eff6f8","rule-base-court-2":"src/plates/rule-base-court-2.jpg?v=3693b5953b","rule-base-die-1":"src/plates/rule-base-die-1.jpg?v=14db486cfe","rule-base-die-2":"src/plates/rule-base-die-2.jpg?v=b69b3d5e4d","rule-base-pass-1":"src/plates/rule-base-pass-1.jpg?v=754a9fda41","rule-base-pass-2":"src/plates/rule-base-pass-2.jpg?v=d72c3cbfef","rule-base-plain-1":"src/plates/rule-base-plain-1.jpg?v=bf4378af02","rule-base-plain-2":"src/plates/rule-base-plain-2.jpg?v=e3fcf13d55","rule-base-snatch-1":"src/plates/rule-base-snatch-1.jpg?v=eb8744c343","rule-base-snatch-2":"src/plates/rule-base-snatch-2.jpg?v=690374554f","rule-base-tide-1":"src/plates/rule-base-tide-1.jpg?v=57c10570b9","rule-base-tide-2":"src/plates/rule-base-tide-2.jpg?v=44f443391c","rule-extra-again-1":"src/plates/rule-extra-again-1.jpg?v=c59366a63f","rule-extra-again-2":"src/plates/rule-extra-again-2.jpg?v=12f043723f","rule-extra-ask-1":"src/plates/rule-extra-ask-1.jpg?v=e7d42a99a3","rule-extra-ask-2":"src/plates/rule-extra-ask-2.jpg?v=fcf5ad65cf","rule-extra-bet-1":"src/plates/rule-extra-bet-1.jpg?v=c8ef4f8ab6","rule-extra-bet-2":"src/plates/rule-extra-bet-2.jpg?v=aef0695176","rule-extra-browse-1":"src/plates/rule-extra-browse-1.jpg?v=8c81be84dd","rule-extra-browse-2":"src/plates/rule-extra-browse-2.jpg?v=496e70e481","rule-extra-color-1":"src/plates/rule-extra-color-1.jpg?v=b0c6da72c0","rule-extra-color-2":"src/plates/rule-extra-color-2.jpg?v=bbc70c722b","rule-extra-gift-1":"src/plates/rule-extra-gift-1.jpg?v=9563b9b2a6","rule-extra-gift-2":"src/plates/rule-extra-gift-2.jpg?v=fb6349b0ae","rule-extra-invert-1":"src/plates/rule-extra-invert-1.jpg?v=85a3e82ff8","rule-extra-invert-2":"src/plates/rule-extra-invert-2.jpg?v=3b2b24291a","rule-extra-invest-1":"src/plates/rule-extra-invest-1.jpg?v=7cdfe34207","rule-extra-invest-2":"src/plates/rule-extra-invest-2.jpg?v=17927ff4f7","rule-extra-link-1":"src/plates/rule-extra-link-1.jpg?v=5e7c79a81a","rule-extra-link-2":"src/plates/rule-extra-link-2.jpg?v=97c08a6250","rule-extra-return-1":"src/plates/rule-extra-return-1.jpg?v=26675d1ad1","rule-extra-return-2":"src/plates/rule-extra-return-2.jpg?v=60d2286238","rule-extra-show-1":"src/plates/rule-extra-show-1.jpg?v=4c1db45a4c","rule-extra-show-2":"src/plates/rule-extra-show-2.jpg?v=5a7a1b3ed5","rule-mode-banquet-1":"src/plates/rule-mode-banquet-1.jpg?v=5724647120","rule-mode-banquet-2":"src/plates/rule-mode-banquet-2.jpg?v=1d9a41d66c","rule-mode-classic-1":"src/plates/rule-mode-classic-1.jpg?v=f9c0fb2d58","rule-mode-classic-2":"src/plates/rule-mode-classic-2.jpg?v=ccf9610508","rule-mode-duel-1":"src/plates/rule-mode-duel-1.jpg?v=e7e5e86cb1","rule-mode-duel-2":"src/plates/rule-mode-duel-2.jpg?v=bf42f7a57c","rule-mode-guess-1":"src/plates/rule-mode-guess-1.jpg?v=e96eeeba00","rule-mode-guess-2":"src/plates/rule-mode-guess-2.jpg?v=549cb1d2a7","rule-mode-heart-1":"src/plates/rule-mode-heart-1.jpg?v=8247c2f747","rule-mode-heart-2":"src/plates/rule-mode-heart-2.jpg?v=acd72e3433","rule-mode-heart-3":"src/plates/rule-mode-heart-3.jpg?v=87e5c085d0","rule-mode-heart-4":"src/plates/rule-mode-heart-4.jpg?v=25f4b44950","rule-mode-mirror-1":"src/plates/rule-mode-mirror-1.jpg?v=a7170b76a4","rule-mode-mirror-2":"src/plates/rule-mode-mirror-2.jpg?v=e64a584fee","rule-mode-night-1":"src/plates/rule-mode-night-1.jpg?v=06d6d496a0","rule-mode-night-2":"src/plates/rule-mode-night-2.jpg?v=6552c33bc1","rule-mode-orbit-1":"src/plates/rule-mode-orbit-1.jpg?v=9bd510596f","rule-mode-orbit-2":"src/plates/rule-mode-orbit-2.jpg?v=2aa7e08d0c","rule-mode-referee-1":"src/plates/rule-mode-referee-1.jpg?v=5268da7350","rule-mode-referee-2":"src/plates/rule-mode-referee-2.jpg?v=10ee5a4f23","rule-mode-salon-1":"src/plates/rule-mode-salon-1.jpg?v=a5212aba54","rule-mode-salon-2":"src/plates/rule-mode-salon-2.jpg?v=bf8c30b9f6","rule-mode-solo-1":"src/plates/rule-mode-solo-1.jpg?v=003743c5ac","rule-mode-solo-2":"src/plates/rule-mode-solo-2.jpg?v=0a8eef72e1","rule-mode-team-1":"src/plates/rule-mode-team-1.jpg?v=24947d9e19","rule-mode-team-2":"src/plates/rule-mode-team-2.jpg?v=2145e5219b","rule-mode-world-1":"src/plates/rule-mode-world-1.jpg?v=04ac560456","rule-mode-world-2":"src/plates/rule-mode-world-2.jpg?v=c43f832f33","rule-policy-0-1":"src/plates/rule-policy-0-1.jpg?v=ecb92b88ec","rule-policy-0-2":"src/plates/rule-policy-0-2.jpg?v=94639c9c2c","rule-policy-1-1":"src/plates/rule-policy-1-1.jpg?v=aa1d4ab62c","rule-policy-1-2":"src/plates/rule-policy-1-2.jpg?v=1a1e04276e","rule-policy-2-1":"src/plates/rule-policy-2-1.jpg?v=273f55aaed","rule-policy-2-2":"src/plates/rule-policy-2-2.jpg?v=50ddfe361c","rule-policy-3-1":"src/plates/rule-policy-3-1.jpg?v=3ce8d06bb3","rule-policy-3-2":"src/plates/rule-policy-3-2.jpg?v=5cff8e2b49","rule-policy-4-1":"src/plates/rule-policy-4-1.jpg?v=9ca4043db5","rule-policy-4-2":"src/plates/rule-policy-4-2.jpg?v=d766a2541c","rule-policy-5-1":"src/plates/rule-policy-5-1.jpg?v=11eef07163","rule-policy-5-2":"src/plates/rule-policy-5-2.jpg?v=79a6a8b449","rule-policy-6-1":"src/plates/rule-policy-6-1.jpg?v=814882d0ef","rule-policy-6-2":"src/plates/rule-policy-6-2.jpg?v=65ea049dae","rule-policy-7-1":"src/plates/rule-policy-7-1.jpg?v=50275cc649","rule-policy-7-2":"src/plates/rule-policy-7-2.jpg?v=0d6ffeef64","rule-policy-8-1":"src/plates/rule-policy-8-1.jpg?v=e05983aa94","rule-policy-8-2":"src/plates/rule-policy-8-2.jpg?v=babdbce70e","saves":"src/plates/saves.jpg?v=d59e9ad6dc","select":"src/plates/select.jpg?v=d9d96483e0","settings":"src/plates/settings.jpg?v=765431dbb1","setup":"src/plates/setup.jpg?v=9c1f3b6225","table":"src/plates/table.jpg?v=39f1de8f42","tutorial":"src/plates/tutorial.jpg?v=0136a180f2","wander":"src/plates/wander.jpg?v=252877670e","west":"src/plates/west.jpg?v=90ad827c08","world":"src/plates/world.jpg?v=68f1657a45"}};
+ window.DEEPSEA_MEDIA={"art":{"deepseek":"characters/deepseek.png","chatgpt":"characters/chatgpt.png","claude":"characters/claude.png","gemini":"characters/gemini.png","qianwen":"characters/qianwen.png","zhipu":"characters/zhipu.png","grok":"characters/grok.png","whale-logo":"characters/whale-logo.png"},"music":{"banquet-embers":"src/audio/banquet-embers.ogg","council-lamps":"src/audio/council-lamps.ogg","dawn-return":"src/audio/dawn-return.ogg","luoji-de-zhongliang":"src/audio/luoji-de-zhongliang.mp3","shengdan-qingxiang":"src/audio/shengdan-qingxiang.mp3","tavern-chorus":"src/audio/tavern-chorus.ogg","tide-window":"src/audio/tide-window.ogg","whale-current":"src/audio/whale-current.ogg","xiexuequ":"src/audio/xiexuequ.mp3","xingmian":"src/audio/xingmian.mp3","yuexia-zhuiji":"src/audio/yuexia-zhuiji.mp3","zhuiyi":"src/audio/zhuiyi.mp3"},"shots":{"backup":"src/plates/backup.jpg?v=c19ba6fe10","book":"src/plates/book.jpg?v=1a41a88482","cast":"src/plates/cast.jpg?v=3e2f5f1f5a","chat":"src/plates/chat.jpg?v=461d3ab808","dialogue":"src/plates/dialogue.jpg?v=150273b8fb","east":"src/plates/east.jpg?v=8698c63ba7","exhibition":"src/plates/exhibition.jpg?v=abc2a3e179","expressions":"src/plates/expressions.jpg?v=b436c698d3","halls":"src/plates/halls.jpg?v=e1f5585747","home":"src/plates/home.jpg?v=99dd69edfa","journal":"src/plates/journal.jpg?v=5c3b8fcb15","mini-darts":"src/plates/mini-darts.jpg?v=d56812bb9b","mini-lamps":"src/plates/mini-lamps.jpg?v=627d454a6b","mini-pairs":"src/plates/mini-pairs.jpg?v=c35e0ad17d","mini-tea":"src/plates/mini-tea.jpg?v=6e479da669","quality":"src/plates/quality.jpg?v=e81422711d","record":"src/plates/record.jpg?v=b46e4e6c94","rule-base-binary-1":"src/plates/rule-base-binary-1.jpg?v=81564b0de0","rule-base-binary-2":"src/plates/rule-base-binary-2.jpg?v=5de3889e72","rule-base-coin-1":"src/plates/rule-base-coin-1.jpg?v=fdba07a50e","rule-base-coin-2":"src/plates/rule-base-coin-2.jpg?v=af8da081f9","rule-base-court-1":"src/plates/rule-base-court-1.jpg?v=9e84eff6f8","rule-base-court-2":"src/plates/rule-base-court-2.jpg?v=3693b5953b","rule-base-die-1":"src/plates/rule-base-die-1.jpg?v=14db486cfe","rule-base-die-2":"src/plates/rule-base-die-2.jpg?v=b69b3d5e4d","rule-base-pass-1":"src/plates/rule-base-pass-1.jpg?v=754a9fda41","rule-base-pass-2":"src/plates/rule-base-pass-2.jpg?v=d72c3cbfef","rule-base-plain-1":"src/plates/rule-base-plain-1.jpg?v=bf4378af02","rule-base-plain-2":"src/plates/rule-base-plain-2.jpg?v=e3fcf13d55","rule-base-snatch-1":"src/plates/rule-base-snatch-1.jpg?v=eb8744c343","rule-base-snatch-2":"src/plates/rule-base-snatch-2.jpg?v=690374554f","rule-base-tide-1":"src/plates/rule-base-tide-1.jpg?v=57c10570b9","rule-base-tide-2":"src/plates/rule-base-tide-2.jpg?v=44f443391c","rule-extra-again-1":"src/plates/rule-extra-again-1.jpg?v=c59366a63f","rule-extra-again-2":"src/plates/rule-extra-again-2.jpg?v=12f043723f","rule-extra-ask-1":"src/plates/rule-extra-ask-1.jpg?v=e7d42a99a3","rule-extra-ask-2":"src/plates/rule-extra-ask-2.jpg?v=fcf5ad65cf","rule-extra-bet-1":"src/plates/rule-extra-bet-1.jpg?v=c8ef4f8ab6","rule-extra-bet-2":"src/plates/rule-extra-bet-2.jpg?v=aef0695176","rule-extra-browse-1":"src/plates/rule-extra-browse-1.jpg?v=8c81be84dd","rule-extra-browse-2":"src/plates/rule-extra-browse-2.jpg?v=496e70e481","rule-extra-color-1":"src/plates/rule-extra-color-1.jpg?v=b0c6da72c0","rule-extra-color-2":"src/plates/rule-extra-color-2.jpg?v=bbc70c722b","rule-extra-gift-1":"src/plates/rule-extra-gift-1.jpg?v=9563b9b2a6","rule-extra-gift-2":"src/plates/rule-extra-gift-2.jpg?v=fb6349b0ae","rule-extra-invert-1":"src/plates/rule-extra-invert-1.jpg?v=85a3e82ff8","rule-extra-invert-2":"src/plates/rule-extra-invert-2.jpg?v=3b2b24291a","rule-extra-invest-1":"src/plates/rule-extra-invest-1.jpg?v=7cdfe34207","rule-extra-invest-2":"src/plates/rule-extra-invest-2.jpg?v=17927ff4f7","rule-extra-link-1":"src/plates/rule-extra-link-1.jpg?v=5e7c79a81a","rule-extra-link-2":"src/plates/rule-extra-link-2.jpg?v=97c08a6250","rule-extra-return-1":"src/plates/rule-extra-return-1.jpg?v=26675d1ad1","rule-extra-return-2":"src/plates/rule-extra-return-2.jpg?v=60d2286238","rule-extra-show-1":"src/plates/rule-extra-show-1.jpg?v=4c1db45a4c","rule-extra-show-2":"src/plates/rule-extra-show-2.jpg?v=5a7a1b3ed5","rule-mode-banquet-1":"src/plates/rule-mode-banquet-1.jpg?v=5724647120","rule-mode-banquet-2":"src/plates/rule-mode-banquet-2.jpg?v=1d9a41d66c","rule-mode-classic-1":"src/plates/rule-mode-classic-1.jpg?v=f9c0fb2d58","rule-mode-classic-2":"src/plates/rule-mode-classic-2.jpg?v=ccf9610508","rule-mode-duel-1":"src/plates/rule-mode-duel-1.jpg?v=e7e5e86cb1","rule-mode-duel-2":"src/plates/rule-mode-duel-2.jpg?v=bf42f7a57c","rule-mode-guess-1":"src/plates/rule-mode-guess-1.jpg?v=e96eeeba00","rule-mode-guess-2":"src/plates/rule-mode-guess-2.jpg?v=549cb1d2a7","rule-mode-heart-1":"src/plates/rule-mode-heart-1.jpg?v=8247c2f747","rule-mode-heart-2":"src/plates/rule-mode-heart-2.jpg?v=acd72e3433","rule-mode-heart-3":"src/plates/rule-mode-heart-3.jpg?v=87e5c085d0","rule-mode-heart-4":"src/plates/rule-mode-heart-4.jpg?v=25f4b44950","rule-mode-mirror-1":"src/plates/rule-mode-mirror-1.jpg?v=a7170b76a4","rule-mode-mirror-2":"src/plates/rule-mode-mirror-2.jpg?v=e64a584fee","rule-mode-night-1":"src/plates/rule-mode-night-1.jpg?v=06d6d496a0","rule-mode-night-2":"src/plates/rule-mode-night-2.jpg?v=6552c33bc1","rule-mode-orbit-1":"src/plates/rule-mode-orbit-1.jpg?v=9bd510596f","rule-mode-orbit-2":"src/plates/rule-mode-orbit-2.jpg?v=2aa7e08d0c","rule-mode-referee-1":"src/plates/rule-mode-referee-1.jpg?v=5268da7350","rule-mode-referee-2":"src/plates/rule-mode-referee-2.jpg?v=10ee5a4f23","rule-mode-salon-1":"src/plates/rule-mode-salon-1.jpg?v=a5212aba54","rule-mode-salon-2":"src/plates/rule-mode-salon-2.jpg?v=bf8c30b9f6","rule-mode-solo-1":"src/plates/rule-mode-solo-1.jpg?v=003743c5ac","rule-mode-solo-2":"src/plates/rule-mode-solo-2.jpg?v=0a8eef72e1","rule-mode-team-1":"src/plates/rule-mode-team-1.jpg?v=24947d9e19","rule-mode-team-2":"src/plates/rule-mode-team-2.jpg?v=2145e5219b","rule-mode-world-1":"src/plates/rule-mode-world-1.jpg?v=38816ec4c6","rule-mode-world-2":"src/plates/rule-mode-world-2.jpg?v=33d0001442","rule-policy-0-1":"src/plates/rule-policy-0-1.jpg?v=ecb92b88ec","rule-policy-0-2":"src/plates/rule-policy-0-2.jpg?v=94639c9c2c","rule-policy-1-1":"src/plates/rule-policy-1-1.jpg?v=aa1d4ab62c","rule-policy-1-2":"src/plates/rule-policy-1-2.jpg?v=1a1e04276e","rule-policy-2-1":"src/plates/rule-policy-2-1.jpg?v=273f55aaed","rule-policy-2-2":"src/plates/rule-policy-2-2.jpg?v=50ddfe361c","rule-policy-3-1":"src/plates/rule-policy-3-1.jpg?v=3ce8d06bb3","rule-policy-3-2":"src/plates/rule-policy-3-2.jpg?v=5cff8e2b49","rule-policy-4-1":"src/plates/rule-policy-4-1.jpg?v=9ca4043db5","rule-policy-4-2":"src/plates/rule-policy-4-2.jpg?v=d766a2541c","rule-policy-5-1":"src/plates/rule-policy-5-1.jpg?v=11eef07163","rule-policy-5-2":"src/plates/rule-policy-5-2.jpg?v=79a6a8b449","rule-policy-6-1":"src/plates/rule-policy-6-1.jpg?v=814882d0ef","rule-policy-6-2":"src/plates/rule-policy-6-2.jpg?v=65ea049dae","rule-policy-7-1":"src/plates/rule-policy-7-1.jpg?v=50275cc649","rule-policy-7-2":"src/plates/rule-policy-7-2.jpg?v=0d6ffeef64","rule-policy-8-1":"src/plates/rule-policy-8-1.jpg?v=e05983aa94","rule-policy-8-2":"src/plates/rule-policy-8-2.jpg?v=babdbce70e","saves":"src/plates/saves.jpg?v=d59e9ad6dc","screen-size":"src/plates/screen-size.jpg?v=ac1ec45736","select":"src/plates/select.jpg?v=d9d96483e0","settings":"src/plates/settings.jpg?v=773c1dddbf","setup":"src/plates/setup.jpg?v=9c1f3b6225","sofa-visit":"src/plates/sofa-visit.jpg?v=007638c7e8","table":"src/plates/table.jpg?v=39f1de8f42","tutorial":"src/plates/tutorial.jpg?v=0136a180f2","wander":"src/plates/wander.jpg?v=194bd9d7a9","west":"src/plates/west.jpg?v=c9ef97dff0","world":"src/plates/world.jpg?v=8da0ed7d25"}};
  window.DEEPSEA_PORTRAITS={"deepseek":{"thumb":"characters/motion/deepseek/thumb.webp?v=43b9a5288b","poster":"characters/motion/deepseek/poster.webp?v=14595d58c4","stand":"characters/motion/deepseek/stand.webp?v=264ace557c","table":"characters/motion/deepseek/table.webp?v=6aeca72296","guess-still":"characters/motion/deepseek/guess-still.webp?v=bd54259e82","smile-still":"characters/motion/deepseek/smile-still.webp?v=8e0e9a5780","idle-lite":"characters/motion/deepseek/idle-lite.webp?v=e79772fbd8","guess-lite":"characters/motion/deepseek/guess-lite.webp?v=662768abc8","smile-lite":"characters/motion/deepseek/smile-lite.webp?v=77f8e84520","idle-wide":"characters/motion/deepseek/idle-wide.webp?v=573d073a49","guess-wide":"characters/motion/deepseek/guess-wide.webp?v=d73b19e7b6","smile-wide":"characters/motion/deepseek/smile-wide.webp?v=7489053fd4"},"chatgpt":{"thumb":"characters/motion/chatgpt/thumb.webp?v=89629cc118","poster":"characters/motion/chatgpt/poster.webp?v=73e6c6fd7c","stand":"characters/motion/chatgpt/stand.webp?v=fdbf7c4c62","table":"characters/motion/chatgpt/table.webp?v=9dc7371248","guess-still":"characters/motion/chatgpt/guess-still.webp?v=add563bda6","smile-still":"characters/motion/chatgpt/smile-still.webp?v=55d1015e74","idle-lite":"characters/motion/chatgpt/idle-lite.webp?v=4e3f02a706","guess-lite":"characters/motion/chatgpt/guess-lite.webp?v=632302a93e","smile-lite":"characters/motion/chatgpt/smile-lite.webp?v=ae3687001b","idle-wide":"characters/motion/chatgpt/idle-wide.webp?v=903ddd162d","guess-wide":"characters/motion/chatgpt/guess-wide.webp?v=597f250ff7","smile-wide":"characters/motion/chatgpt/smile-wide.webp?v=edf7c6d74a"},"claude":{"thumb":"characters/motion/claude/thumb.webp?v=791f6678f9","poster":"characters/motion/claude/poster.webp?v=43c78775a3","stand":"characters/motion/claude/stand.webp?v=8240698ce7","table":"characters/motion/claude/table.webp?v=e066d76aed","guess-still":"characters/motion/claude/guess-still.webp?v=c8a71620e6","smile-still":"characters/motion/claude/smile-still.webp?v=85dd3dfc89","idle-lite":"characters/motion/claude/idle-lite.webp?v=85bf2eed8a","guess-lite":"characters/motion/claude/guess-lite.webp?v=eec2d60817","smile-lite":"characters/motion/claude/smile-lite.webp?v=bff856cc11","idle-wide":"characters/motion/claude/idle-wide.webp?v=f5748836e7","guess-wide":"characters/motion/claude/guess-wide.webp?v=797957fcda","smile-wide":"characters/motion/claude/smile-wide.webp?v=76e42cb35f"},"gemini":{"thumb":"characters/motion/gemini/thumb.webp?v=8a48996a1e","poster":"characters/motion/gemini/poster.webp?v=272499ad48","stand":"characters/motion/gemini/stand.webp?v=f1ffc596f9","table":"characters/motion/gemini/table.webp?v=5160da46e3","guess-still":"characters/motion/gemini/guess-still.webp?v=b09fcd9339","smile-still":"characters/motion/gemini/smile-still.webp?v=4e3aadd5a9","idle-lite":"characters/motion/gemini/idle-lite.webp?v=6302fb2e41","guess-lite":"characters/motion/gemini/guess-lite.webp?v=c2af3403d0","smile-lite":"characters/motion/gemini/smile-lite.webp?v=868857eb70","idle-wide":"characters/motion/gemini/idle-wide.webp?v=1ec9529e38","guess-wide":"characters/motion/gemini/guess-wide.webp?v=23552a2708","smile-wide":"characters/motion/gemini/smile-wide.webp?v=07ae8b465f"},"qianwen":{"thumb":"characters/motion/qianwen/thumb.webp?v=c7053175bc","poster":"characters/motion/qianwen/poster.webp?v=d68fe5cc0e","stand":"characters/motion/qianwen/stand.webp?v=39315d6d2c","table":"characters/motion/qianwen/table.webp?v=8ea48ab942","guess-still":"characters/motion/qianwen/guess-still.webp?v=58ca299213","smile-still":"characters/motion/qianwen/smile-still.webp?v=0c937d6d9e","idle-lite":"characters/motion/qianwen/idle-lite.webp?v=6dcaff9393","guess-lite":"characters/motion/qianwen/guess-lite.webp?v=4fb6ac717d","smile-lite":"characters/motion/qianwen/smile-lite.webp?v=7394d9a724","idle-wide":"characters/motion/qianwen/idle-wide.webp?v=10d0b6912a","guess-wide":"characters/motion/qianwen/guess-wide.webp?v=5702d42c20","smile-wide":"characters/motion/qianwen/smile-wide.webp?v=b4864dfe25"},"zhipu":{"thumb":"characters/motion/zhipu/thumb.webp?v=fec9274ec3","poster":"characters/motion/zhipu/poster.webp?v=fb85936381","stand":"characters/motion/zhipu/stand.webp?v=272d8ea433","table":"characters/motion/zhipu/table.webp?v=7456c92d37","guess-still":"characters/motion/zhipu/guess-still.webp?v=169e681e9d","smile-still":"characters/motion/zhipu/smile-still.webp?v=a6a3406027","idle-lite":"characters/motion/zhipu/idle-lite.webp?v=8a2c9b6097","guess-lite":"characters/motion/zhipu/guess-lite.webp?v=114ec463d7","smile-lite":"characters/motion/zhipu/smile-lite.webp?v=ee82051ea4","idle-wide":"characters/motion/zhipu/idle-wide.webp?v=9dd1c7856f","guess-wide":"characters/motion/zhipu/guess-wide.webp?v=12810471bc","smile-wide":"characters/motion/zhipu/smile-wide.webp?v=431752f963"},"grok":{"thumb":"characters/motion/grok/thumb.webp?v=bedc406842","poster":"characters/motion/grok/poster.webp?v=aa68a7c3b4","stand":"characters/motion/grok/stand.webp?v=b9d16024d6","table":"characters/motion/grok/table.webp?v=114ad3429c","guess-still":"characters/motion/grok/guess-still.webp?v=729486fb64","smile-still":"characters/motion/grok/smile-still.webp?v=93cefbafb7","idle-lite":"characters/motion/grok/idle-lite.webp?v=fc282ece92","guess-lite":"characters/motion/grok/guess-lite.webp?v=ace768db1c","smile-lite":"characters/motion/grok/smile-lite.webp?v=01a1c7080b","idle-wide":"characters/motion/grok/idle-wide.webp?v=ed0631e3ab","guess-wide":"characters/motion/grok/guess-wide.webp?v=558c87ea12","smile-wide":"characters/motion/grok/smile-wide.webp?v=400c600a58"}};
- window.DEEPSEA_TOUR=[{"key":"tour:start","heading":"从首页开始","shots":[{"file":"home.jpg","title":"第一局从这里开始","caption":"点头像选对手，点人物看立绘。点「快速对局」直接打五轮经典对议。「七席花牌」里可以看全 14 张角色牌或换回素面。","notes":["五轮快速对局","倾心夜双人桌","查看十二种玩法","进入酒馆","查看七席花牌","点击头像换对手","重新打开图示手册"]},{"file":"cast.jpg","title":"让七席换个表情","caption":"点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。","notes":["切换动作或查看原画","切换七位议席","选作本局对手"]},{"file":"select.jpg","title":"从十二种玩法中选一桌","caption":"点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。","notes":["选择玩法与查看场景","经典对议","旋驻言棋","旁敲侧击","倾心夜"]},{"file":"tutorial.jpg","title":"跟着教学先认牌","caption":"互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。","notes":["当前教学步骤","示例牌","进入下一步"]},{"file":"setup.jpg","title":"配置一局经典对议","caption":"在「自定义对局」中选择本机人数、电脑难度和轮数。先按默认规则玩，熟练后再添加变体。","notes":["本机轮流操作的人数","电脑难度","轮数上限","基础牌规","入座开局"]}]},{"key":"tour:table","heading":"出牌与交流","shots":[{"file":"table.jpg","title":"手牌下方的小字很重要","caption":"快速对局使用标准花色。红桃 ♥、方块 ♦、大王归红组，黑桃 ♠、梅花 ♣、小王归黑组。角色花牌左上标有牌值和花色，右下是点数。点「聊天」能发 7 位角色的表情。","notes":["本轮阵营与议点","可用的手牌","抬起的是选中的牌","确认扣牌","聊天与角色表情"]},{"file":"chat.jpg","title":"在旁敲侧击里听听大家怎么说","caption":"多人旁敲侧击每轮可开启一次「公开交流」。点「表情」选择角色和表情。电脑会按各自的牌风回应，也可能沉默或虚张声势。点「交流完毕」回到预测。","notes":["发言记录","输入文字或点表情","快捷发言","返回本席"]}]},{"key":"tour:hall","heading":"三维酒馆","shots":[{"file":"world.jpg","title":"从中央牌桌去两侧玩","caption":"用 WASD 或摇杆移动。菜单中点「调整摇杆」可改大小、拖动圆盘或重置。网页放大时也能点摇杆旁的「调摇杆」，拖动空白处转身。人物和物品可以直接点，也能走近后按 E。底部可直接去两个侧厅。","notes":["当前厅室和返回首页","游玩簿、逛逛、换厅和入座","摇杆与移动提示","直达西厅、中央或东厅","打开地图，也可按 M"]},{"file":"wander.jpg","title":"不用自己找路","caption":"点「逛逛」去找摆件或角色。「沙发邀约」让一位朋友陪你聊剧情。换人或离开时，每个人的书签分别保存在当前航程。","notes":["去沙发继续剧情","六处摆件","七名角色","返回当前视角"]},{"file":"halls.jpg","title":"十三间厅室去哪里","caption":"每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。","notes":["酒馆大厅","经典对议所在厅室","荒宴所在厅室","蔷薇夜阁 · 倾心夜"]},{"file":"quality.jpg","title":"电脑吃力时先开流畅优先","caption":"打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。","notes":["切换自动与流畅优先","打开留声机","查看手记"]}]},{"key":"tour:arcade","heading":"两侧小游戏","shots":[{"file":"west.jpg","title":"西厅里有翻牌和飞镖","caption":"从底部选择「西厅 · 游艺」。点游戏机上方的名字即可开始，也能通过游玩簿选择同一款游戏。","notes":["双生翻牌","星环飞镖","返回中央牌桌"]},{"file":"east.jpg","title":"东厅里有调茶和点灯","caption":"从底部选择「东厅 · 茶歇」。小游戏分别记录成绩，没通关就离开也不会影响主牌局。","notes":["月港调茶","九星点灯","查看游玩簿"]},{"file":"book.jpg","title":"游玩簿里的四枚印章","caption":"从首页「休闲小游戏」或酒馆「游玩簿」进入。每个航程分开记录小游戏通关和成绩。","notes":["本航程印章数","四款小游戏及其记录"]},{"file":"mini-pairs.jpg","title":"双生翻牌","caption":"接连翻开两张相同的角色牌就能配成一对。找到全部六对即通关，尝试次数越少越好。","notes":["配对数与尝试次数","点选两张牌","重开或返回游玩簿"]},{"file":"mini-darts.jpg","title":"星环飞镖","caption":"按下方按钮或空格锁定横向，再锁定纵向。每局五镖，靶心每镖 100 分。","notes":["看准移动的线","五次投掷记录","按顺序锁定两个方向"]},{"file":"mini-tea.jpg","title":"月港调茶","caption":"每杯正好三勺，可以重复用料。让甜度和清香同时匹配客人的要求，再送上茶。","notes":["客人及目标数值","已经加入的分量","选择原料","撤一勺、看配方和送茶"]},{"file":"mini-lamps.jpg","title":"九星点灯","caption":"点一盏灯会同时翻转它和上下左右相邻的灯。把九盏全部点亮，连过三关就能盖章。","notes":["当前关数和步数","点灯区域","撤回和提示"]}]},{"key":"tour:story","heading":"故事与收藏","shots":[{"file":"dialogue.jpg","title":"与角色聊聊第八席","caption":"点角色会打开对话。选不同回应，可以看到别的线索、获得纪念物或作出约定。关闭后还能回来补走其他分支。","notes":["正在交谈的角色","当前剧情","点击回应继续"]},{"file":"journal.jpg","title":"在手记里查看收集进度","caption":"物品、约定和结局随航程保存，等级和成就由八份航程共享。向下滚动可以查看物品和结局。","notes":["物品、结局、玩法与成就","共享的等级和经验","查看成就条件"]}]},{"key":"tour:settings","heading":"音乐和存档","shots":[{"file":"record.jpg","title":"选一首伴你走完整间酒馆的曲子","caption":"从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。","notes":["切换两个歌单","点曲名循环播放","调整配乐音量","停止播放","保存当前曲目"]},{"file":"settings.jpg","title":"调整阅读和动效","caption":"「自动」会为手机加载小图。「轻量」还会暂停酒馆场景里的角色动画。「静态」保留立绘和表情静帧。这里还能改牌面样式和摇杆位置。","notes":["画面主题","文字大小","减少动效","选择自动、轻量或静态","拖动摇杆并保存位置"]},{"file":"saves.jpg","title":"八份航程各自保存","caption":"首页点「读取存档」或右上角「我的存档」。开始新牌局前可以切到一个空位，保留原来的进度。","notes":["当前槽位和保存状态","第一份航程","切换到另一份存档"]},{"file":"backup.jpg","title":"升级、换浏览器之前先备份","caption":"滚到存档窗口底部，导出全部航程。换版本后在新页面导入 JSON，核对后再确认。导入会覆盖当前八份航程，建议先保存一份备份。","notes":["下载航程备份","选择之前导出的 JSON 文件"]}]}];
+ window.DEEPSEA_TOUR=[{"key":"tour:start","heading":"从首页开始","shots":[{"file":"home.jpg","title":"第一局从这里开始","caption":"点头像选对手，点人物看立绘。点「快速对局」直接打五轮经典对议。「七席花牌」里可以看全 14 张角色牌或换回素面。","notes":["五轮快速对局","倾心夜双人桌","查看十二种玩法","进入酒馆","查看七席花牌","点击头像换对手","重新打开图示手册"]},{"file":"cast.jpg","title":"让七席换个表情","caption":"点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。","notes":["切换动作或查看原画","切换七位议席","选作本局对手"]},{"file":"select.jpg","title":"从十二种玩法中选一桌","caption":"点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。","notes":["选择玩法与查看场景","经典对议","旋驻言棋","旁敲侧击","倾心夜"]},{"file":"tutorial.jpg","title":"跟着教学先认牌","caption":"互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。","notes":["当前教学步骤","示例牌","进入下一步"]},{"file":"setup.jpg","title":"配置一局经典对议","caption":"在「自定义对局」中选择本机人数、电脑难度和轮数。先按默认规则玩，熟练后再添加变体。","notes":["本机轮流操作的人数","电脑难度","轮数上限","基础牌规","入座开局"]}]},{"key":"tour:table","heading":"出牌与交流","shots":[{"file":"table.jpg","title":"手牌下方的小字很重要","caption":"快速对局使用标准花色。红桃 ♥、方块 ♦、大王归红组，黑桃 ♠、梅花 ♣、小王归黑组。角色花牌左上标有牌值和花色，右下是点数。点「聊天」能发 7 位角色的表情。","notes":["本轮阵营与议点","可用的手牌","抬起的是选中的牌","确认扣牌","聊天与角色表情"]},{"file":"chat.jpg","title":"在旁敲侧击里听听大家怎么说","caption":"多人旁敲侧击每轮可开启一次「公开交流」。点「表情」选择角色和表情。电脑会按各自的牌风回应，也可能沉默或虚张声势。点「交流完毕」回到预测。","notes":["发言记录","输入文字或点表情","快捷发言","返回本席"]}]},{"key":"tour:hall","heading":"三维酒馆","shots":[{"file":"world.jpg","title":"从中央牌桌去两侧玩","caption":"用 WASD 或摇杆移动。菜单中点「调整摇杆」可改大小、拖动圆盘或重置。网页放大时也能点摇杆旁的「调摇杆」，拖动空白处转身。人物和物品可以直接点，也能走近后按 E。底部可直接去两个侧厅。","notes":["当前厅室和返回首页","游玩簿、逛逛、换厅和入座","摇杆与移动提示","直达西厅、中央或东厅","打开地图，也可按 M"]},{"file":"wander.jpg","title":"不用自己找路","caption":"点「逛逛」找摆件、约朋友到沙发聊天，或从下方的「鲸灯画廊」选一幅画。每位朋友的故事进度分别保存在当前航程。","notes":["去沙发继续剧情","六处摆件","七名角色","返回当前视角"]},{"file":"halls.jpg","title":"十三间厅室去哪里","caption":"每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。","notes":["酒馆大厅","经典对议所在厅室","荒宴所在厅室","蔷薇夜阁 · 倾心夜"]},{"file":"quality.jpg","title":"电脑吃力时先开流畅优先","caption":"打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。","notes":["切换自动与流畅优先","打开留声机","查看手记"]},{"file":"screen-size.jpg","title":"调整缩放和画面比例","caption":"在酒馆菜单或游戏设置里调整。缩放改变界面大小，选固定比例会保留画面两侧或上下的留白。小屏会自动限制放大幅度，确保按钮还在屏幕内。","notes":["缩小、放大或拖动滑条","自适应及五种固定比例","恢复默认或完成"]},{"file":"expressions.jpg","title":"给她选个表情","caption":"从酒馆菜单点「酒馆表情」。每人可以分别设置。选「自然」恢复待机和剧情变化，固定表情只在漫游和对话里生效。","notes":["一次调整七位角色","只为 DeepSeek 固定笑眼","点自然可单独还原"]},{"file":"sofa-visit.jpg","title":"在沙发前聊一段","caption":"在西厅或东厅点「沙发邀约」，选中的朋友会来到沙发和茶几之间。点一句回应，她会回到原位。下次再邀请，就从保存的话题继续。","notes":["暂时收起对话看全景","回应一句并保存剧情进度"]},{"file":"exhibition.jpg","title":"点画听故事","caption":"从「逛逛」或酒馆菜单进入「鲸灯画廊」。每个厅室有三幅画，点缩略图或墙上的画看故事，再点画面切换昼夜。画册进度和昼夜选择保存在本机。","notes":["选择厅室","欣赏画面与故事","直接走到这幅画前"]}]},{"key":"tour:arcade","heading":"两侧小游戏","shots":[{"file":"west.jpg","title":"西厅里有翻牌和飞镖","caption":"从底部选择「西厅 · 游艺」。点游戏机上方的名字即可开始，也能通过游玩簿选择同一款游戏。","notes":["双生翻牌","星环飞镖","返回中央牌桌"]},{"file":"east.jpg","title":"东厅里有调茶和点灯","caption":"从底部选择「东厅 · 茶歇」。小游戏分别记录成绩，没通关就离开也不会影响主牌局。","notes":["月港调茶","九星点灯","查看游玩簿"]},{"file":"book.jpg","title":"游玩簿里的四枚印章","caption":"从首页「休闲小游戏」或酒馆「游玩簿」进入。每个航程分开记录小游戏通关和成绩。","notes":["本航程印章数","四款小游戏及其记录"]},{"file":"mini-pairs.jpg","title":"双生翻牌","caption":"接连翻开两张相同的角色牌就能配成一对。找到全部六对即通关，尝试次数越少越好。","notes":["配对数与尝试次数","点选两张牌","重开或返回游玩簿"]},{"file":"mini-darts.jpg","title":"星环飞镖","caption":"按下方按钮或空格锁定横向，再锁定纵向。每局五镖，靶心每镖 100 分。","notes":["看准移动的线","五次投掷记录","按顺序锁定两个方向"]},{"file":"mini-tea.jpg","title":"月港调茶","caption":"点原料或空格里的「＋」加一勺，同一种可以重复用。三勺凑齐甜度和清香后送茶。如果没调对，配料会清空，点过的配方提示会保留。","notes":["客人及目标数值","已经加入的分量","选择原料","撤一勺、看配方和送茶"]},{"file":"mini-lamps.jpg","title":"九星点灯","caption":"点一盏灯会同时翻转它和上下左右相邻的灯。把九盏全部点亮，连过三关就能盖章。","notes":["当前关数和步数","点灯区域","撤回和提示"]}]},{"key":"tour:story","heading":"故事与收藏","shots":[{"file":"dialogue.jpg","title":"与角色聊聊第八席","caption":"点角色会打开对话。选不同回应，可以看到别的线索、获得纪念物或作出约定。关闭后还能回来补走其他分支。","notes":["正在交谈的角色","当前剧情","点击回应继续"]},{"file":"journal.jpg","title":"在手记里查看收集进度","caption":"物品、约定和结局随航程保存，等级和成就由八份航程共享。向下滚动可以查看物品和结局。","notes":["物品、结局、玩法与成就","共享的等级和经验","查看成就条件"]}]},{"key":"tour:settings","heading":"音乐和存档","shots":[{"file":"record.jpg","title":"选一首伴你走完整间酒馆的曲子","caption":"从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。","notes":["切换两个歌单","点曲名循环播放","调整配乐音量","停止播放","保存当前曲目"]},{"file":"settings.jpg","title":"调整阅读和动效","caption":"「自动」会为手机加载小图。「轻量」还会暂停酒馆场景里的角色动画。「静态」保留立绘和表情静帧。这里还能改牌面样式和摇杆位置。","notes":["画面主题","文字大小","减少动效","选择自动、轻量或静态","拖动摇杆并保存位置"]},{"file":"saves.jpg","title":"八份航程各自保存","caption":"首页点「读取存档」或右上角「我的存档」。开始新牌局前可以切到一个空位，保留原来的进度。","notes":["当前槽位和保存状态","第一份航程","切换到另一份存档"]},{"file":"backup.jpg","title":"升级、换浏览器之前先备份","caption":"滚到存档窗口底部，导出全部航程。换版本后在新页面导入 JSON，核对后再确认。导入会覆盖当前八份航程，建议先保存一份备份。","notes":["下载航程备份","选择之前导出的 JSON 文件"]}]}];
  window.DEEPSEA_MANUAL_RULES={"mode:night":[{"file":"rule-mode-night-1.jpg","title":"先选杯，再决定给谁","caption":"三杯各有一种效果。回甘恢复 3 点信念，暗流扣 4 点信念，灵光增加 2 点知识。","notes":["已选第二杯","花 1 知识试味","自己喝","递给对席","看双方信念和知识"]},{"file":"rule-mode-night-2.jpg","title":"红 9 胜黑 3 后的选择","caption":"你执红。♥9 胜过 ♠3，行动数值取胜方的均点 9。选择一项行动后再进行下一步。","notes":["查看本轮状态","双方摊牌","红 9 对黑 3，红胜","伤害、恢复或下轮伤害上限"]}],"mode:classic":[{"file":"rule-mode-classic-1.jpg","title":"执黑也能扣红牌","caption":"这手你执黑。红黑身份决定哪一组获胜对你有利，两种颜色的牌都可以扣。","notes":["你的颜色与议点","当前规则与余牌","可选的四张手牌","已选 ♥9","确认扣入一张"]},{"file":"rule-mode-classic-2.jpg","title":"跨席合并，再比均点","caption":"这手你执红。把 ♥8 和对方的 ♦9 放在一起，17 除以 2 向上取整得 9。黑组只有 ♠8，红胜。","notes":["双方亮牌","红 9 比黑 8","查看本席议点","继续结算"]}],"mode:duel":[{"file":"rule-mode-duel-1.jpg","title":"针锋相对的换牌时机","caption":"图中你有 3 点知识，只选一张时，可以花 2 点知识换牌。也可以保留原手牌，直接暗扣。","notes":["双方资源","已选 ♠3","换牌操作","确认扣牌"]},{"file":"rule-mode-duel-2.jpg","title":"用黑组均点行动","caption":"你执黑。黑组 13 和 4 的均点为 9，红组 2 和 9 的均点为 6。黑胜后可以伤害、恢复或限制下轮伤害。","notes":["查看双方信念","四张牌的点数","红 6 对黑 9","三项行动均按 9 计算"]}],"mode:orbit":[{"file":"rule-mode-orbit-1.jpg","title":"先看旋移预览","caption":"棋子落下后还会沿方环顺时针旋移两格。此处预览的是 ♥7 从 A6 到 A8 的落点。","notes":["两条驻线","四重方环","旋移后的位置","本手选择 ♥7","返回棋面或确认"]},{"file":"rule-mode-orbit-2.jpg","title":"红线达成共振","caption":"本例红线属于你。旋移后，A8 的 ♥7 和 B7 的 ♠7 落在同一条驻线上，红黑点数相等，你获胜。","notes":["本局结算","红线两色各 7 点","A8 的 ♥7","B7 的 ♠7"]}],"mode:team":[{"file":"rule-mode-team-1.jpg","title":"按座次组成两队","caption":"一、三席一队，二、四席一队。本轮你执黑，可以暗扣一张，也可以清除选择后空过。","notes":["阵营与座次","两队合计分数","每席两张手牌","已选的牌","提交本轮选择"]},{"file":"rule-mode-team-2.jpg","title":"先比均点，再比余牌","caption":"四席各出一张，红组均点 10 胜黑组 6。反思阶段比较两队余牌的最大点数，二四席以 12 胜 10，再得 1 分。","notes":["公开的牌与余牌","红 10 对黑 6","本轮判分与反思","补牌并换色"]}],"mode:referee":[{"file":"rule-mode-referee-1.jpg","title":"第三席负责裁定","caption":"图中你是黑方，第二席执红。攻守双方用同一副牌，裁判使用另一副牌。","notes":["两位攻守方和裁判","第三席裁判","攻守方可扣一至两张","本席已选 ♣6","确认选择"]},{"file":"rule-mode-referee-2.jpg","title":"胜负与裁判得分分开算","caption":"攻守比较为黑胜。黑方己色和 6 超出裁定 3，裁判未得分。红方己色和 4 未超裁定 5，裁判得 0.5 分。","notes":["黑方 1 分，裁判 0.5 分","裁判的 ♦5 和 ♠3","红 4 对黑 8","两次裁定的结果"]}],"mode:salon":[{"file":"rule-mode-salon-1.jpg","title":"看红黑均点差做选择","caption":"公共牌为 ♥8 和 ♠6，加上暗牌 ♦4，红黑均点都是 6。图中追证已调到 3 枚，尚未提交。","notes":["庄家和局内筹码","公共牌","暗牌与均点差","其他三种行动","调节追证数额"]},{"file":"rule-mode-salon-2.jpg","title":"两席并列时如何分池","caption":"你和 DeepSeek 的均点差都是 0，各分得 4 枚。你选择了追证，另得 3 枚。ChatGPT 以反诘获得补偿。","notes":["结算后筹码","你的差值为 0","分池与补偿明细","本轮结束"]}],"mode:guess":[{"file":"rule-mode-guess-1.jpg","title":"预测胜色和均点","caption":"选中的两张牌背共需 4 枚，点购买才会扣费。想直接交卷，也可选好胜色与数字后提交。","notes":["筹码和奖池","本轮三张牌背","购买已选信息","选择预测颜色","提交预测需 2 枚"]},{"file":"rule-mode-guess-2.jpg","title":"黑 11，谁猜得最近","caption":"红组均点 9，黑组均点 11。DeepSeek 猜黑 10，误差 1。ChatGPT 猜黑 13，误差 2。因此 DeepSeek 独得 8 枚。","notes":["结算后筹码","实际翻出的牌","红 9 对黑 11","获奖席位与金额","继续到下一轮"]}],"mode:solo":[{"file":"rule-mode-solo-1.jpg","title":"按顺序放置信息牌","caption":"第二轮要翻三张，单人玩法购买两张信息牌后逐张处理。顶 1 表示下一张，底 1 表示最底一张。","notes":["当前筹码","本次买到的牌","插回顶部或底部","收回手中或放入弃牌"]},{"file":"rule-mode-solo-2.jpg","title":"单人命中看误差","caption":"翻出 ♥9、♦8、♣10，黑 10 胜。你猜黑 9，颜色正确且误差为 1，命中后得到 8 枚。","notes":["结算后筹码","翻出的三张牌","红 9 对黑 10","命中结果","继续下一轮"]}],"mode:mirror":[{"file":"rule-mode-mirror-1.jpg","title":"替两种立场盲扣","caption":"红方已经盲扣两张。轮到黑方时，选择张数或让系统决定，牌面要等揭示时才能看见。","notes":["本局问题","红方的两张牌背","轮到黑方","选择盲扣张数"]},{"file":"rule-mode-mirror-2.jpg","title":"看见结果时，你怎么想","caption":"这一轮红 7、黑 8。记录自己的第一反应，再决定重抽还是结束。游戏不会替你作决定。","notes":["两方立场与亮牌","本轮比较结果","记录感想","结束或再抽"]}],"mode:banquet":[{"file":"rule-mode-banquet-1.jpg","title":"交换前只能看对席","caption":"本阶段自己的牌朝向对席。你从对方展示的牌里选一张，等双方选完后一同交换并洗乱。","notes":["查看执色","从对席的牌里选一张","自己的四张牌背","阶段提示"]},{"file":"rule-mode-banquet-2.jpg","title":"余牌可见，暗扣仍保密","caption":"你能看到 ♥K 与 ♣2。可以保持两张暗扣牌，或更换、收回一张。对席的扣牌和余牌保持隐藏。","notes":["自己的余牌","自己的暗扣牌","选择处理方式","对席可见性说明"]}],"mode:heart":[{"file":"rule-mode-heart-1.jpg","title":"看自己的牌，留一个问题","caption":"每席有四张手牌。可以用推荐的问题，也可以自己写一句。想直接玩就跳过提问。换人前会收起手牌。","notes":["只有当前一席看自己的牌","问题不写入存档","收起手牌再交接"]},{"file":"rule-mode-heart-2.jpg","title":"明海等量交换","caption":"这里选了第一张手牌和海中的 ♥K。点确认后，原手牌将留在海中。每轮先红后黑，可换一到两张，也可以不换。","notes":["选一张手牌","选一张海牌","两边等量后确认交换"]},{"file":"rule-mode-heart-3.jpg","title":"两人换完，再各自暗扣","caption":"红方扣好后，黑方只能看到自己的手牌。选择一到两张，余牌藏好，双方都完成才亮牌。","notes":["本轮各自的阵营","只看本席手牌","锁定这两张，再一起翻开"]},{"file":"rule-mode-heart-4.jpg","title":"大王让红 7 和黑 9 互换","caption":"♥K 和大王都算红牌，(13 + 0) ÷ 2 向上取整为 7。黑牌 ♠9 为 9 点。只有一张王，交换后红方 9 点得分。如果只亮出红牌，则黑方得分。","notes":["只展示双方扣下的牌","先分别计算红黑均点","一张王让均点交换一次","下一轮交换阵营"]}],"mode:world":[{"file":"rule-mode-world-1.jpg","title":"在橘猫身边试试互动","caption":"点「逛逛」能直达人物或摆件旁。看到提示后按 E、点提示或点实物，都能和它互动。","notes":["区域与返回入口","摸摸橘猫","逛逛与菜单","切换到侧厅"]},{"file":"rule-mode-world-2.jpg","title":"在厅室地图上找路","caption":"用 M 或地图按钮开关地图。底部的三个区域属于同一间厅，换玩法场景要用「换厅室」。","notes":["地图与图例","地图开关","换厅室和直接入座","当前为环星棋阁"]}],"base:plain":[{"file":"rule-base-plain-1.jpg","title":"纯净议事的四种花色","caption":"♥ 红桃和 ♦ 方块属于红组，♠ 黑桃和 ♣ 梅花属于黑组。牌下数字是本次计算用的有效点数。","notes":["查看执色","本手规则","四张手牌","已选 ♥9，红 9","确认扣牌"]},{"file":"rule-base-plain-2.jpg","title":"大王如何翻转胜负","caption":"大王在红组计 0，仍占一张。红组 5 除以 2 向上取整得 3，黑组得 7。全场只有一张王，翻转为红胜。","notes":["四张亮牌","红 3、黑 7，翻转后红胜","红席加分","结算并继续"]}],"base:court":[{"file":"rule-base-court-1.jpg","title":"除尊把花牌变成王","caption":"J、Q、K 都按同色的 0 点王牌计算。注意看牌下的有效点数，牌角仍保留原始点数。","notes":["本席颜色","除尊已生效","三张花牌的标注","♥K 成了红 0 王","提交"]},{"file":"rule-base-court-2.jpg","title":"一张 K 也能触发翻转","caption":"♥K 在红组计 0，与 ♦8 平均得 4。♠5 计黑 5。这里只有一张王，所以最后红方获胜。","notes":["查看亮牌的换算","翻转标志与均点","红席得分","继续"]}],"base:pass":[{"file":"rule-base-pass-1.jpg","title":"空覆时不出手牌","caption":"启用空覆后，不必选择手牌。每席有三次机会，确认后才会用掉一次。","notes":["空覆规则","剩余次数","手牌保留","确认空覆"]},{"file":"rule-base-pass-2.jpg","title":"空覆也可能获胜","caption":"你执红且空覆，对席只出 ♥9。全场只出现红牌，红方获胜。","notes":["你空覆，对席出牌","黑组无牌","红席获得议点","继续"]}],"base:snatch":[{"file":"rule-base-snatch-1.jpg","title":"同花色引发同夺","caption":"两席分别出 ♥3 和 ♥K，红组均点为 8。同花色触发同夺，要弃掉余牌再尝试补齐。","notes":["两张红桃","本手红胜","本手后议点为 7 比 4","继续处理同夺"]},{"file":"rule-base-snatch-2.jpg","title":"同夺补不满就交换议点","caption":"牌堆不足，两席无法都补到四张。交换累计议点后，比分由 7 比 4 变为 4 比 7，DeepSeek 胜出。","notes":["终局胜者","交换原因","最终议点","触发同夺的两张牌"]}],"base:die":[{"file":"rule-base-die-1.jpg","title":"引骰占一个扣牌位置","caption":"先启用引骰，再选一张手牌，合计占两个位置。骰子的花色和点数要到亮牌时才知道。","notes":["规则名称","引骰剩余次数","选中的 ♥9","确认两项"]},{"file":"rule-base-die-2.jpg","title":"三次骰点换算一张牌","caption":"第一次 3 为奇数，得到红色。第二次 2 为偶数，得到方块。第三次 5 乘 2，得到 ♦10。","notes":["本手全部亮牌","骰子折成 ♦10","红 9 胜黑 7","红方得分","继续"]}],"base:coin":[{"file":"rule-base-coin-1.jpg","title":"转币占一个扣牌位置","caption":"硬币和一张手牌共同占满两个位置。硬币视为无色王，可以改变胜负。","notes":["规则名称","转币剩余次数","已选 ♥K","确认两项"]},{"file":"rule-base-coin-2.jpg","title":"无色王不进入平均数","caption":"♥K 计红 13，♠5 和 ♣3 平均为黑 4。硬币只计入王的数量，所以翻转为黑胜。","notes":["双方亮牌","无色王标记","红 13、黑 4，翻转后黑胜","黑方得分","继续"]}],"base:binary":[{"file":"rule-base-binary-1.jpg","title":"求同只看奇偶","caption":"普通牌的点数除以 2 取余，奇数变成 1，偶数变成 0。颜色保留。","notes":["规则名称","有效点数只剩 0 和 1","♥K 的 13 变为 1","确认"]},{"file":"rule-base-binary-2.jpg","title":"均点仍要向上取整","caption":"♥K 算 1，♦2 算 0，红组平均为 0.5，向上取整得 1。♠Q 算 0，红方获胜。","notes":["三张牌的换算","红 1 对黑 0","红席得分","继续"]}],"base:tide":[{"file":"rule-base-tide-1.jpg","title":"积变在偶数轮切换牌色","caption":"第二轮牌色互换。♠9 变为红色，9 加 2 得 11。♥J 加 2 得 13，除以 13 取余得 0。","notes":["当前轮数","本轮执黑","四张牌的换算","已选 ♠9，按红 11 算","确认"]},{"file":"rule-base-tide-2.jpg","title":"奇数轮延续上一次换色","caption":"第三轮仍反色。♥K 加 3 后取余为黑 3，♠2 加 3 后为红 5。","notes":["当前轮数","两张牌的换算","红 5 胜黑 3","红席得分","继续"]}],"extra:return":[{"file":"rule-extra-return-1.jpg","title":"回归在第四轮后洗回弃牌","caption":"本轮只剩三张余牌。每过四轮，弃牌会被洗回牌堆，手里的牌仍然保留。","notes":["第四轮","规则与余牌","本席累计议点","保留在手里的牌","选好后确认"]},{"file":"rule-extra-return-2.jpg","title":"达到目标就结算","caption":"本局回归目标是 12 议点。你执黑，♠9 胜过 ♥6，达到目标后结束本局。","notes":["胜者","终局原因","最终议点","最后一手","黑 9 胜红 6"]}],"extra:ask":[{"file":"rule-extra-ask-1.jpg","title":"互问发生在扣牌之前","caption":"从列表里选一句能用是或否回答的问题，也可以跳过。对方可以说谎，你要决定是否质疑。","notes":["互问规则","本轮身份","自己的手牌","选择问题","跳过"]},{"file":"rule-extra-ask-2.jpg","title":"质疑成功会公开双方手牌","caption":"质疑会让双方手牌公开。本例质疑成功，你得到 1 议点，然后继续扣牌。","notes":["对席公开的四张牌","核对议点","自己的手牌","质疑与奖励记录","确认扣牌"]}],"extra:show":[{"file":"rule-extra-show-1.jpg","title":"明察要公开新牌","caption":"补牌后，至少选一张本次拿到且还没有明察过的牌。图中四张都标着新牌。","notes":["明察规则","议点与身份","新牌标记","已选 ♥9","公开所选"]},{"file":"rule-extra-show-2.jpg","title":"一次公开全部手牌","caption":"公开整手牌可以获得 1 议点。此时对席也公开了 ♣5，你仍可以从自己手里选一至两张暗扣。","notes":["对席公开牌","明察与加分记录","本席议点","仍在手里的牌","选好后确认"]}],"extra:link":[{"file":"rule-extra-link-1.jpg","title":"共联由红席发起","caption":"摊牌以后，红席可以选择翻开牌堆顶牌，也可以略过。每席每局只有三次发动机会。","notes":["共联规则","本轮红席","你的余牌","上一次摊牌记录","发动共联"]},{"file":"rule-extra-link-2.jpg","title":"同花色或同点都能弃","caption":"顶牌是 ♣7。选 ♣K 符合同花色条件，选 ♥7 则符合同点条件。最多弃一张。","notes":["公开的顶牌","手里的余牌","已选同花色的 ♣K","也可以选同点的 ♥7","确认弃牌"]}],"extra:again":[{"file":"rule-extra-again-1.jpg","title":"用余牌追加一次对议","caption":"双方完成第一手扣牌后，红席可以用剩下的牌再辩一次。本例还有三次发动机会。","notes":["连辩规则","红黑身份","剩余次数","可用的余牌","发动或略过"]},{"file":"rule-extra-again-2.jpg","title":"两手分别比较","caption":"第一手红 8 胜黑 6，你得到 1 分。第二手黑 9 胜红 7，对席也得 1 分。两次结果都保留。","notes":["第一手","连辩的第二手","累计议点","两次得分记录","继续结算"]}],"extra:invert":[{"file":"rule-extra-invert-1.jpg","title":"反述把指定牌变为负数","caption":"这里设置为奇数轮、奇数牌。第三轮中，♥9 计为红负 9，♠7 计为黑负 7，偶数牌照常计算。","notes":["当前轮数","生效规则","四张牌的有效点数","选中的负 9","确认扣牌"]},{"file":"rule-extra-invert-2.jpg","title":"负数也向上取整","caption":"红组负 9 加 4 得负 5。除以 2 后向上取整得负 2，黑组 6 点获胜。","notes":["反述生效","亮牌换算","红负 2 对黑 6","黑席得分","继续"]}],"extra:color":[{"file":"rule-extra-color-1.jpg","title":"调色先看轮次奇偶","caption":"点数与轮次奇偶不同时，牌色互换。第三轮是奇数轮，所以 ♥8 改计黑组，♣4 改计红组。","notes":["第三轮","调色生效","有效颜色","♥8 变成黑 8","确认扣牌"]},{"file":"rule-extra-color-2.jpg","title":"偶数轮换掉奇数牌的颜色","caption":"第四轮的 ♠9 计入红组，♦5 计入黑组。红 9 胜黑 4，本轮执红的是 DeepSeek。","notes":["第四轮","查看换色结果","红方获胜","对席得分","继续"]}],"extra:browse":[{"file":"rule-extra-browse-1.jpg","title":"平局后的共览","caption":"双方平局各得 1 分。接着明置余牌，各自秘密选择要补的牌。若选择同一张，双方各得 1 分，再弃掉冲突的牌重选。","notes":["平局后议点","共览与余牌数量","本次要选的张数","已经选定 ♥K","确认"]},{"file":"rule-extra-browse-2.jpg","title":"补牌时牌堆快空了","caption":"即使手中缺两张，牌堆只有一张时也只能选一张。以画面提示的可选张数为准。","notes":["当前轮次","双方议点","本次限选一张","仅剩 ♥K","确认"]}],"extra:gift":[{"file":"rule-extra-gift-1.jpg","title":"赢牌后再得巧礼","caption":"第五轮你执红，红组均点 7 不低于当前轮数 5。胜出得 1 分，巧礼再得 1 分。","notes":["本手亮牌","红 7 胜黑 3","查看你的议点","两笔加分记录","继续"]},{"file":"rule-extra-gift-2.jpg","title":"输掉这一手也可能拿巧礼","caption":"第六轮你执黑。黑组均点 2 不超过手中余牌数 2，红组均点 9 不低于轮数 6。两席都获得巧礼。","notes":["双方亮牌","红方胜出","结算后议点","两席的巧礼记录","继续"]}],"extra:bet":[{"file":"rule-extra-bet-1.jpg","title":"扣牌以后再下牌注","caption":"从余牌中另选零至两张作为牌注。本例选择了 ♣2。没有选牌时也可以不加注。","notes":["牌注规则","本阶段数量限制","手中余牌","选定的牌注","提交"]},{"file":"rule-extra-bet-2.jpg","title":"牌注只影响额外议点","caption":"♥8 胜过 ♠6。你压了两张，对席压了一张，胜者额外得到 3 分，加上胜出共得 4 分。","notes":["双方扣牌和牌注","你的两张牌注","只用扣牌比均点","得分后的议点","继续"]}],"extra:invest":[{"file":"rule-extra-invest-1.jpg","title":"收下得分，还是投资","caption":"本次胜出值 1 分。你可以收下议点，也可以放弃这次得分，把投资次数从 1 增加到 2。","notes":["已投资次数","这次可得的分数","各档投资效果","选择收分或投资"]},{"file":"rule-extra-invest-2.jpg","title":"投资如何影响胜负","caption":"两组均点原本都是 7。你已投资四次，红组均点加 1 获胜，胜出所得议点也增加到 2。","notes":["双方投资次数","红组均点加成","结算后议点","本手得 2 分","继续"]}],"policy:0":[{"file":"rule-policy-0-1.jpg","title":"底牌交易在扣牌前完成","caption":"公告显示已经交换两张手牌。先看交换后的组合，再决定要扣哪几张。","notes":["本轮公告","基础牌规与余牌","交换后的手牌","选好后扣牌"]},{"file":"rule-policy-0-2.jpg","title":"用交换后的牌比均点","caption":"此例先交换三张手牌。你执黑，♠9 与 ♣4 的均点向上取整为 7，胜过红组 6。","notes":["交易公告","双方实际扣牌","红 6 对黑 7","双方累计议点","继续"]}],"policy:1":[{"file":"rule-policy-1-1.jpg","title":"临界宣告公开最高牌","caption":"本轮公布你的 ♠K 和对席的 ♥K。两张牌仍留在各自手里，之后可以选择是否打出。","notes":["最高牌公告","对席公开的 ♥K","本轮执黑","已选 ♠K","确认扣牌"]},{"file":"rule-policy-1-2.jpg","title":"公开的牌可以留在手里","caption":"本例公布的最低牌是 ♣2 和 ♦A，双方都没打出去。实际红组 9 加 4 后平均得 7，黑组 3 加 6 后平均得 5。","notes":["宣告的最低牌","本手实际亮牌","红 7 胜黑 5","红席加分","继续"]}],"policy:2":[{"file":"rule-policy-2-1.jpg","title":"换位思考交换两种点数","caption":"本轮 3 和 11 互换。♥3 变为红 11，♠J 变为黑 3，另两张不变。","notes":["交换公告","本席身份","牌面与有效点数","已选 ♥3","确认扣牌"]},{"file":"rule-policy-2-2.jpg","title":"按交换后的数值判胜","caption":"本轮 2 和 12 互换，♥2 算 12，♠Q 算 2。最终红组均点 13，黑组均点 6。","notes":["交换公告","亮牌换算","红 13 胜黑 6","红席加分","继续"]}],"policy:3":[{"file":"rule-policy-3-1.jpg","title":"全场单色时再翻一次","caption":"♥8 与 ♦6 都是红牌，只有红组有牌。物极必反触发一次翻转，改由黑方获胜。","notes":["单色翻转公告","两张红牌","翻转后的胜负","黑席得分","继续"]},{"file":"rule-policy-3-2.jpg","title":"两次翻转互相抵消","caption":"对席空覆，场上只有大王与 ♥9。先因一张王翻转，再因全红翻转，最后仍是红胜。","notes":["物极必反公告","全红且只有一张王","两种翻转同时显示","红席得分","继续"]}],"policy:4":[{"file":"rule-policy-4-1.jpg","title":"局部微操调整奇偶点数","caption":"本轮偶数加 1、奇数减 1。♥8 和 ♠9 原本相差一点，调整后高低发生变化。","notes":["查看本轮方向","红黑身份","四张牌的有效点数","♥8 调整成 9","确认"]},{"file":"rule-policy-4-2.jpg","title":"调整方向也可能相反","caption":"这次偶数减 1、奇数加 1。黑组按 7 和 8 计算，红组按 9 和 5 计算，最终黑胜。","notes":["本轮调整方向","四张亮牌的换算","红 7 对黑 8","黑席得分","继续"]}],"policy:5":[{"file":"rule-policy-5-1.jpg","title":"定向调节更换指定牌","caption":"公告要求更换所有花牌。补入的牌仍有可能是花牌，例如图中的 ♣Q。更换完成后再选牌。","notes":["更换公告","本轮执黑","换牌后是 ♣Q、♥9、♦7、小王","选好后确认"]},{"file":"rule-policy-5-2.jpg","title":"更换完成后照常比均点","caption":"本轮更换数字牌。你打出 ♥K 和 ♦Q，红组 25 除以 2 向上取整为 13，胜过黑组 7。","notes":["本轮更换的类别","实际亮出的花牌","红 13 对黑 7","红席得分","继续"]}],"policy:6":[{"file":"rule-policy-6-1.jpg","title":"互通有无公开颜色统计","caption":"公告只给出张数。你有三红一黑，对席有两红两黑。仅凭统计还不能知道对方的点数。","notes":["双方红黑张数","核对自己的手牌","选好后扣牌"]},{"file":"rule-policy-6-2.jpg","title":"公开花牌和王牌数量","caption":"本轮改为统计花牌与王牌。♥Q 和 ♠K 都是花牌，你没有王。对席各有一张。","notes":["双方花牌和王的数量","本轮执黑","两张花牌","已选 ♠K","确认扣牌"]}],"policy:7":[{"file":"rule-policy-7-1.jpg","title":"低位妥协可以改变取整","caption":"本次公告要求向下取整。红组 15 除以 2 得 7.5，取 7，与黑组 7 打平。","notes":["取整规则","三张亮牌","红 7 平黑 7","双方各得 1 分","继续"]},{"file":"rule-policy-7-2.jpg","title":"另一种效果是较小者胜","caption":"本轮仍向上取整，但改为均点较小的一方获胜。红组 5 低于黑组 9，所以红胜。","notes":["判胜规则","四张亮牌","低均点的红组获胜","本席加分","继续"]}],"policy:8":[{"file":"rule-policy-8-1.jpg","title":"风云突变交换本轮阵营","caption":"看上方的座位标记确认新身份。本例你暂时执黑，原本的红色手牌仍旧计入红组。","notes":["换阵营公告","交换后的身份","手牌保持原色","按本轮身份出牌"]},{"file":"rule-policy-8-2.jpg","title":"混合重发后再选牌","caption":"本例把两手牌混合后重新发放。确认新组合与当轮执色，再决定要留下的牌。","notes":["混合重发公告","席位与颜色","重发后的手牌","最近记录","确认扣牌"]}]};
  window.DEEPSEA_SHOTS=Object.create(null);
- for(const name of ["backup","book","cast","chat","dialogue","east","halls","home","journal","mini-darts","mini-lamps","mini-pairs","mini-tea","quality","record","rule-base-binary-1","rule-base-binary-2","rule-base-coin-1","rule-base-coin-2","rule-base-court-1","rule-base-court-2","rule-base-die-1","rule-base-die-2","rule-base-pass-1","rule-base-pass-2","rule-base-plain-1","rule-base-plain-2","rule-base-snatch-1","rule-base-snatch-2","rule-base-tide-1","rule-base-tide-2","rule-extra-again-1","rule-extra-again-2","rule-extra-ask-1","rule-extra-ask-2","rule-extra-bet-1","rule-extra-bet-2","rule-extra-browse-1","rule-extra-browse-2","rule-extra-color-1","rule-extra-color-2","rule-extra-gift-1","rule-extra-gift-2","rule-extra-invert-1","rule-extra-invert-2","rule-extra-invest-1","rule-extra-invest-2","rule-extra-link-1","rule-extra-link-2","rule-extra-return-1","rule-extra-return-2","rule-extra-show-1","rule-extra-show-2","rule-mode-banquet-1","rule-mode-banquet-2","rule-mode-classic-1","rule-mode-classic-2","rule-mode-duel-1","rule-mode-duel-2","rule-mode-guess-1","rule-mode-guess-2","rule-mode-heart-1","rule-mode-heart-2","rule-mode-heart-3","rule-mode-heart-4","rule-mode-mirror-1","rule-mode-mirror-2","rule-mode-night-1","rule-mode-night-2","rule-mode-orbit-1","rule-mode-orbit-2","rule-mode-referee-1","rule-mode-referee-2","rule-mode-salon-1","rule-mode-salon-2","rule-mode-solo-1","rule-mode-solo-2","rule-mode-team-1","rule-mode-team-2","rule-mode-world-1","rule-mode-world-2","rule-policy-0-1","rule-policy-0-2","rule-policy-1-1","rule-policy-1-2","rule-policy-2-1","rule-policy-2-2","rule-policy-3-1","rule-policy-3-2","rule-policy-4-1","rule-policy-4-2","rule-policy-5-1","rule-policy-5-2","rule-policy-6-1","rule-policy-6-2","rule-policy-7-1","rule-policy-7-2","rule-policy-8-1","rule-policy-8-2","saves","select","settings","setup","table","tutorial","wander","west","world"]){
+ for(const name of ["backup","book","cast","chat","dialogue","east","exhibition","expressions","halls","home","journal","mini-darts","mini-lamps","mini-pairs","mini-tea","quality","record","rule-base-binary-1","rule-base-binary-2","rule-base-coin-1","rule-base-coin-2","rule-base-court-1","rule-base-court-2","rule-base-die-1","rule-base-die-2","rule-base-pass-1","rule-base-pass-2","rule-base-plain-1","rule-base-plain-2","rule-base-snatch-1","rule-base-snatch-2","rule-base-tide-1","rule-base-tide-2","rule-extra-again-1","rule-extra-again-2","rule-extra-ask-1","rule-extra-ask-2","rule-extra-bet-1","rule-extra-bet-2","rule-extra-browse-1","rule-extra-browse-2","rule-extra-color-1","rule-extra-color-2","rule-extra-gift-1","rule-extra-gift-2","rule-extra-invert-1","rule-extra-invert-2","rule-extra-invest-1","rule-extra-invest-2","rule-extra-link-1","rule-extra-link-2","rule-extra-return-1","rule-extra-return-2","rule-extra-show-1","rule-extra-show-2","rule-mode-banquet-1","rule-mode-banquet-2","rule-mode-classic-1","rule-mode-classic-2","rule-mode-duel-1","rule-mode-duel-2","rule-mode-guess-1","rule-mode-guess-2","rule-mode-heart-1","rule-mode-heart-2","rule-mode-heart-3","rule-mode-heart-4","rule-mode-mirror-1","rule-mode-mirror-2","rule-mode-night-1","rule-mode-night-2","rule-mode-orbit-1","rule-mode-orbit-2","rule-mode-referee-1","rule-mode-referee-2","rule-mode-salon-1","rule-mode-salon-2","rule-mode-solo-1","rule-mode-solo-2","rule-mode-team-1","rule-mode-team-2","rule-mode-world-1","rule-mode-world-2","rule-policy-0-1","rule-policy-0-2","rule-policy-1-1","rule-policy-1-2","rule-policy-2-1","rule-policy-2-2","rule-policy-3-1","rule-policy-3-2","rule-policy-4-1","rule-policy-4-2","rule-policy-5-1","rule-policy-5-2","rule-policy-6-1","rule-policy-6-2","rule-policy-7-1","rule-policy-7-2","rule-policy-8-1","rule-policy-8-2","saves","screen-size","select","settings","setup","sofa-visit","table","tutorial","wander","west","world"]){
   let url;
   Object.defineProperty(window.DEEPSEA_SHOTS,name,{enumerable:true,get(){
    if(window.DEEPSEA_MEDIA)return window.DEEPSEA_MEDIA.shots[name];
@@ -6464,6 +6508,449 @@ window.InnDisplay=(()=>{
   return {change,menu,label,scrollTo,get box(){return box},get custom(){return custom}};
 })();
 
+/* 鲸灯画廊。每间厅的三联画按需绘制，只在换厅或切换明暗时刷新贴图。 */
+'use strict';
+window.InnGallery=(()=>{
+  const rooms=['hall','night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','heart','banquet'];
+  const wings=['main','west','east'];
+  const titles={
+    hall:['鲸落星港','屋檐上的夜航员','风沿杯口转弯','第一次点灯的晚上，鲸鱼游进了酒馆。它把海留在窗外，只带走了屋里的一点光。'],
+    night:['沉入第七盏灯','越过半轮月','藏在海底的信','没人肯先开口。灯塔替大家数了七次潮声，最远那艘船终于回了一下灯。'],
+    classic:['白帆初至','猫等渡船','蓝瓷第一盏','那封邀请函没有写时间，只说等帆尖擦到月亮。原来早来和迟到的都赶上了。'],
+    duel:['绯红海峡','两岸之间','红茶与晚潮','两座岬角隔海争了很久。等潮水退去，才发现它们共用一条石脊。'],
+    orbit:['轨道花园','小猫的行星仪','星环浮在茶面','有颗星星故意慢了一格。它想看清楚，身后那道光究竟是不是自己的影子。'],
+    team:['双桥之约','钟楼的搭档','分你半壶春天','造桥的人各自从岸边出发。在正中碰头时，他们把最后一块木板做成了长凳。'],
+    referee:['潮汐钟楼','第三声铃','不偏不倚','钟停了十分钟。裁判把这十分钟判给了最先注意到海鸥的人。'],
+    salon:['风起时放灯','会飞的观众席','杯中的庆典','一盏灯是一句话。大家把灯放得很慢，好给最后那盏留一块安静的夜空。'],
+    guess:['望潮台','隔窗猜明天','三片茶叶','观测簿上说今夜无雨。猫却早早收好垫子，在你身旁腾出一个位置。'],
+    solo:['纸页上的群岛','馆长下班以后','书架最后一格','你在旧书里找到一张船票。背面那行字写着，一个人也值得为自己留个靠窗的座。'],
+    mirror:['候鸟与倒影','另一边的爪印','对坐的空杯','鸟儿问水里的自己该往哪边飞。水面晃了一下，两双翅膀同时指向了故乡。'],
+    heart:['蔷薇的回信','屋脊上的邮差','第二颗方糖','她在信封里放了两片花瓣。一片替她说想见你，另一片留给你写回信。'],
+    banquet:['灯火不散场','散席后的独奏','留到最后的花','宴会散了，长桌上还留着一小盏灯。替你留座的人把它拨得亮了一点。']
+  };
+  const colors=[
+    ['#132943','#208193','#ffc080','#f47c61'],['#10213e','#195174','#9ad9ce','#ff9c59'],
+    ['#17466a','#38a5ad','#ffdf93','#f28c53'],['#40223f','#93435b','#fd895a','#f15250'],
+    ['#171f48','#555296','#f19d95','#b481d5'],['#102e41','#306968','#e9d987','#ec9959'],
+    ['#24244e','#556b8b','#ffc585','#c66870'],['#123a55','#438a91','#fdd294','#ed7761'],
+    ['#132846','#3977a6','#abd8e1','#f39e4d'],['#44213e','#905557','#f6ca77','#b96f46'],
+    ['#161f47','#516797','#e7baca','#5cc1cd'],['#4d2042','#964965','#ffb493','#d83b61'],
+    ['#23213d','#774462','#ffc06f','#db5750']
+  ];
+  // 三幅画共用一个主题。从牌桌走到侧厅，会读到同一晚的另外两段见闻。
+  const sideNotes=[
+    ['守桥的人问猫，最后一班船开走了，你在等谁？猫把尾巴挪开一点，露出一小方还温着的屋瓦。','两只水鸟把落日晚霞折成翅膀。它们一低头，杯口就泛起一圈金光。'],
+    ['钟楼偷走了半轮月，藏在分针背后。猫每等一分钟，墙上的影子就长出一点耳朵。','信封在水底躺了七年。你刚说出她的名字，封口的玫瑰就开了。'],
+    ['热气球的篮子里只放着一只空碗。每到一个港口，就有人往里面添一条鱼。','摩天轮转过一圈，杯里那片茶叶也转过一圈。第一次来的客人说，想再坐一次。'],
+    ['望远镜借给了对岸。今晚谁先眨眼，只有坐在中间的猫才知道。','鲸鱼翻身的时候，两岸的茶都荡出一点。大家只好挨得近些，合用一块餐巾。'],
+    ['猫用爪子拨开书页，掉出一小串星星。它把最亮的一颗推给了你。','海上的灯塔一明一暗。你舀起杯中那束光，发现它恰好是今晚缺的那颗星。'],
+    ['两只水鸟轮流衔着一根细枝。猫守了一夜，想看看它们会把家安在哪一岸。','帆船带来一包新茶。船长说，冲第一遍给自己，第二遍要分给那个肯等你的人。'],
+    ['信里是一张空白的裁决书。猫想了很久，在两边各按下一枚同样大小的爪印。','两座山把晚霞分得很匀，只有壶嘴偏向你这边。她轻声说，这杯算我请。'],
+    ['猫有一张整晚的票。每转到最高处，它就看一眼牌桌，看看刚才那句话是谁说的。','几个人把杯子碰在一起。远处那颗星也摇了摇，像是终于轮到它发言。'],
+    ['那道白浪会变成鲸鱼吗？猫把爪子压在答案上，等你猜完才放开。','三片茶叶浮在杯里，两片向左，一片向右。你们沿桥走到尽头，果然看见了分岔的路。'],
+    ['守塔的猫交还了钥匙，却没关最后一盏灯。它把你借走的那本书留了个空位。','钟声响过，书架后传来杯碟轻碰的声音。原来还有人和你读到了同一页。'],
+    ['小船驶过时，猫隔着水朝船尾挥爪。倒影也朝它挥了一下，慢了半拍。','气球一只接一只升空。她给对面的空杯里也添了茶，说等落地就有人来。'],
+    ['猫叼着回信翻过两座山。到你窗前时，它把信藏到身后，先讨了一声晚安。','她用望远镜找你说的那颗星。等她回过头，第二颗方糖已经在你的杯子里化开了。'],
+    ['乐队收起了琴，猫却还在跟着星环打拍子。那首曲子只剩你听得见。','收桌的人把最后一朵花夹进书里。明天翻到这一页，还会闻到今晚的茶香。']
+  ];
+  const record=(id,wing)=>{
+    const i=rooms.indexOf(id),zone=wings.indexOf(wing);
+    if(i<0||zone<0)return null;
+    return {id,wing,i,zone,key:id+'.'+wing,title:titles[id][zone],story:zone?sideNotes[i][zone-1]:titles[id][3]};
+  };
+  function rng(seed){
+    let n=seed|0;
+    return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+  }
+  const tau=Math.PI*2;
+  function pen(c){
+    const ink=(fill,stroke,width=2,p)=>{
+      if(fill){c.fillStyle=fill;p?c.fill(p):c.fill()}
+      if(stroke){c.strokeStyle=stroke;c.lineWidth=width;p?c.stroke(p):c.stroke()}
+    };
+    const path=(d,fill,stroke,width)=>ink(fill,stroke,width,new Path2D(d));
+    const oval=(x,y,w,h,fill,stroke,width=2,a=0)=>{
+      c.beginPath();c.ellipse(x,y,w,h,a,0,tau);ink(fill,stroke,width);
+    };
+    const dot=(x,y,r,fill,stroke,width)=>oval(x,y,r,r,fill,stroke,width);
+    const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h)};
+    const line=(x,y,u,v,col,width=2)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);ink(null,col,width)};
+    const group=(x,y,s,fn,angle=0)=>{c.save();c.translate(x,y);c.rotate(angle);c.scale(s,s);fn();c.restore()};
+    const star=(x,y,r,color,angle=0)=>group(x,y,r,()=>path('M0 -1 Q.055 -.13 .22 -.1 L.78 0 Q.09 .035 .06 .38 L0 1 Q-.08 .13 -.24 .09 L-.78 0 Q-.12 -.05 -.08 -.3Z',color),angle);
+    const grad=(x,y,u,v,...colors)=>{
+      const g=c.createLinearGradient(x,y,u,v);
+      colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
+      return g;
+    };
+    return {ink,path,oval,dot,rect,line,group,star,grad};
+  }
+  function paint(c,w,h,picture,lit){
+    if(!picture||typeof Path2D==='undefined')return;
+    const {i,zone}=picture,style=(i+zone*5)%13,seed=rng(40001+i*43+zone*101);
+    const {path,oval,dot,rect,line,group,star,grad}=pen(c);
+    const [ink,mist,sand,accent]=colors[i];
+    const black='#0b2034',deep='#102c40',gold=lit?'#ffdf94':'#f4d099',ivory=lit?'#fff4c3':'#fff0cf';
+    const teal=lit?'#68d4ce':'#8ce3cf',water=lit?'#165068':mist;
+    c.save();c.scale(w/960,h/600);c.lineJoin='round';c.lineCap='round';
+    rect(0,0,960,600,grad(0,0,0,435,...(lit?[black,ink,'#21728b','#ffb371']:[ink,mist,sand])));
+    const sunX=[685,295,676,530,668,323,670,669,315,668,492,653,305][style],sunY=202+((i*37)%87);
+    const halo=c.createRadialGradient(sunX,sunY,1,sunX,sunY,260);
+    halo.addColorStop(0,lit?'#fff8e9bd':'#ffebaece');halo.addColorStop(1,'#ffcb7800');rect(0,0,960,600,halo);
+    // 天幕、星辉和同心铜线。
+    for(let j=0;j<145;j++){
+      const x=26+seed()*909,y=20+seed()*312,r=seed();
+      if(r>.917)star(x,y,4+seed()*7,ivory);
+      else dot(x,y,1+r,lit?'#fff4cbad':'#ffedbe65');
+    }
+    for(const r of [126,132,165,232])dot(sunX,sunY,r,null,'#fff3b54a',1.5);
+    dot(sunX,sunY,lit?85:100,ivory);
+    if(lit){
+      dot(sunX-28,sunY-21,77,ink);
+      star(sunX+3,sunY-5,32,gold);
+    }
+    for(let j=0;j<22;j++){
+      const y=100+seed()*249,x=seed()*1100-120;
+      group(x,y,.39+seed()*.92,()=>{
+        path('M-121 2 Q-80 0 -55 -7 Q-35 -23 -19 -12 Q15 -49 44 -15 Q78 -18 96 -5 L175 1 Q72 8 -121 2',lit?'#b8dcd625':'#fff0c941');
+        line(-91,10,92,10,'#ffefc780',1.3);
+      });
+    }
+    for(let j=0;j<3;j++){
+      c.beginPath();c.moveTo(0,502);
+      let peak=270+j*45;
+      for(let x=-10;x<=1030;x+=44){
+        const y=peak+(1-Math.abs(x-480)/490)*90+seed()*46;
+        c.lineTo(x,y);c.lineTo(x+15,y+14);
+      }
+      c.lineTo(980,504);c.closePath();c.fillStyle=[mist+'74',ink+'a9',deep][j];c.fill();
+    }
+    const level=405;
+    rect(0,level,960,200,grad(0,level,0,610,water,ink,black));
+    for(let j=0;j<365;j++){
+      const x=seed()*960,y=level+seed()*198;
+      const b=Math.abs(x-sunX)<(y-level)*.48+24;
+      line(x,y,x+4+seed()*(b?38:72),y,b?'#ffde96be':'#b5eede39',b?2+seed()*3:1+seed());
+    }
+    function gull(x,y,s){
+      group(x,y,s,()=>path('M-36 -12 Q-17 -14 0 1 Q15 -14 35 -11 Q16 -9 0 8 Q-14 -9 -36 -12',ivory));
+    }
+    function bloom(x,y,s,shade=accent){
+      group(x,y,s,()=>{
+        for(let j=0;j<8;j++)oval(27*Math.cos(j*tau/8),27*Math.sin(j*tau/8),28,14,shade,ivory,1.1,j*tau/8);
+        dot(0,0,19,ink,gold,3);star(0,0,14,ivory);
+      });
+    }
+    function beam(x,y,angle){
+      group(x,y,1,()=>path('M0 -6 L670 -100 L670 96 L0 6Z',grad(0,0,660,0,'#ffedacb0','#ffdf9300')),angle);
+    }
+    function cabin(x,y,s,col){
+      group(x,y,s,()=>{
+        rect(-39,-73,78,73,col);
+        path('M-53 -68 L-7 -109 L50 -68Z',deep,gold,2.6);
+        rect(-24,-54,14,30,gold);rect(7,-54,14,30,lit?ivory:mist);rect(-4,-18,15,18,black);
+      });
+    }
+    // 三厅交错挂画。每幅主景都有各自的剪影、透视和装饰线。
+    function whale(){
+      group(424,286,1.08,()=>{
+        path('M-284 22 Q-245 -119 -48 -84 Q83 -64 162 7 Q200 31 222 -30 Q247 -108 343 -125 Q313 -47 250 -26 Q315 -31 354 30 Q283 51 230 2 Q188 111 40 78 Q-65 167 -224 100 Q-278 84 -284 22Z',grad(0,-90,0,126,mist,deep,black),gold,4);
+        path('M-283 30 Q-143 99 -31 46 Q-43 113 -146 117 Q-254 117 -283 30Z',teal,gold,2.8);
+        for(let j=0;j<10;j++)path('M'+(-266+23*j)+' '+(49+16*Math.sin(j*.48))+' Q'+(-235+21*j)+' 95 '+(-206+j*15)+' 106',null,deep,2);
+        path('M-32 8 Q28 60 104 136 Q13 143 -55 62',ink,gold,3);
+        dot(-145,7,11,gold);dot(-143,6,7,deep);dot(-146,3,2.5,ivory);
+        for(let j=0;j<13;j++)star(-89+j*17,-14+24*Math.sin(j*.63),j%4===0?10:4,gold);
+        for(let j=0;j<7;j++)dot(-187+j*21,-110-Math.sin(.54*j)*32,j%3*3+4,null,teal,2.6);
+      },-.15);
+      for(let i=0;i<3;i++)gull(123+i*65,164-i*35,.64+i*.11);
+    }
+    function tower(clock){
+      const x=clock?423:637;
+      path('M0 498 Q234 466 312 416 L538 361 L881 429 L960 455 L960 506 Q564 449 260 517Z',black);
+      for(let k=0;k<6;k++)cabin(235+k*90,435-(k%3)*9,.6+seed()*.5,k%2?ink:accent);
+      group(x,405,1,()=>{
+        if(!clock)beam(0,-259,lit?-.25:-.13+Math.PI);
+        path('M-72 12 L-37 -240 L37 -240 L72 12Z',ivory,gold,4);
+        for(let j=0;j<3;j++){
+          const y=-212+75*j,b=40+10*j;
+          path(`M-${b} ${y} l${b*2+3} 20 l4 29 l-${b*2+12} -20 Z`,clock?ink:accent);
+        }
+        path('M0 -240 L37 -240 L72 12 H0Z','#14274563');
+        rect(-65,-241,130,12,deep);rect(-58,-250,116,8,gold);
+        rect(-40,-307,80,57,black);rect(-32,-298,64,43,gold);
+        for(let j=-1;j<2;j++)line(j*19,-299,j*19,-254,ink,4);
+        path('M-62 -307 L0 -358 L62 -307Z',accent,gold,4);star(0,-366,15,ivory);
+        path('M-15 0 V-43 A15 15 0 0 1 15 -43 V0Z',deep,gold,3);
+        if(clock){
+          dot(0,-168,73,black,gold,5);dot(0,-168,63,ink,gold,1);
+          for(let k=0;k<12;k++)dot(51*Math.cos(k*tau/12),-168+51*Math.sin(k*tau/12),3.7,gold);
+          line(0,-168,lit?30:-35,-191,ivory,5);line(0,-168,7,-125,ivory,4);dot(0,-168,7,gold);
+        }
+      });
+      gull(238,173,1.1);gull(170,203,.8);
+    }
+    function sail(x,y,s,flip){
+      group(x,y,s,()=>{
+        if(flip)c.scale(-1,1);
+        path('M-198 -32 Q-26 0 201 -44 L138 16 H-149Z',black,gold,4);
+        line(-16,-13,-16,-321,gold,7);line(97,-21,97,-235,gold,6);
+        path('M-27 -305 Q-105 -232 -190 -54 Q-81 -78 -27 -41 Q-78 -144 -27 -305Z',grad(-165,-169,-35,-135,sand,ivory),gold,3);
+        path('M-6 -299 Q4 -123 6 -38 Q47 -74 90 -55Z',accent,gold,2);
+        path('M106 -215 Q187 -147 203 -72 Q152 -83 108 -63Z',ivory,gold,3);
+        path('M-21 -320 Q38 -348 74 -310 L45 -313 L66 -296 Q14 -319 -21 -297Z',accent);
+        for(let j=-3;j<4;j++)dot(j*38,-10,5,ivory);
+        star(-95,-132,33,ink);
+        oval(0,22,201,5,'#ffefc580');
+      });
+    }
+    function planet(){
+      const x=418,y=247;
+      group(x,y,1,()=>{
+        for(let j=0;j<3;j++)oval(0,0,301+j*55,95+j*16,null,j?gold+'85':gold,2.6);
+        dot(0,0,152,grad(-10,-150,12,153,gold,accent,mist,ink),ivory,3);
+        c.save();c.beginPath();c.arc(0,0,152,0,tau);c.clip();
+        for(let j=-4;j<=6;j++)path(`M-170 ${j*22-11} Q-46 ${j*22+25} 182 ${j*22-19}`,null,j%2?gold+'80':ink+'55',j%3?4:9);
+        c.restore();
+        for(const r of [265,280,294])path(`M-${r} 0 A${r} 94 0 0 0 ${r} 0`,null,r===280?gold:ivory,r===280?12:2.5);
+        dot(-238,106,29,teal,gold,3);dot(310,-75,22,accent,gold,3);star(317,-77,12,ivory);
+      },-.33);
+    }
+    function bridge(){
+      const stone=grad(0,223,0,475,accent,ink,black);
+      for(let k=0;k<2;k++){
+        group(479,258+k*65,k?.96:1.12,()=>{
+          path('M-506 -14 H506 V135 H464 C405 -12 104 -16 47 135 H-47 C-104 -16 -405 -12 -464 135 H-506Z',stone,gold,4);
+          line(-506,-23,506,-23,gold,4);
+          for(let j=-12;j<=12;j++)line(j*41,-23,j*41,-51,deep,6);
+          line(-506,-48,506,-48,accent,6);
+          for(const dx of [-390,0,390]){
+            rect(dx-35,-97,70,80,black);
+            path(`M${dx-63} -96 l63 -58 63 58Z`,ink,gold,3);rect(dx-14,-82,28,53,gold);
+          }
+        });
+      }
+      sail(655,480,.305,false);
+    }
+    function balloon(x,y,s){
+      group(x,y,s,()=>{
+        path('M-37 116 Q-153 0 -127 -90 C-93 -212 93 -212 127 -90 Q153 0 37 116Z',accent,ivory,4);
+        path('M-26 116 Q-157 -140 0 -184 Q-62 -80 -8 116Z M26 116 Q157 -140 0 -184 Q62 -80 8 116Z',ivory,gold,2);
+        path('M-123 -76 Q0 0 123 -76 Q122 -48 107 -20 Q0 46 -107 -20Z',deep,gold,4);
+        for(let n=-2;n<=2;n++)star(n*43,-15-5.7*n*n,14,gold);
+        line(-37,116,-21,158,gold,4);line(37,116,21,158,gold,4);rect(-23,155,46,31,ink);rect(-26,155,52,7,ivory);
+      });
+    }
+    function scope(){
+      group(550,340,.95,()=>{
+        path('M-65 179 L23 -67 L104 177 M23 -67 L-2 200',null,black,20);
+        path('M-65 179 L23 -67 L104 177 M23 -67 L-2 200',null,gold,5);
+        group(23,-71,1,()=>{
+          rect(-215,-14,430,28,ink);rect(-163,-31,349,62,accent);rect(-259,-50,232,100,deep);
+          for(const x of [-261,-214,-42,-19,132,177]){const h=x<-35?56:36;rect(x,-h,12,h*2,gold)}
+          oval(-260,0,16,53,teal,ivory,3);
+          star(-118,0,32,gold);
+        },.58);
+        dot(23,-45,32,ink,gold,5);dot(23,-45,14,gold);
+      });
+      path('M0 542 Q343 432 960 515 V610 H0Z',deep);
+      for(let j=0;j<6;j++)gull(108+j*46,336-Math.sin(j)*21,.57);
+    }
+    function book(){
+      group(476,391,1,()=>{
+        path('M0 61 Q-109 -17 -306 18 L-294 -125 Q-97 -182 0 -42 Q104 -178 273 -138 L318 28 Q111 -21 0 61Z',accent,gold,6);
+        for(let k=0;k<2;k++){
+          c.save();if(k)c.scale(-1,1);
+          for(let j=0;j<5;j++)group(0,-j*8,1,()=>{
+            path('M0 28 Q-97 -64 -269 -9 L-251 -124 Q-92 -160 0 -35Z',ivory,ink,2);
+          });
+          for(let j=0;j<5;j++)path(`M-203 ${-138+j*14} q88 -2 162 44`,null,mist,3);
+          c.restore();
+        }
+      });
+      for(let j=0;j<8;j++){
+        const x=236+j*62,y=136+Math.sin(j*1.6)*51;
+        group(x,y,.32+j*.045,()=>{
+          path('M-39 -38 Q0 -21 46 -37 L30 30 Q0 54 -44 22Z',j%2?gold:ivory,accent,3);
+          for(let n=-1;n<2;n++)line(-22,n*12,26,n*12,mist,3);
+        },j*.42-.7);
+      }
+    }
+    function swan(x,y,s,flip){
+      group(x,y,s,()=>{
+        if(flip)c.scale(-1,1);
+        path('M-103 20 Q-8 4 9 -70 C64 -196 -92 -147 -6 -225 Q42 -254 81 -209 Q64 -159 14 -186 C113 -75 77 62 -94 71 Q-207 74 -257 -74 Q-188 -94 -103 20Z',flip?teal:ivory,gold,4);
+        path('M70 -219 L118 -190 L66 -197Z',accent,black,2);dot(43,-214,5,black);
+        path('M-3 -58 Q-139 -210 -275 -167 Q-179 -128 -136 -20 Q-57 58 2 -20Z',flip?mist:sand,gold,4);
+        for(let j=0;j<5;j++)path(`M-${91+j*19} -${45+j*24} Q-41 -35 -16 -40`,null,ivory,3);
+      });
+    }
+    function rose(x,y,s){
+      group(x,y,s,()=>{
+        path('M-169 -92 L0 58 L169 -92 L184 130 H-184Z',ivory,gold,4);
+        path('M-164 -95 L0 -214 L165 -95 L0 54Z',ink,gold,3);
+        for(let j=0;j<8;j++){
+          const a=j*tau/8;
+          oval(92*Math.cos(a),-84+48*Math.sin(a),88,33,teal,ivory,2,a);
+        }
+        for(let j=0;j<18;j++){
+          const a=j*2.41,r=114-j*6;
+          oval(.68*r*Math.cos(a),-92+.68*r*Math.sin(a),r*.75,r*.49,j%2?accent:'#cd455d','#ffcaa0',3,a+.9);
+        }
+        path('M-185 128 L0 -18 L185 128Z',sand,accent,3);
+        dot(0,24,37,accent,gold,3);star(0,24,24,ivory);
+      },-.12);
+    }
+    function carnival(){
+      group(423,288,1.04,()=>{
+        path('M-99 146 L0 -12 L109 146',null,black,25);
+        for(const r of [164,151,100,44])dot(0,0,r,null,gold,4);
+        for(let j=0;j<16;j++){
+          const x=Math.cos(j*tau/16)*164,y=Math.sin(j*tau/16)*164;
+          line(0,0,x,y,ivory,3);dot(x,y,21,j%2?accent:teal,gold,3);dot(x,y,9,black);
+          star(x*1.2,y*1.2,9,ivory);
+        }
+        dot(0,0,38,black,gold,5);star(0,0,31,gold);
+      });
+      for(let j=0;j<12;j++)cabin(68+j*82,461,.66+seed()*.2,j%2?accent:mist);
+    }
+    function cape(){
+      for(let j=0;j<2;j++){
+        c.save();if(j)c.transform(-1,0,0,1,960,0);
+        const cliff=j?'M0 92 L125 109 195 228 291 255 321 360 439 445 0 461Z':'M0 157 L94 143 141 194 295 203 374 403 0 467Z';
+        path(cliff,grad(0,165,104,412,accent,ink,black),sand,5);
+        c.clip(new Path2D(cliff));
+        for(let k=0;k<13;k++)line(k*30,144,100+k*30,459,'#ffb48e59',seed()*27);
+        c.restore();
+      }
+      sail(497,455,.52,false);gull(325,162,1);gull(386,120,.8);
+    }
+    if(zone){c.save();c.translate(zone===1?151:42,zone===1?34:57);c.scale(.83,.83)}
+    [whale,()=>tower(false),()=>{sail(414,430,1.05,false);sail(723,464,.49,true);gull(622,108,.87)},cape,planet,bridge,
+      ()=>tower(true),()=>{balloon(404,252,.91);balloon(672,342,.47);balloon(198,312,.31)},scope,book,
+      ()=>{swan(385,373,.81,false);swan(575,373,.81,true)},()=>rose(436,294,1.09),carnival][style]();
+    if(zone)c.restore();
+    // 西厅以猫和栏杆为前景；东厅有茶器和应季花枝。
+    if(zone===1){
+      rect(0,490,960,110,black);rect(0,490,960,7,gold);rect(0,505,960,12,accent);
+      for(let j=1;j<=12;j++){rect(j*75,516,18,86,ink);dot(j*75+9,541,5,gold)}
+      group(160,493,.94,()=>{
+        path('M-43 3 C-160 3 -110 -121 -199 -83 C-206 -47 -178 -70 -161 -27 Q-128 53 -25 27Z',black,gold,2);
+        path('M-68 1 Q-92 -85 -46 -143 L-67 -164 L-64 -257 L-21 -225 Q18 -235 46 -221 L94 -242 L70 -163 L46 -148 Q99 -69 91 0Z',black,gold,3.5);
+        path('M-52 -144 Q11 -107 64 -145 L68 -123 Q32 -83 -55 -122Z',accent,gold,2);
+        dot(49,-109,13,gold);star(46,-108,7,ink);
+        line(64,-177,103,-183,gold,2);line(64,-167,111,-165,gold,2);
+        for(let j=0;j<4;j++)star(74+j*31,-251-seed()*37,6+seed()*7,ivory);
+      },-.045*i+.22);
+    }else if(zone===2){
+      path('M0 558 Q442 425 960 479 V600 H0Z',deep);
+      group(738,484,1,()=>{
+        for(let j=0;j<5;j++){
+          const a=seed()*1.8+.14;
+          group(65,0,1,()=>{
+            path('M0 0 Q-8 -155 44 -231',null,teal,5);
+            oval(-10,-129,68,16,water,teal,2,.93);oval(38,-141,51,14,mist,teal,2,-.92);
+            bloom(45,-232,.46+.45*seed(),j%2?accent:gold);
+          },a-1);
+        }
+        oval(-25,23,166,25,ink,gold,4);oval(-25,12,151,21,ivory);
+        oval(70,-58,40,36,null,ink,17);oval(70,-58,40,36,null,gold,7);
+        path('M-141 -103 L57 -103 Q52 56 -40 20 Q-130 55 -141 -103Z',ink,gold,4);
+        oval(-42,-103,99,19,ivory,gold,5);oval(-42,-102,84,12,accent);
+        for(let j=-1;j<=1;j++)star(-43+j*44,-46,14-4*Math.abs(j),gold);
+        for(let j=0;j<3;j++)path(`M${-24-j*21} -132 q-32 -30 0 -72 t-11 -63`,null,'#fff7d5a4',4);
+      });
+    }else{
+      path('M0 472 L42 482 148 542 274 547 459 605 H-2Z M960 469 L850 511 721 549 574 606 H960Z',black);
+      for(let k=0;k<2;k++){
+        c.save();if(k)c.transform(-1,0,0,1,960,0);
+        for(let j=0;j<17;j++){
+          const x=10+seed()*265,r=35+seed()*53;
+          oval(x,495+x*.36-seed()*53,11+seed()*9,r,ink,water,2,-.15+seed());
+          if(j%4===0)star(x,420+x*.36,r*.19,gold);
+        }
+        c.restore();
+      }
+    }
+    for(let j=0;j<1400;j++){
+      const x=seed()*960,y=seed()*600;
+      rect(x,y,1+seed()*2,1,seed()>.5?'#ffeed926':'#0a153229');
+    }
+    for(const inset of [14,22]){
+      c.strokeStyle=inset===14?gold:gold+'90';c.lineWidth=inset===14?3:1;
+      c.strokeRect(inset,inset,960-inset*2,600-inset*2);
+    }
+    for(const [x,y] of [[30,30],[930,30],[30,570],[930,570]]){
+      dot(x,y,19,deep,gold,2);star(x,y,16,gold);
+    }
+    for(const x of [370,480,590])star(x,553,x===480?21:10,ivory);
+    line(388,553,459,553,gold,1);line(500,553,576,553,gold,1);
+    c.restore();
+  }
+  function fabric(c,w,h,i){
+    if(typeof Path2D==='undefined')return;
+    const {path,oval,dot,rect,line,group,star,grad}=pen(c);
+    const [dark,base,,edge]=colors[i];
+    c.save();c.scale(w/256,h/512);
+    rect(0,0,256,512,grad(0,0,0,512,'#101d34',dark,base,dark));
+    rect(0,0,256,512,'#0a1c34a6');
+    const stitch='#9ce7e832',wire='#ffdc992b';
+    for(let u=-1;u<=5;u++)for(let j=-1;j<=4;j++){
+      const x=j*128+(u%2)*64,y=58+u*96;
+      group(x,y,.99,()=>{
+        path('M-63 0 Q-13 -27 0 -91 Q13 -27 63 0 Q13 27 0 91 Q-13 27 -63 0Z',null,stitch,1.2);
+        for(const s of [-1,1]){
+          c.save();c.scale(s,1);
+          path('M0 38 Q42 19 23 -16 Q4 -28 9 -4 Q11 3 16 -1 Q20 -6 14 -10',null,wire,1.8);
+          path('M0 -20 C-3 -46 20 -42 12 -26 Q7 -20 0 -20Z',edge+'33',wire,1.2);
+          c.restore();
+        }
+        star(0,3,i%2===0?15:11,'#ffdd9c55');
+        dot(0,51,2.5,'#ffbd6d55');
+      });
+    }
+    for(const y of [0,512])group(0,y,1,()=>{
+      if(y)c.scale(1,-1);
+      rect(0,0,256,24,'#0c193b8e');
+      for(const a of [5,19,24])line(0,a,256,a,'#e2b9779c',1.7);
+      for(let j=0;j<8;j++)star(16+j*32,12,5,'#f2cc88a1');
+    });
+    c.restore();
+  }
+  function vault(c,w,h,i){
+    if(typeof Path2D==='undefined')return;
+    const {path,oval,dot,rect,line,group,star,grad}=pen(c);
+    const [dark,base]=colors[i],gold='#ca9560',trim='#96704f';
+    c.save();c.scale(w/420,h/420);
+    rect(0,0,420,420,grad(0,0,420,420,'#201b35',dark,'#261c32'));
+    const glow=c.createRadialGradient(210,210,8,210,210,229);
+    glow.addColorStop(0,base+'bc');glow.addColorStop(1,'#14152900');rect(0,0,420,420,glow);
+    for(let k=0;k<3;k++){
+      c.lineWidth=k===0?7:2;c.strokeStyle=k===1?gold:trim;
+      c.strokeRect(7+9*k,7+9*k,406-18*k,406-18*k);
+    }
+    group(210,210,1,()=>{
+      for(let n=0;n<4;n++){
+        c.rotate(tau/4);
+        path('M-185 -45 Q-148 -76 -144 -145 Q-76 -148 -45 -185 L-185 -185Z',dark,gold,2);
+        path('M-175 -93 Q-162 -161 -94 -175 M-147 -110 L-115 -115 -110 -147',null,trim,3);
+        star(-151,-151,17,gold,.8);
+        for(const dx of [-61,0,61])star(dx,-162,dx?8:19,gold);
+      }
+      for(const radius of [139,131,91,58,31])dot(0,0,radius,null,radius===91?trim:gold,radius===131?3:1.4);
+      for(let n=0;n<16;n++){
+        c.rotate(tau/16);
+        const l=n%2?84:121;
+        path('M0 0 L-18 -43 L0 -'+l+' L18 -43Z',n%2?dark:base,gold,1.5);
+        path('M0 0 L0 -'+l+' L18 -43Z','#291c395c');
+        dot(0,-100,3,gold);
+      }
+      dot(0,0,33,dark,gold,3);
+      star(0,0,26,'#f2cc8d');
+    });
+    c.restore();
+  }
+  return {rooms,wings,record,paint,fabric,vault};
+})();
+
 /* 对议牌 — locally bundled Three.js; geometry, textures and lighting are generated here. */
 (()=>{
 'use strict';
@@ -6910,8 +7397,95 @@ function garland(x1,x2,y,z,n){
   }
  }
 }
+// 墙纸和藻井复用两张纹理；换厅时重绘，漫游时只使用静态批次。
+const gallery=window.InnGallery;
+let wallpaper,ceiling,decorIndex=-1;
+const frames=new Map();
+const frameW=3.44,frameH=frameW*5/8;
+function hangFrames(){
+ // 靠近同一堵隔墙的画各朝自己的厅。定位、点选和换画共用这一组坐标。
+ const mounts=[['main',-8.78,half],['west',-9.06,-half],['east',9.06,half]];
+ const z=6.32,y=3.23;
+ const panels=new T.Group();group.add(panels);
+ for(const [wing,x,yaw] of mounts){
+  const map=surface(640,400,()=>{});
+  const picture=keep(new T.MeshBasicMaterial({map,toneMapped:false,fog:false}));
+  nest(x,y,z,yaw,()=>{
+   box(0,0,.081,frameW+.36,frameH+.36,.134,walnut);
+   box(0,0,.154,frameW+.26,frameH+.26,.04,brass,0,brushed);
+   box(0,0,.179,frameW+.19,frameH+.19,.03,ink);
+   for(const j of [-1,1]){
+    box(0,j*(frameH/2+.04),.197,frameW+.115,.032,.03,gilt,0,brushed);
+    box(j*(frameW/2+.04),0,.197,.032,frameH+.115,.03,gilt,0,brushed);
+    for(const k of [-1,1])gem(j*(frameW/2+.117),k*(frameH/2+.113),.219,.093,gilt);
+    rod([j*.57,1.43,.07],[j*.57,1.51,.336],.033,brass);
+   }
+   box(0,1.53,.348,1.68,.101,.164,brass,0,brushed);
+   box(0,1.468,.352,1.54,.027,.13,0xffe3a0,0,lit);
+   const panel=plane(0,0,.199,frameW,frameH,picture);
+   panels.add(panel);
+  });
+  frames.set(wing,map);
+  hotspots.push({type:'painting',id:'art-'+wing,zone:wing,x:x+Math.sin(yaw)*.199,y,z,
+   top:1.82,radius:frameW/2,label:'赏画'});
+ }
+}
+function setPainting(wing,lit){
+ const map=frames.get(wing),item=gallery?.record(active,wing);
+ if(!map||!item)return;
+ redraw(map,(c,w,h)=>gallery.paint(c,w,h,item,lit));
+ invalidate();
+}
+function hangExhibit(id){
+ if(!gallery)return;
+ const index=gallery.rooms.indexOf(id);
+ if(index<0||decorIndex===index)return;
+ decorIndex=index;
+ redraw(wallpaper.map,(c,w,h)=>gallery.fabric(c,w,h,index));
+ redraw(ceiling.map,(c,w,h)=>gallery.vault(c,w,h,index));
+ for(const wing of gallery.wings)setPainting(wing,config.isLit?.(id+'.'+wing));
+}
+function textile(width,height){
+ const map=surface(width,height,()=>{});
+ map.wrapS=T.RepeatWrapping;
+ return keep(new T.MeshBasicMaterial({map,toneMapped:false}));
+}
+function redraw(map,draw){
+ const c=map.image,ctx=c.getContext('2d');
+ if(ctx){draw(ctx,c.width,c.height);map.needsUpdate=true}
+}
+function wallLight(x,z,yaw,accent){
+ nest(x,3.31,z,yaw,()=>{
+  box(0,0,.045,.42,1.08,.068,walnut);
+  for(const sign of [-1,1]){
+   rod([sign*.27,-.53,.11],[sign*.27,.53,.11],.02,brass,brushed,5);
+   for(const j of [-1,1])rod([sign*.27,j*.53,.11],[0,j*.92,.11],.02,gilt,brushed,5);
+   gem(0,sign*.89,.12,.098,accent);
+   drum(0,sign*.345,.21,.173,.09,brass,.167,8);
+  }
+  drum(0,0,.21,.124,.62,0xffdd9e,.124,8,lit);
+  gem(0,0,.36,.118,accent);
+ });
+}
+function ceilingPanels(){
+ const axes=[-16.95,-12.83,-8.9,-7.07,-4.37,-1.67,1.67,4.37,7.07,8.9,12.83,16.95];
+ const spans=[-9.45,-5.55,-1.75,2.2,6.37,10.5];
+ for(const x of axes.slice(1,-1)){
+  if(Math.abs(x)>=8.9)box(x,5.52,.76,.21,.24,22,honey);
+  box(x,5.393,.76,.055,.021,22,brass);
+ }
+ const slab=geom('plane',()=>new T.PlaneGeometry());
+ for(let i=1;i<axes.length;i++)for(let j=1;j<spans.length;j++){
+  const w=axes[i]-axes[i-1],h=spans[j]-spans[j-1];
+  batchPart(slab,0xffffff,axes[i]-w/2,5.64,spans[j]-h/2,w-.18,h-.33,1,half,0,0,ceiling);
+ }
+}
 function building(def){
  const sky=panorama();
+ if(gallery){
+  wallpaper=textile(256,512);ceiling=textile(420,420);decorIndex=-1;
+  ceilingPanels();hangFrames();
+ }
  // 错缝木地板，拼墙裙和顶梁。
  const planks=[0x93523f,0x844338,0x9b5943,0x9a503a,0x8b4d40,0x794139];
  for(let i=0;i<39;i++){
@@ -6928,6 +7502,15 @@ function building(def){
  function wall(x,z,len,yaw){
   nest(x,0,z,yaw,()=>{
    box(0,2.85,-.11,len,5.8,.22,wallColor);
+   if(gallery){
+    const cloth=geom('wall-'+len,()=>{
+     const g=new T.PlaneGeometry(),uv=g.attributes.uv;
+     const tiles=Math.round(len/1.82);
+     for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*tiles);
+     return g;
+    });
+    batchPart(cloth,0xffffff,0,3.29,.012,len,3.62,1,0,0,0,wallpaper);
+   }
    box(0,.71,.035,len,1.42,.08,wood);
    for(let i=0;i<len-.15;i+=.58)box(-len/2+.13+i,.73,.095,.05,1.25,.05,cherry);
    for(const y of [.1,1.41,5.18])box(0,y,.125,len,.18,.23,honey);
@@ -6951,6 +7534,9 @@ function building(def){
   sign(side<0?'西 厅  ·  游 艺':'东 厅  ·  茶 歇',side*8.51,4.79,.975,3,-side*half);
   bay(side*12.83,3.28,-9.78,6.95,0,sky);
   for(const z of [-5.7,1,7.55])bay(side*16.72,3.38,z,4.5,-side*half,sky);
+  const accent=side<0?coral:seafoam;
+  for(const z of [-2.38,4.28])wallLight(side*16.95,z,-side*half,accent);
+  for(const dx of [-2.66,2.66])wallLight(side*12.83+dx,11.6,Math.PI,accent);
   for(const z of [-5.1,2.1,8.9])pendant(side*4.18,z===2.1?4.12:3.74,z,.89);
   for(const z of [-5.7,1.76,7.39])pendant(side*12.84,4.03,z,.92);
   for(let i=0;i<3;i++)box(side*(1.67+i*2.7),5.52,.76,.2,.24,22,honey);
@@ -7396,8 +7982,8 @@ function accents(def){
   const x=side*5.4;soft(x,2.63,11.264,2.75,4.52,.176,brass);soft(x,2.63,11.15,2.55,4.29,.197,0x517d9c);
   for(let i=-2;i<=2;i++)gem(x,2.6+i*.66,10.989,.19,ivory);
  }
- if(['duel','bridge','salon','feast','heart'].includes(id))for(const s of [-1,1]){
-  nest(s*8.42,0,6.522,-s*half,()=>{
+ if(['duel','bridge','salon','feast','heart'].includes(id)){
+  nest(8.42,0,6.522,-half,()=>{
    box(0,2.98,0,2.57,3.74,.1,rug);
    for(let i=-1;i<=1;i++)gem(i*.64,3.08,.12,i?.34:.87,gilt);
    for(const yy of [1.23,4.77])box(0,yy,.08,2.66,.088,.074,brass);
@@ -7501,7 +8087,7 @@ function layout(id){
  resources=roomResources;baseGeom=new Map();dest=roomParts;
  frame=new T.Matrix4();seed=5417;wood=def.wood;rug=def.cloth;
  collisions=common.collisions.slice();hotspots=common.hotspots.slice();
- mainTable(def);accents(def);finishBatch();
+ mainTable(def);accents(def);finishBatch();hangExhibit(id);
  resources=shared;baseGeom=primitives;dest=group;
  // 每间厅拥有独立桌椅布局与探索位置。
  const eventSide=Math.random()<.5?-1:1;
@@ -7585,6 +8171,7 @@ function signal(id){
 }
 function clear(){
  if(!scene)return;
+ frames.clear();wallpaper=ceiling=null;decorIndex=-1;
  window.DeepseaPortraits?.stopWorld();
  scene.clear();group=roomParts=null;common=null;for(const r of roomResources)r.dispose?.();roomResources.clear();
  for(const r of resources)r.dispose?.();resources.clear();batch.clear();
@@ -7673,10 +8260,10 @@ function goZone(key){
 // 直达时选用碰撞盒以外的观察点，镜头看向物件中心。
 function visit(key){
  if(invited?.actor.id===key)return invite(key);
- const h=hotspots.find(v=>['prop','character'].includes(v.type)&&v.id===key);
+ const h=hotspots.find(v=>['prop','character','painting'].includes(v.type)&&v.id===key);
  if(!h||!supported||!['walk','seated'].includes(view))return false;
  if(seated!==null)stand();
- const [x,z]=({
+ const [x,z]=h.type==='painting'?[h.zone==='main'?-4.34:h.zone==='west'?-13.45:13.45,h.z]:({
   cat:[-3.93,6.29],music:[3.99,6.35],fire:[5.01,-2.11],bar:[-5.04,-1.42],glass:[.03,-7.16],light:[0,4.92],
   deepseek:[-1.831,5.723],chatgpt:[4.39,-1.81],claude:[-3.211,-5.702],gemini:[1.876,5.724],
   qianwen:[-4.085,-2.13],zhipu:[-5.8,2.384],grok:[5.591,2.297]
@@ -7736,6 +8323,16 @@ function updateCamera(){
   let best=null,dist=2.65;
   for(const h of hotspots){
    const d=Math.hypot(position.x-h.x,position.z-h.z);
+   if(h.type==='painting'){
+    // 在观画位置，E 键应选中画面，别让旁边的橘猫或沙发遮住画心。
+    if(h.zone===zone()&&d<6){
+     const p=project(h);
+     if(p&&Math.abs(p.x-frameBox().cols/2)<.82*p.radius&&Math.abs(p.y-frameBox().rows/2)<.54*p.radius){
+      best=h;break;
+     }
+    }
+    continue;
+   }
    if(d>2.65)continue;
    const toward=((position.x-h.x)*Math.sin(look.yaw)+(position.z-h.z)*Math.cos(look.yaw))/Math.max(.1,d);
    if(toward<-.32&&(d>1.02||h.type==='door'))continue;
@@ -7765,18 +8362,26 @@ function atClient(x,y){
 }
 function objectAt(x,y){
  if(blocked||view!=='walk')return null;
- let best=null,score=1.1;
+ let best=null,score=1.1,painting=null;
  for(const h of hotspots){
   if(h.type==='event'&&eventConsumed)continue;
   const spot=h.zone??(h.x< -9?'west':h.x>9?'east':'main');
   if(zone()!==spot)continue;
+  if(h.type==='painting'){
+   // 斜看时按实际画框平面拾取，避免用一个外接圆误触隔壁的沙发。
+   const f=frameBox(),eye=camera.position;
+   const ray=new T.Vector3(2*x/f.cols-1,1-2*y/f.rows,.5).unproject(camera).sub(eye);
+   const k=(h.x-eye.x)/ray.x;
+   if(k>0&&Math.abs(eye.y+k*ray.y-h.y)<=frameH/2+.15&&Math.abs(eye.z+k*ray.z-h.z)<=frameW/2+.15)painting=h;
+   continue;
+  }
   const p=project(h);if(!p||p.dist>20)continue;
   const dx=(x-p.x)/p.radius,dy=(y-p.y)/p.radius;
   const height=h.type==='character'?1.88:h.type==='table'||h.type==='sofa'?.48:h.type==='arcade'?1.26:1;
   const d=Math.hypot(dx,dy/height)+p.dist*.006;
   if(d<score){score=d;best=h}
  }
- return best;
+ return best||painting;
 }
 function useTarget(h){
  if(!h||view!=='walk'||blocked||!hotspots.includes(h))return false;
@@ -7824,7 +8429,8 @@ function drawMarkers(){
    const top=frameBox().rows<500?65:narrow?77:84;
    // 横屏时游戏机的上沿离菜单很近，标签下移到机器面板内。
    if(station&&p.y>=-10&&p.y<top)p.y=top+5;
-   if(p.x<10||p.x>frameBox().cols-10||p.y<top||p.y>frameBox().rows-113)show=false;
+   const bottom=h.type==='painting'&&frameBox().rows<500?77:113;
+   if(p.x<10||p.x>frameBox().cols-10||p.y<top||p.y>frameBox().rows-bottom)show=false;
    p.x=Math.max(border,Math.min(frameBox().cols-border,p.x));
    if(rects.some(([x,y])=>Math.abs(x-p.x)<(station?91:82)&&Math.abs(y-p.y)<38))show=false;
    if(show)rects.push([p.x,p.y]);
@@ -7832,7 +8438,7 @@ function drawMarkers(){
   if(el.hidden===show)el.hidden=!show;
   if(!show)continue;
   if(h.type==='sofa')sofaInView=true;
-  const value=(station?'▶　':h.type==='event'?'✦ ':h.type==='prop'?'◇ ':'')+label;
+  const value=(station?'▶　':h.type==='event'?'✦ ':h.type==='painting'?(near===h&&!narrow?'E · ':'✧ '):h.type==='prop'?'◇ ':'')+label;
   if(el.textContent!==value)el.textContent=value;
   el.style.transform='translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) translate(-50%,-50%)';
  }
@@ -7981,7 +8587,9 @@ function init(opts={}){
  window.addEventListener('resize',resize);window.addEventListener('blur',()=>{keys.clear();move={x:0,y:0};drag=null});
  document.addEventListener('keydown',e=>{if(document.querySelector('dialog.pad-editor[open]'))return;if(!blocked&&e.code==='KeyM'&&!e.target.closest?.('input,textarea,select')){e.preventDefault();toggleMap()}if(blocked||view!=='walk'||e.target.closest?.('input,textarea,select'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);e.preventDefault()}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  document.addEventListener('keyup',e=>keys.delete(e.code));
+ let tapped=null;
  canvas.addEventListener('pointerdown',e=>{
+  tapped=null;
   if(blocked||!['walk','seated'].includes(view)||e.button!==0)return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId);
  });
@@ -7999,13 +8607,19 @@ function init(opts={}){
  const end=e=>{
   if(drag?.id!==e.pointerId)return;
   const tap=!drag.moved&&e.type==='pointerup';drag=null;canvas.style.cursor='grab';
-  if(tap)useTarget(atClient(e.clientX,e.clientY));
+  if(tap)tapped=atClient(e.clientX,e.clientY);
  };
+ // 等浏览器的 click 落到原画布再打开面板。触屏在 pointerup 后还会派发一次点击，
+ // 此时若已渲染新面板，手指下方的按钮会被意外按下。
+ canvas.addEventListener('click',()=>{
+  const target=tapped;tapped=null;
+  if(target)useTarget(target);
+ });
  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  canvas.addEventListener('pointerleave',()=>{focus=null});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();supported=false;config.onStatus?.('lost')});canvas.addEventListener('webglcontextrestored',()=>{location.reload()});config.onStatus?.('ready');return true;
 }
-window.DeepseaWorld={SCENES,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
+window.DeepseaWorld={SCENES,setPainting,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
 })();
 
 /* 七席共用一个播放器。菜单、剧情和牌桌走原生透明 WebP，漫游仅更新镜头前的一张贴图。 */
@@ -9576,6 +10190,7 @@ const Deepsea=(()=>{
    <div class="inn-options">
     ${btn('沙发邀约','@inviteList','','primary')}${btn('调整摇杆','@adjustPad')}${btn('切换厅室','@rooms')}${btn('小游戏 · 游玩簿','@playBook')}
     ${btn('缩放与画面比例','@screenOptions')}${btn('酒馆表情','@innFaces')}
+    ${galleryButton()}${btn('欣赏立绘','@gallery','0')}
     ${World?.supported?btn('逛逛酒馆','@wander')+btn(p.economy?'画质 · 流畅优先':'画质 · 自动','@quality'):''}
     ${btn('音乐 · 留声机','@music')}${btn('航海手记','@journal')}
     ${btn('保存进度','@quicksave')}${btn('切换存档','@saves')}
@@ -9613,11 +10228,74 @@ const Deepsea=(()=>{
   header.querySelector('button').insertAdjacentHTML('beforebegin',btn('看全景','@sofaView','','small'));
   header.querySelector('[data-a="@sofaView"]').setAttribute('aria-expanded','true');
  }
+ // 只保存画作的编号和昼夜偏好。各存档共用本机画册，不改旧存档结构。
+ const exhibition=window.InnGallery,wingNames=['主厅','西厅','东厅'];
+ const artBook=new Map();
+ for(const id of exhibition?.rooms||[])for(const wing of exhibition.wings){
+  const item=exhibition.record(id,wing);
+  artBook.set(item.key,item);
+ }
+ const savedArt=readKey('gallery');
+ const artSet=list=>new Set(Array.isArray(list)?list.filter(k=>artBook.has(k)):[]);
+ const seenArt=artSet(savedArt?.seen),nightArt=artSet(savedArt?.night);
+ const saveArt=()=>store('gallery',{seen:[...seenArt],night:[...nightArt]});
+ const galleryButton=()=>exhibition?btn(`鲸灯画廊 <small>${seenArt.size} / ${artBook.size}</small>`,'@exhibition','','art-entry'):'';
+ function paintCanvas(canvas,item){
+  const ctx=canvas.getContext('2d');
+  if(ctx)exhibition.paint(ctx,canvas.width,canvas.height,item,nightArt.has(item.key));
+ }
+ function galleryPage(id){
+  if(!exhibition)return;
+  const {rooms,wings}=exhibition;
+  if(!rooms.includes(id))id=rooms.includes(locationId)?locationId:'hall';
+  const i=rooms.indexOf(id),items=wings.map(w=>exhibition.record(id,w));
+  const walk=screen==='world'&&World?.supported&&World.ready;
+  const progress=id=>wings.filter(w=>seenArt.has(id+'.'+w)).length;
+  const choices=rooms.map((r,n)=>`<option value="${r}" ${r===id?'selected':''}>${String(n+1).padStart(2,'0')}　${placeName(r)}　${progress(r)}/3</option>`).join('');
+  show('exhibition','鲸灯画廊',`<div class="art-heading"><span>${seenArt.size===artBook.size?'已集齐全套':'已欣赏'} · ${seenArt.size} / ${artBook.size}</span><small>点画看故事，切换昼夜</small></div>
+   <div class="art-nav"><button type="button" class="btn" data-a="@exhibition" data-v="${rooms[(i+rooms.length-1)%rooms.length]}" aria-label="上一厅">‹</button>
+    <select aria-label="选择厅室" id="art-room">${choices}</select>
+    <button type="button" class="btn" data-a="@exhibition" data-v="${rooms[(i+1)%rooms.length]}" aria-label="下一厅">›</button></div>
+   ${items.map(p=>`<div class="art-line">
+    <button type="button" class="art-preview" data-a="@painting" data-v="${p.key}"><canvas width="288" height="180" aria-hidden="true"></canvas><span><small>${wingNames[p.zone]}　${seenArt.has(p.key)?'✓ 已赏':'待赏'}</small><b>${p.title}</b></span></button>
+    ${walk?btn('到画前','@findArt',p.key,'small'):''}</div>`).join('')}
+   <p class="art-caption">${walk?'选「到画前」可以走到画作所在的厅室。':''}画册进度保存在本机。</p>`,'inn-modal art-modal');
+  overlay.querySelector('#art-room').onchange=e=>galleryPage(e.target.value);
+  overlay.querySelectorAll('.art-preview canvas').forEach((c,n)=>paintCanvas(c,items[n]));
+ }
+ function displayArt(key){
+  const p=artBook.get(key);if(!p)return;
+  if(!seenArt.has(key)){seenArt.add(key);saveArt()}
+  show('painting',p.title,`<div class="art-heading"><span>${placeName(p.id)} · ${wingNames[p.zone]}</span><small>藏画　${seenArt.size} / ${artBook.size}</small></div>
+   <button type="button" class="art-print" data-a="@relight" data-v="${p.key}" aria-label="轻点画面切换昼夜"><canvas width="960" height="600" aria-hidden="true"></canvas></button>
+   <p class="art-story">${esc(p.story)}</p>
+   <div class="art-buttons">${btn('回画廊','@exhibition',p.id)}${btn('切换昼夜','@relight',p.key,'primary')}</div>`,'inn-modal art-modal art-detail');
+  drawPrint(p);
+ }
+ function drawPrint(p){
+  const canvas=overlay.querySelector('.art-print canvas');if(!canvas)return;
+  paintCanvas(canvas,p);
+  const label=nightArt.has(p.key)?'回到白昼':'点亮夜景';
+  canvas.parentNode.setAttribute('aria-label',p.title+' · '+label);
+  overlay.querySelector('.art-buttons .primary').textContent=label;
+ }
+ function relight(key){
+  const p=artBook.get(key);if(!p||panel!=='painting'||overlay.querySelector('.art-print')?.dataset.v!==key)return;
+  if(nightArt.has(key))nightArt.delete(key);else nightArt.add(key);
+  saveArt();drawPrint(p);
+  if(p.id===locationId)World?.setPainting?.(p.wing,nightArt.has(key));
+ }
+ function findArt(key){
+  const p=artBook.get(key);
+  if(!p||screen!=='world'||!World?.ready)return;
+  if(p.id!==locationId)enterWorld(p.id);
+  route('@visit','art-'+p.wing);
+ }
  function wander(){
   show('wander','逛逛酒馆',`<p class="parlor-rule">选个地方或一位角色，走近后点击或按 E 互动。</p>${btn('沙发邀约 · 选一位朋友聊剧情','@inviteList','','primary sofa-link')}<div class="inn-options">
     ${corners.map(([id,title,detail])=>btn(`<b>${title}</b><small>${detail}　›</small>`,'@visit',id)).join('')}</div>
     <div class="visit-friends">${cast.map(([id,name])=>btn(`<span><img data-art="${id}" alt=""></span>${name}`,'@visit',id)).join('')}</div>
-    <p class="parlor-note">也能自由走动。左右侧厅各有两台游戏机。</p>`,'inn-modal');
+    ${galleryButton()}<p class="parlor-note">左右侧厅各有两台游戏机。轻点墙上的画可以赏画。</p>`,'inn-modal');
  }
  const shoreLetters=[
   '下次你来的时候，记得看看最靠窗的杯子。我给你留了一颗方糖。',
@@ -9667,7 +10345,7 @@ const Deepsea=(()=>{
   document.body.classList.toggle('sofa-conversation',args[0]==='sofaStory');
   InnPad.release();
   if(panel==='film')leaveFilm();
-  if(['music','manual','help','settings','saves','inviteList','sofaStory'].includes(args[0]))toast.hidden=true;
+  if(['music','manual','help','settings','saves','inviteList','sofaStory','painting','exhibition'].includes(args[0]))toast.hidden=true;
   if(args[0]!=='mini')arcade.stop();World?.setBlocked(true);return old.show(...args)};
  closePanel=function(){
   if(panel==='sofaStory'){World?.dismissGuest?.();document.body.classList.remove('sofa-conversation')}
@@ -9706,6 +10384,7 @@ const Deepsea=(()=>{
    if(used.length){s.log.push('航程发现生效：'+used.join('、')+'（本机第一席）。');save();render();say('探索增益已用于本局：'+used.join('、'))}
   }
   function interact(h){
+   if(h?.type==='painting')return displayArt(locationId+'.'+h.zone);
    if(h?.type==='sofa')return inviteList(h.id);
    if(!h)return false;
    if(h.type==='arcade')return arcade.start(h.id);
@@ -10075,6 +10754,10 @@ const Deepsea=(()=>{
    case '@playBook':return arcade.guide();
    case '@innMenu':return innMenu();
    case '@wander':return wander();
+   case '@exhibition':return galleryPage(v);
+   case '@painting':return displayArt(v);
+   case '@findArt':return findArt(v);
+   case '@relight':return relight(v);
    case '@adjustPad':return InnPad.open();
    case '@screenOptions':return InnDisplay.menu();
    case '@innFaces':return innFaces();
@@ -10180,7 +10863,7 @@ const Deepsea=(()=>{
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.defaultPrevented&&screen==='world'&&!panel)rooms()});
  let lastMovePersist=0;
  const onMove=p=>{const prof=profile();prof.world=p;prof.spots=prof.spots||{};if(p?.scene)prof.spots[p.scene]={x:p.x,z:p.z,yaw:p.yaw||0};if(Date.now()-lastMovePersist>1500){lastMovePersist=Date.now();persist()}};
- World?.init({pose:id=>facePrefs[id],art:id=>window.DeepseaPortraits?.staticArt(id,'stand')||art(id),originalArt:art,eyeHeight:2.17,seatHeight:1.787,defer:true,economy:()=>!!profile().economy,fire:()=>profile().flame!==false,onMove,onScene(id){locationId=id},onNear(h){liveNear=h;const el=document.getElementById('interact-hint');if(el){el.hidden=!h;el.innerHTML=btn('E · '+esc(h?.label||'交互'),'@interact','','primary')}},onInteract:interact,onStatus(s){worldStatus=s;if(s==='lost'){if(screen==='world')render();say('3D 显示暂时中断，已启用兼容模式。')}}});
+ World?.init({isLit:k=>nightArt.has(k),pose:id=>facePrefs[id],art:id=>window.DeepseaPortraits?.staticArt(id,'stand')||art(id),originalArt:art,eyeHeight:2.17,seatHeight:1.787,defer:true,economy:()=>!!profile().economy,fire:()=>profile().flame!==false,onMove,onScene(id){locationId=id},onNear(h){if(h?.type==='painting')h=null;liveNear=h;const el=document.getElementById('interact-hint');if(el){el.hidden=!h;el.innerHTML=btn('E · '+esc(h?.label||'交互'),'@interact','','primary')}},onInteract:interact,onStatus(s){worldStatus=s;if(s==='lost'){if(screen==='world')render();say('3D 显示暂时中断，已启用兼容模式。')}}});
  window.addEventListener('pagehide',storeGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)storeGame()});
  applyUi();bindTips();
  render(true);
@@ -11198,7 +11881,9 @@ function openPage(){
     <div id="hn-audience" hidden></div>
     <div id="hn-body"></div>
     <div id="hn-info" aria-live="polite"></div>
-    <details class="hn-tips"><summary>规则与重连说明</summary>${extra?net.definition(extra).help:`<p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
+    <details class="hn-tips"><summary>规则与重连说明</summary>
+      <p>真人席旁的绿点表示在线，黄点表示切到后台或暂时没有回应，灰点表示离线。断网约 40 秒后会显示离线，原席位仍保留。看到「待同步」时，请先检查自己的连接。</p>
+      ${extra?net.definition(extra).help:`<p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
       <p>大王是红色，小王是黑色，均为 0 点。每轮换色，积分留在原席位。</p>`}
       <p>${room&&!(room.version>=2)?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到暗牌和私密问答。房间聊天对已入座玩家和获准观战的朋友公开。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从玩法设置页返回房间。主动解散会结束对局。</p>
     </details>

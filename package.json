@@ -18,6 +18,7 @@
     "test:journey": "node qa/journey.test.cjs",
     "test:balance": "node qa/balance.test.cjs",
     "test:scene": "node qa/world.test.cjs && node qa/world-controls.test.cjs && node qa/plant-clearance.test.cjs",
+    "test:saloon": "node qa/saloon-browser.cjs && node qa/saloon-browser.cjs --edge",
     "test": "npm run test:engine && npm run test:ui && npm run test:journey && npm run test:scene && node qa/music-narrative.test.cjs && node qa/adaptive-ui.test.cjs && node qa/inn.test.cjs && node qa/portraits.test.cjs",
     "test:all": "npm test && npm run test:balance && node qa/saves.test.cjs"
   },

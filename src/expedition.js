@@ -155,6 +155,7 @@ const Deepsea=(()=>{
    <div class="inn-options">
     ${btn('沙发邀约','@inviteList','','primary')}${btn('调整摇杆','@adjustPad')}${btn('切换厅室','@rooms')}${btn('小游戏 · 游玩簿','@playBook')}
     ${btn('缩放与画面比例','@screenOptions')}${btn('酒馆表情','@innFaces')}
+    ${galleryButton()}${btn('欣赏立绘','@gallery','0')}
     ${World?.supported?btn('逛逛酒馆','@wander')+btn(p.economy?'画质 · 流畅优先':'画质 · 自动','@quality'):''}
     ${btn('音乐 · 留声机','@music')}${btn('航海手记','@journal')}
     ${btn('保存进度','@quicksave')}${btn('切换存档','@saves')}
@@ -192,11 +193,74 @@ const Deepsea=(()=>{
   header.querySelector('button').insertAdjacentHTML('beforebegin',btn('看全景','@sofaView','','small'));
   header.querySelector('[data-a="@sofaView"]').setAttribute('aria-expanded','true');
  }
+ // 只保存画作的编号和昼夜偏好。各存档共用本机画册，不改旧存档结构。
+ const exhibition=window.InnGallery,wingNames=['主厅','西厅','东厅'];
+ const artBook=new Map();
+ for(const id of exhibition?.rooms||[])for(const wing of exhibition.wings){
+  const item=exhibition.record(id,wing);
+  artBook.set(item.key,item);
+ }
+ const savedArt=readKey('gallery');
+ const artSet=list=>new Set(Array.isArray(list)?list.filter(k=>artBook.has(k)):[]);
+ const seenArt=artSet(savedArt?.seen),nightArt=artSet(savedArt?.night);
+ const saveArt=()=>store('gallery',{seen:[...seenArt],night:[...nightArt]});
+ const galleryButton=()=>exhibition?btn(`鲸灯画廊 <small>${seenArt.size} / ${artBook.size}</small>`,'@exhibition','','art-entry'):'';
+ function paintCanvas(canvas,item){
+  const ctx=canvas.getContext('2d');
+  if(ctx)exhibition.paint(ctx,canvas.width,canvas.height,item,nightArt.has(item.key));
+ }
+ function galleryPage(id){
+  if(!exhibition)return;
+  const {rooms,wings}=exhibition;
+  if(!rooms.includes(id))id=rooms.includes(locationId)?locationId:'hall';
+  const i=rooms.indexOf(id),items=wings.map(w=>exhibition.record(id,w));
+  const walk=screen==='world'&&World?.supported&&World.ready;
+  const progress=id=>wings.filter(w=>seenArt.has(id+'.'+w)).length;
+  const choices=rooms.map((r,n)=>`<option value="${r}" ${r===id?'selected':''}>${String(n+1).padStart(2,'0')}　${placeName(r)}　${progress(r)}/3</option>`).join('');
+  show('exhibition','鲸灯画廊',`<div class="art-heading"><span>${seenArt.size===artBook.size?'已集齐全套':'已欣赏'} · ${seenArt.size} / ${artBook.size}</span><small>点画看故事，切换昼夜</small></div>
+   <div class="art-nav"><button type="button" class="btn" data-a="@exhibition" data-v="${rooms[(i+rooms.length-1)%rooms.length]}" aria-label="上一厅">‹</button>
+    <select aria-label="选择厅室" id="art-room">${choices}</select>
+    <button type="button" class="btn" data-a="@exhibition" data-v="${rooms[(i+1)%rooms.length]}" aria-label="下一厅">›</button></div>
+   ${items.map(p=>`<div class="art-line">
+    <button type="button" class="art-preview" data-a="@painting" data-v="${p.key}"><canvas width="288" height="180" aria-hidden="true"></canvas><span><small>${wingNames[p.zone]}　${seenArt.has(p.key)?'✓ 已赏':'待赏'}</small><b>${p.title}</b></span></button>
+    ${walk?btn('到画前','@findArt',p.key,'small'):''}</div>`).join('')}
+   <p class="art-caption">${walk?'选「到画前」可以走到画作所在的厅室。':''}画册进度保存在本机。</p>`,'inn-modal art-modal');
+  overlay.querySelector('#art-room').onchange=e=>galleryPage(e.target.value);
+  overlay.querySelectorAll('.art-preview canvas').forEach((c,n)=>paintCanvas(c,items[n]));
+ }
+ function displayArt(key){
+  const p=artBook.get(key);if(!p)return;
+  if(!seenArt.has(key)){seenArt.add(key);saveArt()}
+  show('painting',p.title,`<div class="art-heading"><span>${placeName(p.id)} · ${wingNames[p.zone]}</span><small>藏画　${seenArt.size} / ${artBook.size}</small></div>
+   <button type="button" class="art-print" data-a="@relight" data-v="${p.key}" aria-label="轻点画面切换昼夜"><canvas width="960" height="600" aria-hidden="true"></canvas></button>
+   <p class="art-story">${esc(p.story)}</p>
+   <div class="art-buttons">${btn('回画廊','@exhibition',p.id)}${btn('切换昼夜','@relight',p.key,'primary')}</div>`,'inn-modal art-modal art-detail');
+  drawPrint(p);
+ }
+ function drawPrint(p){
+  const canvas=overlay.querySelector('.art-print canvas');if(!canvas)return;
+  paintCanvas(canvas,p);
+  const label=nightArt.has(p.key)?'回到白昼':'点亮夜景';
+  canvas.parentNode.setAttribute('aria-label',p.title+' · '+label);
+  overlay.querySelector('.art-buttons .primary').textContent=label;
+ }
+ function relight(key){
+  const p=artBook.get(key);if(!p||panel!=='painting'||overlay.querySelector('.art-print')?.dataset.v!==key)return;
+  if(nightArt.has(key))nightArt.delete(key);else nightArt.add(key);
+  saveArt();drawPrint(p);
+  if(p.id===locationId)World?.setPainting?.(p.wing,nightArt.has(key));
+ }
+ function findArt(key){
+  const p=artBook.get(key);
+  if(!p||screen!=='world'||!World?.ready)return;
+  if(p.id!==locationId)enterWorld(p.id);
+  route('@visit','art-'+p.wing);
+ }
  function wander(){
   show('wander','逛逛酒馆',`<p class="parlor-rule">选个地方或一位角色，走近后点击或按 E 互动。</p>${btn('沙发邀约 · 选一位朋友聊剧情','@inviteList','','primary sofa-link')}<div class="inn-options">
     ${corners.map(([id,title,detail])=>btn(`<b>${title}</b><small>${detail}　›</small>`,'@visit',id)).join('')}</div>
     <div class="visit-friends">${cast.map(([id,name])=>btn(`<span><img data-art="${id}" alt=""></span>${name}`,'@visit',id)).join('')}</div>
-    <p class="parlor-note">也能自由走动。左右侧厅各有两台游戏机。</p>`,'inn-modal');
+    ${galleryButton()}<p class="parlor-note">左右侧厅各有两台游戏机。轻点墙上的画可以赏画。</p>`,'inn-modal');
  }
  const shoreLetters=[
   '下次你来的时候，记得看看最靠窗的杯子。我给你留了一颗方糖。',
@@ -246,7 +310,7 @@ const Deepsea=(()=>{
   document.body.classList.toggle('sofa-conversation',args[0]==='sofaStory');
   InnPad.release();
   if(panel==='film')leaveFilm();
-  if(['music','manual','help','settings','saves','inviteList','sofaStory'].includes(args[0]))toast.hidden=true;
+  if(['music','manual','help','settings','saves','inviteList','sofaStory','painting','exhibition'].includes(args[0]))toast.hidden=true;
   if(args[0]!=='mini')arcade.stop();World?.setBlocked(true);return old.show(...args)};
  closePanel=function(){
   if(panel==='sofaStory'){World?.dismissGuest?.();document.body.classList.remove('sofa-conversation')}
@@ -285,6 +349,7 @@ const Deepsea=(()=>{
    if(used.length){s.log.push('航程发现生效：'+used.join('、')+'（本机第一席）。');save();render();say('探索增益已用于本局：'+used.join('、'))}
   }
   function interact(h){
+   if(h?.type==='painting')return displayArt(locationId+'.'+h.zone);
    if(h?.type==='sofa')return inviteList(h.id);
    if(!h)return false;
    if(h.type==='arcade')return arcade.start(h.id);
@@ -654,6 +719,10 @@ const Deepsea=(()=>{
    case '@playBook':return arcade.guide();
    case '@innMenu':return innMenu();
    case '@wander':return wander();
+   case '@exhibition':return galleryPage(v);
+   case '@painting':return displayArt(v);
+   case '@findArt':return findArt(v);
+   case '@relight':return relight(v);
    case '@adjustPad':return InnPad.open();
    case '@screenOptions':return InnDisplay.menu();
    case '@innFaces':return innFaces();
@@ -759,7 +828,7 @@ const Deepsea=(()=>{
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.defaultPrevented&&screen==='world'&&!panel)rooms()});
  let lastMovePersist=0;
  const onMove=p=>{const prof=profile();prof.world=p;prof.spots=prof.spots||{};if(p?.scene)prof.spots[p.scene]={x:p.x,z:p.z,yaw:p.yaw||0};if(Date.now()-lastMovePersist>1500){lastMovePersist=Date.now();persist()}};
- World?.init({pose:id=>facePrefs[id],art:id=>window.DeepseaPortraits?.staticArt(id,'stand')||art(id),originalArt:art,eyeHeight:2.17,seatHeight:1.787,defer:true,economy:()=>!!profile().economy,fire:()=>profile().flame!==false,onMove,onScene(id){locationId=id},onNear(h){liveNear=h;const el=document.getElementById('interact-hint');if(el){el.hidden=!h;el.innerHTML=btn('E · '+esc(h?.label||'交互'),'@interact','','primary')}},onInteract:interact,onStatus(s){worldStatus=s;if(s==='lost'){if(screen==='world')render();say('3D 显示暂时中断，已启用兼容模式。')}}});
+ World?.init({isLit:k=>nightArt.has(k),pose:id=>facePrefs[id],art:id=>window.DeepseaPortraits?.staticArt(id,'stand')||art(id),originalArt:art,eyeHeight:2.17,seatHeight:1.787,defer:true,economy:()=>!!profile().economy,fire:()=>profile().flame!==false,onMove,onScene(id){locationId=id},onNear(h){if(h?.type==='painting')h=null;liveNear=h;const el=document.getElementById('interact-hint');if(el){el.hidden=!h;el.innerHTML=btn('E · '+esc(h?.label||'交互'),'@interact','','primary')}},onInteract:interact,onStatus(s){worldStatus=s;if(s==='lost'){if(screen==='world')render();say('3D 显示暂时中断，已启用兼容模式。')}}});
  window.addEventListener('pagehide',storeGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)storeGame()});
  applyUi();bindTips();
  render(true);
