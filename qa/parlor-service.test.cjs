@@ -18,6 +18,10 @@ async function run(){
    assert.equal(view?.mode,mode);
    assert.equal((await send(token(32),'join',{access})).error,'full');
    await send(viewer,'apply');await send(host,'review',{key:1,action:'allow'});
+    await send(host,'sync',{presence:'away'});
+    assert.deepEqual((await send(viewer,'sync')).seats,['away']);
+    await send(host,'sync',{presence:'online'});
+    assert.deepEqual((await send(viewer,'sync')).seats,['online']);
    let moves=0;
    const seen={};
    while(!view.over&&moves++<100){

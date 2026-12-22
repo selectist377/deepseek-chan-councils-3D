@@ -18,6 +18,18 @@ async function staticPreview(route){
 }
 const click=(p,a,v)=>p.locator('[data-a="'+a+'"]'+(v===undefined?'':'[data-v="'+v+'"]')+':visible').first().click();
 const see=(p,q)=>p.locator(q).first().waitFor({state:'visible'});
+// 只对站点导航的网络超时重试。入座、扣牌、审批等动作都只发一次，断言失败直接报告。
+async function openPage(p,target){
+  const url=target||p.url(),opts={waitUntil:'domcontentloaded'};
+  for(let attempt=0;;attempt++){
+    try{
+      return !attempt&&!target?await p.reload(opts):await p.goto(url,opts);
+    }catch(e){
+      if(!remote||attempt>=2||!e.message.includes('net::ERR_CONNECTION_TIMED_OUT'))throw e;
+      warn('站点加载超时，重新打开同一页');
+    }
+  }
+}
 async function snap(p,name){
   if(!shots)return;
   fs.mkdirSync(shots,{recursive:true});
@@ -39,7 +51,7 @@ async function page(b,w,h){
     const launch=channel=>chromium.launch({headless:true,channel,args:['--disable-background-networking','--enable-unsafe-swiftshader']});
     [browser,other]=await Promise.all([launch('chrome'),launch('msedge')]);
     a=await page(browser,390,844);b=await page(other,360,800);
-    await a.goto(url+(hidden?'#open-heart':''),{waitUntil:'domcontentloaded'});
+    await openPage(a,url+(hidden?'#open-heart':''));
     if(!hidden)await a.locator('.heart-home').click();
     await see(a,'#config .hn-create');
     await a.fill('[name=rounds]','2');
@@ -49,7 +61,10 @@ async function page(b,w,h){
     await see(a,'#hn-url');
     const link=await a.inputValue('#hn-url');
     assert.ok(link.startsWith(url.split('?')[0]+'#heart=2.'));
-    assert.ok(a.url()===link,'候场页也可用手机浏览器的分享功能');
+    // 直达链接可能带版本参数。复制给好友的地址只需游戏路径和同一份入座邀请。
+    const address=new URL(a.url());
+    address.search='';
+    assert.ok(address.href===link,'候场页也可用手机浏览器的分享功能');
     await a.context().grantPermissions(['clipboard-write','clipboard-read'],{origin:new URL(url).origin});
     await click(a,'!copy');
     await a.waitForFunction(()=>document.getElementById('hn-copy-info').textContent.includes('已复制'));
@@ -62,7 +77,7 @@ async function page(b,w,h){
     const seats=(page,value)=>see(page,'#hn-seats[data-states="'+value+'"]');
     await seats(a,'online.empty');
     await a.context().setOffline(true);
-    await b.goto(link,{waitUntil:'domcontentloaded'});await see(b,'[data-a="!join"]');await snap(b,'03-join');
+    await openPage(b,link);await see(b,'[data-a="!join"]');await snap(b,'03-join');
     await click(b,'!join');await see(b,'.heart-look');
     await a.context().setOffline(false);
     await see(a,'.heart-look');warn('房主暂时掉线时也能入座');
@@ -90,7 +105,7 @@ async function page(b,w,h){
     assert.equal(new Set([...ah,...bh]).size,8);
     await balanced(a,'look');await balanced(b,'look');
     c=await page(browser,320,640);
-    await c.goto(link,{waitUntil:'domcontentloaded'});await click(c,'!join');
+    await openPage(c,link);await click(c,'!join');
     await see(c,'text=玩家席已满');assert.equal(await c.locator('.pc').count(),0);
     await snap(c,'06-full');
     await click(c,'!watch');await click(c,'!apply');await see(c,'text=申请已送达');
@@ -105,7 +120,7 @@ async function page(b,w,h){
         if(payload.view&&Object.keys(payload.view).some(k=>!['round','rounds','phase','score','red','match','cover','winner'].includes(k)))issues.push('观众收到了非公开字段');
       }catch{}
     });
-    await visitor.goto(watchUrl,{waitUntil:'domcontentloaded'});
+    await openPage(visitor,watchUrl);
     assert.equal(await visitor.locator('[data-a="!join"]').count(),0);
     await visitor.fill('#hn-name','小鲸鱼');await snap(visitor,'11-apply');
     await click(visitor,'!apply');await see(visitor,'text=申请已送达');
@@ -158,13 +173,13 @@ async function page(b,w,h){
     if(!hidden){assert.equal(keepA[0],'♥A');assert.equal(keepB[1],'♥2')}
     else assert.equal(keepB.length+keepA.length,8);
     warn('双向问答、换牌与信息隔离已通过');
-    await b.reload({waitUntil:'domcontentloaded'});await ready(b,'.heart-pledge');
+    await openPage(b);await ready(b,'.heart-pledge');
     assert.deepEqual(await hands(b),keepB);warn('来宾刷新续桌');
     await click(b,'select',1);await click(b,'select',2);await click(b,'pledge');await see(b,'.hn-waiting');
     assert.equal(await a.locator('.heart-reveal,.heart-reveal-pair,.pc.mini').count(),0);
-    await visitor.reload({waitUntil:'domcontentloaded'});await see(visitor,'.hn-watching[data-stage="commit"]');
+    await openPage(visitor);await see(visitor,'.hn-watching[data-stage="commit"]');
     assert.equal(await visitor.locator('.pc,.sea-card,.heart-letter,[data-a="pledge"]').count(),0);
-    await a.reload({waitUntil:'domcontentloaded'});await ready(a,'.heart-pledge');
+    await openPage(a);await ready(a,'.heart-pledge');
     assert.deepEqual(await hands(a),keepA);warn('房主刷新保留来宾暗扣');
     await click(a,'select',0);await click(a,'pledge');await both('.heart-reveal');
     const board=p=>p.locator('.heart-reveal-pair .pc').evaluateAll(nodes=>nodes.map(x=>x.getAttribute('aria-label')));

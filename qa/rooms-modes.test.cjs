@@ -53,8 +53,10 @@ async function run(){
       const host=players[0],poll=key=>send(key,'sync'),chat=(key,fields)=>send(key,'chat',{nonce:token(16),...fields});
       const first=await send(host,'create',{access,cfg});
       assert.equal(first.role,'player',mode+' '+first.error);
+      assert.deepEqual(first.seats,['online',...Array(cfg.humans-1).fill('empty')],mode+' 候场真人席');
       assert.equal((await send(host,'sync',{since:first.rev})).unchanged,true);
       assert.equal((await send(observer,'apply',{label:'旁听'})).role,'waiting');
+      assert.equal((await poll(observer)).seats,undefined,mode+' 待审批不显示状态');
       assert.equal((await chat(observer,{text:'pending'})).error,'unauthorized');
       const key=(await poll(host)).people[0].key;
       await send(host,'review',{key,action:'allow'});
@@ -70,6 +72,14 @@ async function run(){
         assert.equal((await send(players[1],'fill')).error,'unauthorized');
         assert.equal((await send(host,'fill')).view.humans,humans);
       }
+      const all=Array(humans).fill('online');
+      assert.deepEqual((await poll(host)).seats,all,mode+' 电脑不占真人席');
+      const last=players[players.length-1];
+      await send(last,'sync',{presence:'away'});
+      assert.deepEqual((await poll(observer)).seats,[...all.slice(0,-1),'away'],mode+' 最后一席暂离');
+      await send(last,'sync',{presence:'offline'});
+      assert.deepEqual((await poll(observer)).seats,[...all.slice(0,-1),'offline'],mode+' 最后一席离线');
+      assert.deepEqual((await poll(last)).seats,all,mode+' 原席恢复');
       assert.equal((await send(token(32),'join',{access})).error,'full');
       assert.equal((await send(observer,'move',{move:{}})).error,'unauthorized');
       let count=0,view=(await poll(host)).view;
