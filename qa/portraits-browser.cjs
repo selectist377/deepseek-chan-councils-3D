@@ -1,0 +1,241 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const root=path.resolve(__dirname,'..');
+const args=process.argv.slice(2),remote=args.find(x=>x.startsWith('https://'));
+const offline=args.includes('--offline');
+const actors=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok'];
+const prefix='/deepseek-chan-councils-3D/';
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+async function preview(){
+  const types={'.html':'text/html;charset=utf-8','.js':'text/javascript','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.ogg':'audio/ogg','.mp3':'audio/mpeg'};
+  const site=http.createServer((req,res)=>{
+    const uri=new URL(req.url,'http://localhost').pathname;
+    const file=path.resolve(root,uri.slice(prefix.length)||'index.html');
+    const type=types[path.extname(file)];
+    if(!uri.startsWith(prefix)||!type||!file.startsWith(root+path.sep)||!fs.existsSync(file)){
+      res.writeHead(404).end();return;
+    }
+    res.writeHead(200,{'Content-Type':type,'Cache-Control':'public, max-age=60'});
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((resolve,reject)=>site.on('error',reject).listen(0,'127.0.0.1',resolve));
+  return site;
+}
+
+async function run(browser,url){
+  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,offline,deviceScaleFactor:2});
+  p.setDefaultTimeout(remote?60000:14000);
+  const errors=[],requests=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
+  p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()])});
+  const act=(a,v)=>p.locator('[data-a="@'+a+'"]'+(v==null?'':'[data-v="'+v+'"]')+':visible').first().click();
+  const route=(a,v)=>p.evaluate(([k,val])=>DeepseaApp.route('@'+k,val),[a,v]);
+  const state=()=>p.evaluate(()=>DeepseaPortraits.state);
+  const ready=async(actor,action)=>{
+    await p.waitForFunction(([id,act])=>{
+      const s=DeepseaPortraits.state;
+      return s.actor===id&&s.action===act&&s.ready;
+    },[actor,action]);
+    if(action!=='world')assert.equal(await p.locator('img.cast-live').count(),1);
+  };
+  const load=async()=>{
+    await p.goto(url,{waitUntil:'domcontentloaded'});
+    await p.waitForSelector('#hero .figure');
+    await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
+  };
+  const skip=async()=>{await p.evaluate(()=>{for(let i=0;DeepseaApp.state.tutorial&&i<12;i++)DeepseaApp.route('@tourskip')})};
+  await load();
+  await ready('deepseek','idle');
+  assert(await p.evaluate(()=>{
+    const chip=document.querySelector('#hero .cast-hint').getBoundingClientRect();
+    return chip.bottom<=document.querySelector('#hero .hero-bio').getBoundingClientRect().top;
+  }),'互动立绘入口不应被人物简介遮挡');
+  assert.equal((await state()).mode,'lite');
+  assert(!requests.some(u=>u.includes('-wide.webp')||/\/characters\/\w+\.png/.test(u)), '首屏不应请求原始大图');
+  const started=requests.filter(u=>u.includes('-lite.webp'));
+  assert.equal(started.length,offline?0:1);
+  await p.locator('#hero .figure').click();
+  await ready('deepseek','idle');
+  for(let i=0;i<actors.length;i++){
+    if(i)await p.locator('.gallery [data-a="@gallery"][data-v="'+i+'"]').click();
+    for(const pose of ['idle','guess','smile']){
+      await act('pose',pose);
+      await ready(actors[i],pose);
+      assert(await p.locator('.gallery .cast-live').evaluate(img=>img.complete&&img.naturalWidth>0));
+    }
+    const layout=await p.evaluate(()=>{
+      const stage=document.querySelector('.gallery');
+      const a=stage.querySelector('.cast-tabs').getBoundingClientRect();
+      const b=stage.querySelector('.roster').getBoundingClientRect();
+      return a.bottom<=b.top+1&&b.right<=innerWidth&&b.left>=0&&a.left>=0;
+    });
+    assert(layout,'动作和头像不应互相遮挡');
+    console.log('通过',actors[i],'待机、猜牌、笑眼');
+  }
+  await act('pose','original');
+  await p.locator('.gallery>img[data-art]').evaluate(img=>img.decode());
+  assert.equal((await state()).action,'');
+  await act('close');
+  await p.evaluate(()=>{for(let j=1;j<7;j++)DeepseaApp.route('@host',j);DeepseaApp.route('@host',1)});
+  await ready('chatgpt','idle');
+  assert((await state()).cachedBytes<=4*1024*1024);
+  await act('settings');
+  assert.equal((await state()).action,'');
+  await act('portraitMode','still');
+  await act('close');
+  await delay(400);
+  assert.equal((await state()).mode,'still');
+  assert.equal((await state()).action,'');
+  await act('settings');await act('portraitMode','auto');await act('close');
+  await p.locator('#hero').scrollIntoViewIfNeeded();await ready('chatgpt','idle');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.locator('.cast-live').waitFor({state:'detached'});
+  assert.equal((await state()).mode,'still');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.locator('#hero img.cast-live').waitFor({state:'attached'});
+  await ready('chatgpt','idle');
+  const background=hidden=>p.evaluate(flag=>{
+    if(flag)Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    else delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  },hidden);
+  await background(true);
+  assert.equal((await state()).action,'');
+  await background(false);
+  await ready('chatgpt','idle');
+  await route('talk','chatgpt');await ready('chatgpt','idle');
+  await p.locator('.dialogue-choices [data-a="@reply"]').first().click();
+  await ready('chatgpt','guess');await act('close');
+  await act('quick');await delay(100);await skip();
+  await p.locator('.companion').scrollIntoViewIfNeeded();
+  await ready('chatgpt','guess');
+  const same=await p.evaluate(()=>{
+    const before=document.querySelector('.companion img.cast-live'),card=()=>document.querySelector('.hand [data-a="select"]');
+    card().click();card().click();card().click();
+    return Promise.resolve().then(()=>before===document.querySelector('.companion img.cast-live'));
+  });
+  assert(same,'选牌时不要重启动画');
+  await p.locator('[data-a="ok"]:visible').first().click();
+  await skip();await p.locator('.companion').scrollIntoViewIfNeeded();
+  await ready('chatgpt','smile');
+  await p.waitForFunction(()=>DeepseaPortraits.state.action==='');
+  await act('home');
+  if(await p.locator('#overlay:not([hidden])').count())await route('close');
+  await p.locator('#hero').scrollIntoViewIfNeeded();
+  await ready('chatgpt','idle');
+  await p.evaluate(()=>document.querySelector('#modes').scrollIntoView({behavior:'instant'}));
+  await p.waitForFunction(()=>DeepseaPortraits.state.action==='');
+  if(args.includes('--world')){
+    const canvasCount=()=>p.evaluate(()=>DeepseaWorld._test.actors.filter(a=>a.mesh.material.map?.isCanvasTexture).length);
+    const stopped=async()=>{
+      await p.waitForFunction(()=>DeepseaPortraits.state.action==='');
+      assert.equal(await canvasCount(),0);
+      assert(await p.evaluate(()=>DeepseaWorld._test.actors.every(a=>!a.liveOffset&&a.mesh.scale.x===1&&a.mesh.scale.y===1)));
+    };
+    await route('world');
+    await p.waitForFunction(()=>DeepseaWorld.ready&&DeepseaWorld._test.actors.length===7);
+    for(const id of actors){
+      await route('visit',id);
+      await ready(id,'world');
+      assert.equal(await canvasCount(),1);
+      await p.evaluate(()=>{window.lastPaint=DeepseaWorld._test.actors.find(a=>a.mesh.material.map?.isCanvasTexture).mesh.material.map.version});
+      await p.waitForFunction(()=>DeepseaWorld._test.actors.some(a=>a.mesh.material.map?.isCanvasTexture&&a.mesh.material.map.version>window.lastPaint));
+    }
+    await p.evaluate(()=>DeepseaWorld.move(.1,0));await stopped();
+    await p.evaluate(()=>DeepseaWorld.move(0,0));await route('visit','chatgpt');await ready('chatgpt','world');
+    await p.evaluate(()=>DeepseaWorld.toggleMap(true));await stopped();
+    await p.evaluate(()=>DeepseaWorld.toggleMap(false));await ready('chatgpt','world');
+    await route('talk','chatgpt');await ready('chatgpt','idle');
+    assert.equal(await canvasCount(),0);
+    await route('close');await ready('chatgpt','world');
+    await p.evaluate(()=>DeepseaWorld.setQuality(true));await delay(700);await stopped();
+    await p.evaluate(()=>DeepseaWorld.setQuality(false));await ready('chatgpt','world');
+    await route('portraitMode','lite');await route('close');await delay(900);await stopped();
+    await route('talk','chatgpt');await ready('chatgpt','idle');
+    console.log('PASS 七席漫游贴图切换、移动暂停、开地图、对话、流畅画质与轻量模式');
+  }
+  if(offline)assert.equal(requests.length,0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS 单人播放、切换与关闭、按需请求、减少动态效果、剧情对话、选牌与揭示、后台与离屏暂停');
+  await p.close();
+}
+
+async function testFallbacks(browser,url){
+  const p=await browser.newPage({viewport:{width:360,height:608},isMobile:true,hasTouch:true});
+  const errors=[],loads=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{
+    const link=new EventTarget();
+    Object.defineProperty(navigator,'connection',{value:link});
+    link.effectiveType='4g';link.saveData=true;
+  });
+  await p.route(/-(lite|wide)\.webp/,async r=>{
+    const pathName=new URL(r.request().url()).pathname;
+    loads.push(pathName);
+    if(pathName.includes('/claude/'))return r.continue();
+    if(pathName.includes('/chatgpt/'))await delay(900);
+    return r.abort('failed').catch(()=>{});
+  });
+  await p.goto(url,{waitUntil:'domcontentloaded'});
+  const route=(a,v)=>p.evaluate(([k,val])=>DeepseaApp.route('@'+k,val),[a,v]);
+  const noMotion=async()=>{
+    await delay(390);
+    assert.equal(await p.locator('.cast-live').count(),0);
+    assert.equal(await p.evaluate(()=>DeepseaPortraits.state.mode),'still');
+  };
+  const change=(type)=>p.evaluate(type=>{
+    Object.assign(navigator.connection,{saveData:false,effectiveType:type});
+    navigator.connection.dispatchEvent(new Event('change'));
+  },type);
+  await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
+  await noMotion();await route('gallery',0);await route('pose','smile');
+  const still=p.locator('.gallery>img[data-art]');
+  await still.evaluate(img=>img.decode());
+  assert((await still.getAttribute('src')).includes('smile-still.webp'));
+  await change('2g');await noMotion();assert.equal(loads.length,0);
+  await change('4g');await route('pose','guess');await delay(340);
+  await still.evaluate(img=>img.decode());
+  assert((await still.getAttribute('src')).includes('guess-still.webp'));
+  assert(await still.isVisible());
+  await route('close');await route('host',1);
+  await p.waitForFunction(()=>DeepseaPortraits.state.actor==='chatgpt');
+  await delay(360);await route('host',2);
+  await p.locator('#hero img.cast-live').waitFor({state:'attached'});
+  await delay(760);
+  assert.equal(await p.evaluate(()=>DeepseaPortraits.state.actor),'claude');
+  assert(loads.some(u=>u.includes('/chatgpt/')));
+  await route('host',0);await route('quick');
+  await p.evaluate(()=>{for(let i=0;i<12&&DeepseaApp.state.tutorial;i++)DeepseaApp.route('@tourskip')});
+  await p.locator('.companion').scrollIntoViewIfNeeded();
+  await delay(540);
+  const count=loads.length;
+  await p.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('.hand [data-a="select"]').click()});
+  await delay(460);
+  assert.equal(loads.length,count,'动作失败时，选牌不重复请求');
+  const table=p.locator('.companion img[data-art]').first();
+  await table.evaluate(img=>img.decode());assert(await table.isVisible());
+  await p.locator('[data-a="ok"]:visible').first().click();
+  await p.waitForSelector('.companion [data-pose="smile"]');
+  assert.deepEqual(errors,[]);
+  await p.close();
+  console.log('PASS 省流量与 2G 不下载动作，损坏资源保留静态表情，慢请求不串席，加载失败仍可出牌');
+}
+(async()=>{
+  let browser,server;
+  try{
+    if(!remote&&!offline)server=await preview();
+    const url=remote||(offline?pathToFileURL(path.join(root,'dist/game.html')).href:'http://127.0.0.1:'+server.address().port+prefix);
+    browser=await chromium.launch({headless:true,channel:args.includes('--edge')?'msedge':'chrome',
+      args:['--disable-background-networking','--enable-unsafe-swiftshader']});
+    await run(browser,url);
+    if(!remote&&!offline)await testFallbacks(browser,url);
+  }finally{
+    if(browser)await browser.close();
+    if(server)server.close();
+  }
+})().catch(e=>{console.error(String(e.stack||e).slice(0,1300));process.exitCode=1});

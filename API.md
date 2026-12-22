@@ -73,6 +73,8 @@ MODES.id = {
 | `@saves`/`@slot`/`@slotplay`/`@slotnew`/`@slotname`/`@slotrename`/`@slotclear`/`@slotdelete` | 存档管理：切换当前槽、直接读取并继续某槽、切到该槽回首页新建、改名、清空确认 |
 | `@export`/`@import`/`@importconfirm` | 导出全部航程 JSON、选择/确认导入备份 |
 | `@journal`/`@ending`/`@talk`/`@reply`/`@interact` | 航海手记、结局、人物对话与场景交互 |
+| `@gallery` / `@pose` | 打开议席立绘册，切换 `idle`、`guess`、`smile`、`original` |
+| `@portraitMode` | 角色动画偏好 `auto`、`lite`、`still`，存放在本机 UI 设置中 |
 | `@music`/`@track`/`@stopmusic` | 酒馆留声机与曲目 |
 
 本地键前缀仍为 `whale.councils.v1.`：`deepsea.v2` 存 2.0 元信息与四份航程档案（含 `spots`），牌局在 `slot.0`…`slot.3`，`ui` 单独保存显示偏好（不随航程导入导出）。旧 `save` 键只迁移一次。位置移动写入 `profile.world`/`profile.spots`，经 1.5 秒节流落盘；`pagehide` 与 `visibilitychange(hidden)` 立即持久化。JSON 备份 `type=deepsea-councils-save`、`version=2`，包含四份档案与当前槽位；导入检查完整牌局、数值、牌号与渲染兼容性后，等待覆盖确认。

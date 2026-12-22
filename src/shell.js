@@ -14,7 +14,13 @@ function art(id){
   }else src='data:image/png;base64,'+text;
   pictures.set(id,src);return src;
 }
-function mountImages(where){for(const x of where.querySelectorAll('img[data-art]:not([src])'))x.src=art(x.dataset.art)}
+function mountImages(where){
+  for(const img of where.querySelectorAll('img[data-art]:not([src])')){
+    if(window.DeepseaPortraits)DeepseaPortraits.mount(img);
+    else img.src=art(img.dataset.art);
+  }
+  window.DeepseaPortraits?.sync();
+}
 function downloadText(name,text,type='text/plain;charset=utf-8'){
   const blob=new Blob([text],{type});
   if(window.DeepseaFiles?.saveExport){const reader=new FileReader();reader.onload=()=>window.DeepseaFiles.saveExport(name,String(reader.result).split(',')[1]);reader.onerror=()=>say('文件导出失败，请重试');reader.readAsDataURL(blob);return}
@@ -94,7 +100,16 @@ function save(){if(!game)return;saved=game;if(!store('save',game))for(const el o
 function audioButtons(){return `${btn(audio?'♪ 音效':'音效关','@audio','','small quiet')}${btn(music?'♫ 配乐中':'♫ 配乐','@music','','small quiet')}`}
 function header(){return `<header><button type="button" class="brand" data-a="@home"><img data-art="whale-logo" alt=""><span>对议牌 <small>COUNCILS</small></span></button><nav>${audioButtons()}${screen==='home'?btn('图示手册','@manual','','small'):btn('玩法手册','@help',game?.id||(screen==='setup'?chosen:'guide'),'small')}${game?btn('牌局菜单','@menu','','small'):btn(screen==='home'?'我的存档':'返回大厅',screen==='home'?'@saves':'@home','','small')}</nav></header>`}
 function artPanel(k,cls=''){
-  const [id,label]=cast[k];return `<button type="button" data-a="@gallery" data-v="${k}" class="figure ${cls} art-${id}" aria-label="查看 ${label} 完整立绘"><img data-art="${id}" alt="${label}" draggable="false"></button>`;
+  const [id,label]=cast[k];
+  // 只读公开阶段，不根据对方手牌、换牌或即将作出的选择触发表情。
+  let pose='idle',cue=screen;
+  if(game){
+    const reveal=game.over||['result','reveal','done','battle','toast','gift','settle','roundEnd'].includes(game.phase);
+    pose=game.cfg.humans>1?'table':reveal?'smile':'guess';
+    cue='round-'+Number(game.r||0)+'-'+pose;
+  }
+  const hint=!game&&screen==='home'?'<span class="cast-hint" aria-hidden="true">✦　互动立绘</span>':'';
+  return `<button type="button" data-a="@gallery" data-v="${k}" data-pose="${pose}" data-cue="${cue}" class="figure ${cls} art-${id}" aria-label="查看 ${label} 完整立绘与表情"><img data-art="${id}" alt="${label}" draggable="false">${hint}</button>`;
 }
 function roster(k,a='@host'){
   return `<div class="roster" role="group" aria-label="切换议席">${cast.map((c,i)=>`<button type="button" data-a="${a}" data-v="${i}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${i===k}">${avatar(i)}</button>`).join('')}</div>`;
@@ -160,7 +175,7 @@ function render(top=false){
   if(screen==='setup')seatsInfo();
   if(top)window.scrollTo(0,0);else if(pool&&root.querySelector('.smallpool'))root.querySelector('.smallpool').scrollTop=pool;
 }
-function closePanel(){if(!panel)return;overlay.hidden=true;overlay.replaceChildren();root.inert=false;document.body.classList.remove('open');panel='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null}
+function closePanel(){if(!panel)return;overlay.hidden=true;overlay.replaceChildren();root.inert=false;document.body.classList.remove('open');panel='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;window.DeepseaPortraits?.sync()}
 function show(id,title,body,cls=''){
   if(!panel)lastFocus=document.activeElement;panel=id;overlay.hidden=false;root.inert=true;document.body.classList.add('open');
   overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="panel-title" class="modal ${cls}"><div class="section-head"><h2 id="panel-title">${esc(title)}</h2>${btn('关闭 ×','@close','','small')}</div><div class="modal-body">${body}</div></section>`;
@@ -174,7 +189,18 @@ function help(id){
   const notes=id==='notes'?`<p>保留重复版本，方便按原文件名查阅。</p>`+DRAFTS.map(([path,t],i)=>`<details><summary>${i+1}. ${esc(path)}</summary><p class="draft">${esc(t)}</p></details>`).join(''):'';
   show('help','玩法手册',`<label class="lookup">章节<select id="chapter">${options(pages,id)}</select></label><article>${MODES[id]?.help||({changes,credit,notes})[id]||guide}</article>`,'manual');
 }
-function gallery(k){const [id,label,tag]=cast[k];show('gallery',`${label} · ${tag}`,`<div class="gallery"><img data-art="${id}" alt="${label} 完整立绘">${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}</div>`,'artbook')}
+function gallery(k){
+  const [id,label,tag]=cast[k];
+  const controls=[['idle','待机'],['guess','猜牌'],['smile','笑眼'],['original','原画']];
+  const previous=overlay.querySelector('.gallery')?.dataset.pose;
+  const pose=controls.some(x=>x[0]===previous)?previous:'idle';
+  const tabs=controls.map(([key,title])=>`<button type="button" data-a="@pose" data-v="${key}" aria-pressed="${key===pose}">${title}</button>`).join('');
+  show('gallery',`${label} · ${tag}`,`<div class="gallery" data-pose="${pose}" data-cue="preview">
+    <img data-art="${id}" alt="${label} 完整立绘" draggable="false">
+    <div class="cast-tabs" role="group" aria-label="选择立绘动作">${tabs}</div>
+    ${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}
+  </div>`,'artbook');
+}
 function choose(k){host=k;remember();const el=document.getElementById(screen==='setup'?'setup-host':'hero');if(el){el.innerHTML=hero();mountImages(el);seatsInfo()}}
 function start(id,cfg,force=false){
   if(saved&&!force&&(!saved.over||saved.id==='mirror')){pending={id,cfg};show('replace','替换当前存档？',`<div class="stack"><p>${titleOf(saved)}。开新局会覆盖这份存档。${saved.id==='mirror'?'请先保存需要的手记。':''}</p><div class="row">${btn('返回','@close')}${btn('覆盖并开始','@replace','','danger')}</div></div>`);return}
@@ -196,7 +222,8 @@ function route(a,v){
     case '@erase':return show('erase','删除本局和手记？',`<p>删除后无法继续这局。</p><div class="row">${btn('保留','@close')}${btn('确认删除','@delete','','danger')}</div>`);
     case '@delete':saved=null;store('save',null);goHome();return say(persistent?'本局已删除':'已清除本页记录，浏览器存储不可用');
     case '@host':return choose(+v);case '@choose':closePanel();return choose(+v);
-    case '@gallery':return gallery(+v);case '@help':return help(v);case '@close':return closePanel();
+    case '@gallery':return gallery(+v);case '@pose':return window.DeepseaPortraits?.preview(v);
+    case '@help':return help(v);case '@close':return closePanel();
     case '@setup':closePanel();if(game)save();game=null;chosen=v;screen='setup';return render(true);
     case '@rush':return start(v,{cast:host,level:0,opt:{base:'plain',return:'1',target:'30'}});
     case '@replace':return start(pending.id,pending.cfg,true);

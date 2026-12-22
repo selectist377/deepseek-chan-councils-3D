@@ -936,26 +936,54 @@ function accents(def){
 }
 
 const exploreEvents=[{id:'tide-glass',label:'拾取潮纹玻璃',title:'潮纹玻璃',text:'温热的蓝色玻璃映出远方潮汐。',reward:{kind:'insight',amount:1}},{id:'drift-token',label:'拾取漂流筹码',title:'漂流筹码',text:'木缝里藏着一枚尚未褪色的筹码。',reward:{kind:'tokens',amount:2}},{id:'quiet-current',label:'聆听静潮回响',title:'静潮回响',text:'短暂的静潮让你恢复了一点耐心。',reward:{kind:'resolve',amount:1}},{id:'morning-ledger',label:'翻到晨光账页',title:'晨光账页',text:'账本停在昨夜未写完的一行，旁边压着几枚备用筹码。',reward:{kind:'tokens',amount:3}},{id:'white-harbor',label:'拾起白港贝壳',title:'白港贝壳',text:'窗外白色天光落在贝壳上，你的思路忽然清晰。',reward:{kind:'insight',amount:2}},{id:'calm-teacup',label:'端起温茶',title:'温茶定心',text:'茶歇间留着一只温热的杯子，喝完后心跳慢了下来。',reward:{kind:'resolve',amount:2}}];
-// 角色卡面沿用项目中的原图。按每张 PNG 自身的宽高比立起，脚下保留接触阴影。
+// 静态立绘保留原图比例。待机帧预留了发梢和翅膀的活动空间，切贴图时抵消透明留白。
 const artAspect=[734/1315,1024/1536,941/1672,940/1672,941/1672,941/1672,941/1672];
+const liveInsets=[[502,899,72],[572,858,92],[510,906,66],[509,906,66],[510,906,66],[510,906,66],[510,906,66]];
 function addActor(id,x,z,height){
  const index=ids.indexOf(id),width=height*artAspect[index];
  const geo=keep(new T.PlaneGeometry(width,height));
  const mat=keep(new T.MeshBasicMaterial({transparent:true,toneMapped:false,depthWrite:false,alphaTest:.025,fog:false}));
  const mesh=new T.Mesh(geo,mat);mesh.position.set(x,height/2+.05,z);group.add(mesh);
- const entry={id,index,mesh,greet:-5,standing:true};
+ const entry={id,index,mesh,greet:-5,standing:true,liveOffset:0};
  actors.push(entry);shadow(x,z,width*1.12,.94,.105);
  if(config.art){
-  const map=new T.TextureLoader().load(config.art(id),()=>{invalidate()});
+  const map=new T.TextureLoader().load(config.art(id),()=>{invalidate()},undefined,()=>{
+   if(!config.originalArt||images.get(id)!==map)return;
+   const fallback=new T.TextureLoader().load(config.originalArt(id),invalidate);
+   fallback.colorSpace=T.SRGBColorSpace;
+   if(mat.map===map)mat.map=fallback;
+   images.set(id,fallback);map.dispose();
+  });
   map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=renderer?Math.min(4,renderer.capabilities.getMaxAnisotropy()):1;
   images.set(id,map);mat.map=map;
  }
+ let liveMap=null;
+ entry.paint=canvas=>{
+  if(canvas){
+   if(!liveMap){
+    const [w,h,y]=liveInsets[index];
+    liveMap=new T.CanvasTexture(canvas);
+    liveMap.colorSpace=T.SRGBColorSpace;
+    liveMap.generateMipmaps=false;
+    liveMap.minFilter=T.LinearFilter;
+    mat.map=liveMap;
+    mesh.scale.set(640/w,1024/h,1);
+    entry.liveOffset=height*(y+h/2-512)/h;
+   }
+   liveMap.needsUpdate=true;
+  }else if(liveMap){
+   mat.map=images.get(id);
+   liveMap.dispose();liveMap=null;
+   mesh.scale.set(1,1,1);entry.liveOffset=0;
+  }
+  invalidate();
+ };
  animators.push(t=>{
   if(!entry.standing)return;
   const greet=elapsed<entry.greet?Math.sin(Math.PI*(entry.greet-elapsed)/1.88):0;
-  mesh.position.y=height*.5+.05;
-  mesh.rotation.z=t?Math.sin(t*1.07+index)*.003+greet*.018:0;
+  mesh.position.y=height*.5+.05+entry.liveOffset;
+  mesh.rotation.z=t&&!liveMap?Math.sin(t*1.07+index)*.003+greet*.018:0;
  });
 }
 function syncActorExtras(a){
@@ -1054,6 +1082,7 @@ function signal(id){
 }
 function clear(){
  if(!scene)return;
+ window.DeepseaPortraits?.stopWorld();
  scene.clear();group=roomParts=null;common=null;for(const r of roomResources)r.dispose?.();roomResources.clear();
  for(const r of resources)r.dispose?.();resources.clear();batch.clear();
  windowMaps=[];animators=[];baseGeom?.clear();
@@ -1062,6 +1091,7 @@ function clear(){
 const portraitScreen=()=>window.innerWidth/window.innerHeight<.77;
 function enter(id='hall',opts={}){
  if(!supported)return false;
+ window.DeepseaPortraits?.stopWorld();
  const wanted=SCENES[id]?id:'hall';
  seated=null;seatReturn=null;view=opts.view||'walk';keys.clear();move={x:0,y:0};focus=null;
  if(!group)build(wanted);
@@ -1261,6 +1291,7 @@ let slowFrames=0,optimalFrames=0,asleep=false,wasBlocked=false;
 function invalidate(){dirty=true}
 function setQuality(flag){
  lowPower=!!flag;renderScale=lowPower?.72:1;slowFrames=optimalFrames=0;
+ if(lowPower)window.DeepseaPortraits?.stopWorld();
  resize();invalidate();
 }
 function resize(){
@@ -1275,15 +1306,36 @@ function resize(){
  invalidate();lastCamera='';
 }
 let reduceMedia=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+function portraitFocus(still){
+ const player=window.DeepseaPortraits;
+ if(!player)return;
+ if(!still||lowPower||mapOpen||view!=='walk'||renderScale<.82||Math.abs(look.pitch)>.7){
+  player.stopWorld();return;
+ }
+ let front=null,best=0;
+ const dirX=Math.sin(look.yaw),dirZ=Math.cos(look.yaw);
+ for(const actor of actors){
+  const dx=position.x-actor.mesh.position.x,dz=position.z-actor.mesh.position.z;
+  const d2=dx*dx+dz*dz;
+  if(!actor.standing||d2>14||d2<.16)continue;
+  const toward=(dx*dirX+dz*dirZ)/Math.sqrt(d2);
+  const score=toward-.014*d2;
+  if(toward>.93&&score>best){front=actor;best=score}
+ }
+ player.world(front,front?.paint);
+}
 function animate(t){
  if(dead)return;
  raf=requestAnimationFrame(animate);
  // 被帧率上限跳过的时间仍计入位移，窗口失焦和菜单停留时丢弃积累时间。
  const dt=Math.min(.065,Math.max(0,(t-last)*.001)||.016);last=t;
- if(document.hidden||document.getElementById?.('stage')?.classList?.contains('world')===false){lastLimit=0;asleep=true;return}
+ if(document.hidden||document.getElementById?.('stage')?.classList?.contains('world')===false){
+  if(!asleep)window.DeepseaPortraits?.stopWorld();
+  lastLimit=0;asleep=true;return;
+ }
  if(asleep){asleep=false;invalidate()}
  if(blocked){
-  if(!wasBlocked){drawMarkers();wasBlocked=true}
+  if(!wasBlocked){window.DeepseaPortraits?.stopWorld();drawMarkers();wasBlocked=true}
   lastLimit=0;return;
  }
  if(wasBlocked){wasBlocked=false;invalidate()}
@@ -1304,6 +1356,7 @@ function animate(t){
  const span=Math.min(.1,(t-lastPaint)/1000||.016);
  elapsed+=span;lastPaint=t;
  updateCamera();const time=noMotion?0:elapsed;
+ portraitFocus(!moving&&!noMotion);
  for(const fn of animators)fn(time);
  if(particles)particles.rotation.y=Math.sin(time*.06)*.042;
  const key=[position.x,position.z,look.yaw,look.pitch,view,focus?.id,near?.id].join('|');

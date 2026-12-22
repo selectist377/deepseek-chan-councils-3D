@@ -8,7 +8,7 @@ const {chromium} = require('playwright');
 const root = path.resolve(__dirname,'..');
 const remote = process.argv.slice(2).find(arg=>arg.startsWith('https://'));
 const prefix = '/deepseek-chan-councils-3D/';
-const mime = {html:'text/html;charset=utf-8', js:'text/javascript', ogg:'audio/ogg', mp3:'audio/mpeg', mp4:'video/mp4', png:'image/png', jpg:'image/jpeg'};
+const mime = {html:'text/html;charset=utf-8', js:'text/javascript', ogg:'audio/ogg', mp3:'audio/mpeg', mp4:'video/mp4', png:'image/png', jpg:'image/jpeg', webp:'image/webp'};
 async function preview(){
   const server = http.createServer((req,res)=>{
     const uri = new URL(req.url,'http://localhost').pathname;

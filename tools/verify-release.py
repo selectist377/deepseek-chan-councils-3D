@@ -158,8 +158,8 @@ def verify_offline():
     require(html == (ROOT / '对议牌.html').read_bytes(), '游戏文件不一致')
     assets = {}
     for item in re.finditer(
-        rb'<script type="(?:application/octet-stream|audio/ogg|audio/mpeg|image/jpeg)" '
-        rb'id="((?:shot|music|art)-[^"]+)">([^<]+)</script>', html
+        rb'<script type="(?:application/octet-stream|audio/ogg|audio/mpeg|image/jpeg|image/webp)" '
+        rb'id="((?:shot|music|art|cast)-[^"]+)">([^<]+)</script>', html
     ):
         key = item[1].decode()
         require(key not in assets, '重复资源 ' + key)
@@ -170,7 +170,7 @@ def verify_offline():
         require(file_digest(original) == checksum, '原图校验失败 ' + name)
         expected['art-' + name] = checksum
     for directory, pattern, prefix, count in (
-        ('src/plates', '*.jpg', 'shot-', 107),
+        ('src/plates', '*.jpg', 'shot-', 108),
         ('src/audio', '*.ogg', 'music-', 6),
         ('src/audio', '*.mp3', 'music-', 6)
     ):
@@ -178,6 +178,20 @@ def verify_offline():
         require(len(files) == count, '资源数量不符合 B2 版本 ' + directory)
         for path in files:
             expected[prefix + path.stem] = file_digest(path)
+    # 网页按需加载两档清晰度，离线包仅嵌入静态图和轻量档。
+    page = (ROOT / 'index.html').read_text(encoding='utf-8')
+    motions = {}
+    for actor in ORIGINAL_IMAGES.keys() - {'whale-logo'}:
+        for pose in ('thumb', 'poster', 'stand', 'table', 'guess-still', 'smile-still',
+                     'idle-lite', 'guess-lite', 'smile-lite',
+                     'idle-wide', 'guess-wide', 'smile-wide'):
+            path = f'characters/motion/{actor}/{pose}.webp'
+            checksum = file_digest(ROOT / path)
+            motions['whale-night/' + path] = checksum
+            require(path + '?v=' + checksum[:10] in page, '网页未引用当前立绘 ' + path)
+            if not pose.endswith('-wide'):
+                expected[f'cast-{actor}-{pose}'] = checksum
+    require('type="image/webp" id="cast-' not in page, '网页不应内嵌立绘动画')
     require(assets == expected, '内嵌资源与源文件不一致')
     with zipfile.ZipFile(RELEASES / 'Councils-v2-Offline.zip') as archive:
         require(archive.testzip() is None, '离线 ZIP 损坏')
@@ -202,6 +216,7 @@ def verify_offline():
             names.add(entry)
             require(digest(archive.read(entry)) == checksum == file_digest(ROOT / name),
                     '打包文件未更新 ' + name)
+        require(set(motions) <= names, '源码包缺少立绘')
         require(len(names) == len(archive.namelist()) == len(rows) + 1 and
                 names == set(archive.namelist()), '清单条目不匹配')
     return {'version': 'B2', 'embedded': len(expected), 'sources': len(rows),

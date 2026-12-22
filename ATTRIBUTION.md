@@ -8,7 +8,9 @@
 
 原项目为 selectist377 维护的《对议牌 · 蓝色大肥鱼版本 / Councils (deepseek-chan edition)》：[项目页面](https://selectist377.github.io/deepseek-chan-councils/)、[源码仓库](https://github.com/selectist377/deepseek-chan-councils)。素材引用提交为 `50cf843f30c95ef9917994962fcbdada0b214ba0`。原说明保留在 [原项目说明](input/original-README.md)，基础规则保留在 [基础规则](input/base-rules.txt)。
 
-[人物目录](characters/) 中 DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok 七席 PNG 与鲸鱼标志原样保留，没有替换绘画、重绘或重新压缩。单文件构建把每张 PNG 的原字节嵌入一次。CSS 和 Three.js 平面仅改变显示大小与位置。
+[人物目录](characters/) 中 DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok 七席 PNG 与鲸鱼标志原样保留，没有替换绘画、重绘或重新压缩。单文件构建把每张 PNG 的原字节嵌入一次。可在立绘册选择「原画」查看。
+
+另存于 `characters/motion/` 的缩略图、压缩贴图和动画是本版衍生素材。以原画为参考，在本地用 Qwen-Image 2.1 制作猜牌和笑眼差分，用 MiniMax-H3 FL2VA 生成过渡和全身待机，导出为透明 WebP。未使用其他游戏的角色或动画文件。
 
 本版剧情中的 21 条原作台词逐句保留，标记为 `〔原作《对议牌》4.5〕`；其他问候、人物对话、物品和结局为本版新增的衍生内容，不作为原作设定声称。人物、标志、名称、原作文本及规则仍属于各自原权利人。本包不额外授予原素材的商业授权。
 

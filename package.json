@@ -5,6 +5,7 @@
   "description": "对议牌 — offline 3D Councils game",
   "scripts": {
     "build": "node build.js",
+    "test:portraits": "node qa/portraits.test.cjs && node qa/portraits-browser.cjs",
     "test:winter": "node qa/winter-browser.cjs && node qa/winter-browser.cjs edge",
     "test:heart": "node qa/heart.test.cjs",
     "test:room": "node qa/room-table.test.cjs",
@@ -17,7 +18,7 @@
     "test:journey": "node qa/journey.test.cjs",
     "test:balance": "node qa/balance.test.cjs",
     "test:scene": "node qa/world.test.cjs && node qa/world-controls.test.cjs && node qa/plant-clearance.test.cjs",
-    "test": "npm run test:engine && npm run test:ui && npm run test:journey && npm run test:scene && node qa/music-narrative.test.cjs && node qa/adaptive-ui.test.cjs && node qa/inn.test.cjs",
+    "test": "npm run test:engine && npm run test:ui && npm run test:journey && npm run test:scene && node qa/music-narrative.test.cjs && node qa/adaptive-ui.test.cjs && node qa/inn.test.cjs && node qa/portraits.test.cjs",
     "test:all": "npm test && npm run test:balance && node qa/saves.test.cjs"
   },
   "devDependencies": {"jsdom": "24.1.3"},

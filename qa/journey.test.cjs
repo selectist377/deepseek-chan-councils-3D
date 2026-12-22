@@ -202,20 +202,22 @@ async function ok(label,fn){await fn();checkErrors();groups++;console.log('PASS 
     });
 
     // 5. 设置持久化
-    await ok('设置偏好：主题/字号/动效即时生效，重载后保留，照明数据默认提亮',()=>{
+    await ok('设置偏好：主题/字号/动效/角色动画即时生效，重载后保留，照明数据默认提亮',()=>{
       reopen();
+      assert.equal(state().ui.portraits,'auto');
       assert.equal(D().body.dataset.theme,'bright');
       assert.equal(env.w.DeepseaWorld.theme,'bright');
       click('@settings');
       click('@settheme','warm');assert.equal(D().body.dataset.theme,'warm');assert.equal(env.w.DeepseaWorld.theme,'warm');
       click('@settheme','night');assert.equal(D().body.dataset.theme,'night');
       click('@settext','lg');assert(D().body.classList.contains('text-lg'));
+      click('@portraitMode','lite');assert.equal(state().ui.portraits,'lite');
       click('@setmotion','off');assert(D().body.classList.contains('no-motion'));
       assert.equal(E('panel'),'settings');
       click('@close');
-      assert.deepEqual(plain(JSON.parse(env.w.localStorage.getItem(KEY+'ui'))),{theme:'night',text:'lg',tips:true,motion:'off'});
+      assert.deepEqual(plain(JSON.parse(env.w.localStorage.getItem(KEY+'ui'))),{theme:'night',text:'lg',tips:true,motion:'off',portraits:'lite'});
       const snap=storage();reopen(snap);
-      assert.deepEqual(plain(state().ui),{theme:'night',text:'lg',tips:true,motionForce:true});
+      assert.deepEqual(plain(state().ui),{theme:'night',text:'lg',tips:true,motionForce:true,portraits:'lite'});
       assert.equal(D().body.dataset.theme,'night');assert(D().body.classList.contains('text-lg'));assert(D().body.classList.contains('no-motion'));
       assert.equal(env.w.DeepseaWorld.theme,'night');assert.equal(state().ui.theme,'night');
       const L=E('DeepseaWorld._test.LIGHTING');assert(L&&L.bright&&L.warm&&L.night);

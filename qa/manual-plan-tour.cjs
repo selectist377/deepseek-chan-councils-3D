@@ -9,9 +9,12 @@ const main=()=>DeepseaWorld.goZone('main');
 const mini=(id,title,caption,ann,post)=>page('mini-'+id,title,caption,(H,id)=>{H.home();DeepseaApp.route('@mini',id)},ann,{id,post});
 module.exports=[
  {key:'tour:start',heading:'从首页开始',shots:[
-  page('home','第一局从这里开始','先选一位对手，再点快速对局，直接打五轮经典对议。第一次接触红黑均点，建议先花一局的时间走完互动教学。',home,[
+  page('home','第一局从这里开始','点头像选对手，点人物看立绘。点「快速对局」直接打五轮经典对议。第一次接触红黑均点，建议先试试互动教学。',home,[
    action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),action('modes','查看十二种玩法'),action('world','进入酒馆'),action('tutorialplay','跟着教学练习'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
   ],{height:906,fixed:true}),
+  page('cast','让七席换个表情','点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。',H=>{H.home();DeepseaApp.route('@gallery',3);DeepseaApp.route('@pose','smile')},[
+   mark('.cast-tabs','切换动作或查看原画'),mark('.gallery .roster','切换七位议席'),mark('.gallery [data-a="@choose"]','选作本局对手')
+  ],{height:940,wait:220}),
   page('select','从十二种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
    mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜')
   ],{fixed:true,height:950,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
@@ -80,8 +83,8 @@ module.exports=[
   page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。',H=>{H.home();DeepseaApp.route('@music')},[
    mark('.record-tabs','切换两个歌单'),mark('.track-grid','点曲名循环播放'),mark('#music-volume','调整配乐音量'),action('stopmusic','停止播放'),action('musicexport','保存当前曲目')
   ]),
-  page('settings','调整阅读和动效','首页的游戏设置提供主题、字号和提示选项。觉得动画太多可以选择减少动效。三维画质在酒馆菜单里单独调整。',H=>{H.home();DeepseaApp.route('@settings')},[
-   mark('.setting-card:has([data-a="@settheme"])','画面主题'),mark('.setting-card:has([data-a="@settext"])','文字大小'),mark('.setting-card:has([data-a="@setmotion"])','减少动效')
+  page('settings','调整阅读和动效','「自动」会为手机加载小图。「轻量」还会暂停酒馆场景里的角色动画。「静态」保留立绘和表情静帧。也可单独在酒馆菜单里选择「流畅优先」。',H=>{H.home();DeepseaApp.route('@settings')},[
+   mark('.setting-card:has([data-a="@settheme"])','画面主题'),mark('.setting-card:has([data-a="@settext"])','文字大小'),mark('.setting-card:has([data-a="@setmotion"])','减少动效'),mark('.cast-setting .seg','选择自动、轻量或静态')
   ]),
   page('saves','八份航程各自保存','首页点「读取存档」或右上角「我的存档」。开始新牌局前可以切到一个空位，保留原来的进度。',H=>{H.home();DeepseaApp.route('@saves')},[
    mark('.save-summary','当前槽位和保存状态'),mark('.save-grid > :first-child','第一份航程'),mark('#overlay [data-a="@slot"]','切换到另一份存档')

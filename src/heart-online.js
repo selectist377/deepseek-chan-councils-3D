@@ -45,6 +45,7 @@ function openPage(){
   id('opening-curtain')?.click();closePanel();
   if(game)goHome();
   root.className='heart-active heart-online';
+  window.DeepseaPortraits?.sync();
   root.innerHTML=`<div class="hn-shell">
     <div class="hn-nav">
       <div>${headIcon}<div><b>倾心夜</b><small id="hn-round">双人联机</small></div></div>

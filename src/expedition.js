@@ -75,11 +75,13 @@ const Deepsea=(()=>{
   for(const p of meta.profiles){if(!Array.isArray(p.seenEvents))p.seenEvents=[];p.seenEvents=p.seenEvents.filter(x=>typeof x==='string');p.boons=p.boons&&typeof p.boons==='object'?p.boons:{};for(const k of ['insight','resolve','tokens'])if(!Number.isInteger(p.boons[k])||p.boons[k]<0||p.boons[k]>99)p.boons[k]=0;for(const k of ['items','flags','endings','visited'])if(!Array.isArray(p[k]))p[k]=[];if(!p.tutorials||typeof p.tutorials!=='object')p.tutorials={};if(!p.relationships||typeof p.relationships!=='object')p.relationships={};if(!p.spots||typeof p.spots!=='object')p.spots={};if(!p.world||!World.SCENES[p.world.scene]||!['x','z','yaw'].every(k=>Number.isFinite(p.world[k])))p.world={scene:'hall',x:0,z:8,yaw:0}}
   // 界面偏好：主题/字号/术语提示/动效，与每位玩家的航程一起保存在本机。
   const uiRaw=readKey('ui')||{};
-  const uiState={theme:['bright','warm','night'].includes(uiRaw.theme)?uiRaw.theme:'bright',text:uiRaw.text==='lg'?'lg':'md',tips:uiRaw.tips!==false,motionForce:uiRaw.motion==='off'};
-  function persistUi(){store('ui',{theme:uiState.theme,text:uiState.text,tips:uiState.tips,motion:uiState.motionForce?'off':'on'})}
+  const uiState={theme:['bright','warm','night'].includes(uiRaw.theme)?uiRaw.theme:'bright',text:uiRaw.text==='lg'?'lg':'md',tips:uiRaw.tips!==false,motionForce:uiRaw.motion==='off',
+   portraits:['lite','still'].includes(uiRaw.portraits)?uiRaw.portraits:'auto'};
+  function persistUi(){store('ui',{theme:uiState.theme,text:uiState.text,tips:uiState.tips,motion:uiState.motionForce?'off':'on',portraits:uiState.portraits})}
   function applyUi(){
    const b=document.body;if(!b)return;
    b.dataset.theme=uiState.theme;b.classList.toggle('text-lg',uiState.text==='lg');b.classList.toggle('no-motion',uiState.motionForce);
+   window.DeepseaPortraits?.configure(uiState.portraits);
    World?.setLighting?.(uiState.theme);
   }
  if(validGame(saved)&&!readKey('slot.0')&&!readKey('v1.migrated')&&store('slot.0',saved))store('v1.migrated',true);if(readKey('v1.migrated'))store('save',null);
@@ -101,7 +103,7 @@ const Deepsea=(()=>{
   const resume=live?btn(`继续游戏 <small>${esc(titleOf(saved))}</small>`,'@resume','','continue primary'):done?btn(`查看结算 <small>${esc(titleOf(saved))} · ${esc(saved.over.headline)}</small>`,'@slotplay',meta.slot,'continue primary'):'';
   return `<div class="landing deepsea-landing">
    <div class="intro">
-    <div class="tide-label"><i></i> COUNCILS <span>✦</span> 鲸灯酒馆 · 立绘</div>
+    <div class="tide-label"><i></i> COUNCILS <span>✦</span> 鲸灯酒馆 · 七席</div>
     <h1>对议<span>牌</span></h1>
     <div class="winter-invite"><span>牌已就位，等你发言。</span>${btn('<i>▶</i> 圣诞轻响 · 宣传片','@film','','winter-start')}</div>
     <div class="launchers">
@@ -250,7 +252,8 @@ const Deepsea=(()=>{
  function dialogue(id,node='intro'){
   const c=Content.characters[id];if(!c)return say('这位议席尚在整理手记。');const n=c.nodes[node]||c.nodes.intro;talking={id,node:c.nodes[node]?node:'intro'};
   const greeting=c.greetings[(profile().relationships[id]||0)%c.greetings.length];
-  show('dialogue',c.name,`<div class="dialogue-layout dialogue-stage"><div class="dialogue-portrait" aria-hidden="true"><span class="dialogue-orbit"></span><img data-art="${id}" alt=""></div><div class="dialogue-copy"><div class="eyebrow">此刻，听 ${esc(c.name)} 说</div><small class="gold">${placeName(locationId)} · 相知 ${profile().relationships[id]||0}</small>${talking.node==='intro'?`<p class="dialogue-greeting">${esc(typeof greeting==='string'?greeting:greeting?.text||'')}</p>`:''}<p class="dialogue-text">${esc(n.text)}</p><div class="stack dialogue-choices" role="group" aria-label="回应 ${esc(c.name)}">${n.choices.map((ch,i)=>btn(`<span class="choice-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(ch.label)}`,'@reply',i,i===0?'primary':'')).join('')}</div></div></div>`,'story-modal character-focus');
+  const mood=talking.node==='intro'?'idle':['toast','care','promise','record','echo','return'].includes(talking.node)?'smile':'guess';
+  show('dialogue',c.name,`<div class="dialogue-layout dialogue-stage"><div class="dialogue-portrait" data-pose="${mood}" data-cue="story-${esc(talking.node)}" aria-hidden="true"><span class="dialogue-orbit"></span><img data-art="${id}" alt=""></div><div class="dialogue-copy"><div class="eyebrow">此刻，听 ${esc(c.name)} 说</div><small class="gold">${placeName(locationId)} · 相知 ${profile().relationships[id]||0}</small>${talking.node==='intro'?`<p class="dialogue-greeting">${esc(typeof greeting==='string'?greeting:greeting?.text||'')}</p>`:''}<p class="dialogue-text">${esc(n.text)}</p><div class="stack dialogue-choices" role="group" aria-label="回应 ${esc(c.name)}">${n.choices.map((ch,i)=>btn(`<span class="choice-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(ch.label)}`,'@reply',i,i===0?'primary':'')).join('')}</div></div></div>`,'story-modal character-focus');
  }
  function reply(i){if(!talking)return;const {id,node}=talking,c=Content.characters[id],ch=c.nodes[node].choices[+i];if(!ch)return;profile().relationships[id]=Math.min(99,(profile().relationships[id]||0)+1);addSet('flags','talk:'+id);addSet('items',ch.grant);addSet('flags',ch.flag);if(ch.grant){const got=(Array.isArray(ch.grant)?ch.grant:[ch.grant]).map(k=>Content.items.find(x=>x.id===k)?.name||k);say('获得 · '+got.join('、'))}unlock();prog.stats.talks++;grantXp(4,'与 '+c.name+' 交谈');checkAch();if(ch.next&&ch.next!=='close')dialogue(id,ch.next);else closePanel()}
  function journal(){const p=profile(),need=levelNeed(prog.level),pct=Math.min(100,Math.round(prog.xp/need*100));show('journal','航海手记 · '+p.name,`<div class="journal-stats"><span><b>${p.items.length}</b> / ${Content.items.length} 件物品</span><span><b>${p.endings.length}</b> / ${Content.endings.length} 个结局</span><span><b>${p.flags.filter(x=>x.startsWith('game:')).length}</b> / ${modeList.length} 种玩法</span><span><b>${prog.achievements.length}</b> / ${ACHIEVEMENTS.length} 项成就</span></div>
@@ -383,7 +386,8 @@ const Deepsea=(()=>{
    <div class="setting-card"><h3>画面主题</h3><p>默认使用更明亮的「晨汐」照明；也可切回暖灯或夜色，不影响牌局规则。</p><div class="seg">${themes.map(([k,n])=>btn(n,'@settheme',k,uiState.theme===k?'on':'')).join('')}</div></div>
    <div class="setting-card"><h3>文字大小</h3><p>放大界面与规则文字，适合小屏或长辈阅读。</p><div class="seg">${btn('标准','@settext','md',uiState.text==='md'?'on':'')}${btn('大号','@settext','lg',uiState.text==='lg'?'on':'')}</div></div>
    <div class="setting-card"><h3>术语提示</h3><p>带虚线的词（信念、议点、均点等）桌面悬停或触屏点按即可看白话解释。</p><div class="seg">${btn('开启','@settip','on',uiState.tips!==false?'on':'')}${btn('关闭','@settip','off',uiState.tips===false?'on':'')}${btn('术语速查表','@glossary','')}</div></div>
-   <div class="setting-card"><h3>动效</h3><p>关闭后减少浮字与过渡动画，适合容易眩晕的玩家。</p><div class="seg">${btn('保留动效','@setmotion','on',!uiState.motionForce?'on':'')}${btn('减少动效','@setmotion','off',uiState.motionForce?'on':'')}</div></div>
+   <div class="setting-card"><h3>动效</h3><p>减少动效会停用角色动画、浮字与界面过渡。</p><div class="seg">${btn('保留动效','@setmotion','on',!uiState.motionForce?'on':'')}${btn('减少动效','@setmotion','off',uiState.motionForce?'on':'')}</div></div>
+   <div class="setting-card cast-setting"><h3>角色动画</h3><p>自动模式会为手机选小图。轻量模式还会暂停漫游中的待机动画。系统减少动态效果或省流量时优先显示静态图。</p><div class="seg">${[['auto','自动'],['lite','轻量'],['still','静态']].map(([v,t])=>btn(t,'@portraitMode',v,uiState.portraits===v?'on':'')).join('')}</div></div>
    <div class="setting-card"><h3>声音</h3><p>音效与留声机配乐可在此或顶部栏随时开关。</p><div class="seg">${audioButtons()}</div></div>
    <div class="setting-card"><h3>数据与存档</h3><p>八份独立航程保存在本机浏览器；可在读取存档中导出或导入 JSON 备份。</p><div class="seg">${btn('读取存档','@saves','','primary')}${btn('玩法手册','@help','world','')}</div></div>
    </div>`,'settings-modal');
@@ -596,6 +600,9 @@ const Deepsea=(()=>{
    case '@settext':uiState.text=v==='lg'?'lg':'md';persistUi();applyUi();settingsPanel();return;
    case '@settip':uiState.tips=v!=='off';persistUi();settingsPanel();return;
    case '@setmotion':uiState.motionForce=v==='off';persistUi();applyUi();settingsPanel();return;
+   case '@portraitMode':
+    if(['auto','lite','still'].includes(v)){uiState.portraits=v;persistUi();applyUi();settingsPanel()}
+    return;
    case '@glossary':return help('glossary');
    case '@hintclose':if(v&&!profile().tutorials['hint:'+v]){profile().tutorials['hint:'+v]=true;persist();render()}return;
    case '@hintreset':{for(const k of Object.keys(profile().tutorials))if(k.startsWith('hint:'))delete profile().tutorials[k];persist();old.closePanel();render();return say('渐进提示已重置，下次遇到机制时会再次出现')}
@@ -633,7 +640,7 @@ const Deepsea=(()=>{
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.defaultPrevented&&screen==='world'&&!panel)rooms()});
  let lastMovePersist=0;
  const onMove=p=>{const prof=profile();prof.world=p;prof.spots=prof.spots||{};if(p?.scene)prof.spots[p.scene]={x:p.x,z:p.z,yaw:p.yaw||0};if(Date.now()-lastMovePersist>1500){lastMovePersist=Date.now();persist()}};
- World?.init({art,eyeHeight:2.17,seatHeight:1.787,defer:true,economy:()=>!!profile().economy,fire:()=>profile().flame!==false,onMove,onScene(id){locationId=id},onNear(h){liveNear=h;const el=document.getElementById('interact-hint');if(el){el.hidden=!h;el.innerHTML=btn('E · '+esc(h?.label||'交互'),'@interact','','primary')}},onInteract:interact,onStatus(s){worldStatus=s;if(s==='lost'){if(screen==='world')render();say('3D 显示暂时中断，已启用兼容模式。')}}});
+ World?.init({art:id=>window.DeepseaPortraits?.staticArt(id,'stand')||art(id),originalArt:art,eyeHeight:2.17,seatHeight:1.787,defer:true,economy:()=>!!profile().economy,fire:()=>profile().flame!==false,onMove,onScene(id){locationId=id},onNear(h){liveNear=h;const el=document.getElementById('interact-hint');if(el){el.hidden=!h;el.innerHTML=btn('E · '+esc(h?.label||'交互'),'@interact','','primary')}},onInteract:interact,onStatus(s){worldStatus=s;if(s==='lost'){if(screen==='world')render();say('3D 显示暂时中断，已启用兼容模式。')}}});
  window.addEventListener('pagehide',storeGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)storeGame()});
  applyUi();bindTips();
  render(true);

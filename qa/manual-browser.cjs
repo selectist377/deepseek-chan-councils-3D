@@ -47,7 +47,7 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
    if(key==='mode:night')await photo('chapter');
    await layout(key);
   }
-  assert.equal(names.size,107);
+  assert.equal(names.size,108);
   await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),41);
   await click('help','mode:guess');await p.locator('#chapter').selectOption('classic');await click('close');
   for(const [width,height] of [[320,660],[390,844],[768,1024],[844,390],[1366,880]]){
@@ -65,6 +65,6 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
   const font=await p.evaluate(()=>[...new Set([...document.querySelectorAll('button, p, .tide-bio b, .menu-dock button, .verse, header, footer')].map(e=>getComputedStyle(e).fontFamily))]);
   console.log('字体',font);
   assert(font.length===1);
-  assert.deepEqual(errors,[]);console.log('PASS 全部 107 张解码、47 组标题与图号、原图缩放返回、5 种视口、剧情选项、配乐与设置');
+  assert.deepEqual(errors,[]);console.log('PASS 全部 108 张解码、47 组标题与图号、原图缩放返回、5 种视口、剧情选项、配乐与设置');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
