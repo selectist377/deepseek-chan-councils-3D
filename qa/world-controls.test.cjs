@@ -11,6 +11,23 @@ w.THREE={...THREE,WebGLRenderer:Renderer};w.WebGLRenderingContext=function(){};
 const sandbox=vm.createContext({window:w,document:d,console,Math,Float32Array,Map,Set,Date,requestAnimationFrame:f=>(tick=f,1),cancelAnimationFrame(){}});
 vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../src/world.js'),'utf8'),sandbox);
 let nearby;const W=w.DeepseaWorld;assert(W.init({onNear:h=>nearby=h}));frame();assert.equal(renderedCamera.position.y,1.7);
+// 空位还得能从大厅走到。以 1/15 个单位采样，沿四个方向搜索可通行的地面。
+function reachableFloor(){
+ const scale=15,cols=32*scale+1,rows=20*scale+1,grid=new Uint8Array(cols*rows);
+ const index=(x,z)=>Math.round((x+16)*scale)+Math.round((z+9)*scale)*cols;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  grid[j*cols+i]=W._test.hit(i/scale-16,j/scale-9)?0:1;
+ }
+ const queue=[index(0,8)];grid[queue[0]]=2;
+ for(let head=0;head<queue.length;head++){
+  const n=queue[head];
+  for(const step of [-cols,cols,-1,1]){
+   if((step===-1&&n%cols===0)||(step===1&&(n+1)%cols===0))continue;
+   if(grid[n+step]===1){grid[n+step]=2;queue.push(n+step)}
+  }
+ }
+ return (x,z)=>grid[index(x,z)]===2;
+}
 for(const id of Object.keys(W.SCENES)){
  W.enter(id,{view:'walk',position:{x:0,z:4.8,yaw:.1}});frame();
  for(const a of W._test.actors)assert(Math.abs(a.mesh.position.y-a.mesh.geometry.parameters.height/2-.05)<1e-9,'standing figure keeps feet above floor');
@@ -35,6 +52,26 @@ for(const id of Object.keys(W.SCENES)){
   const p=W._test.project(nearby);assert(p);assert.equal(W._test.objectAt(p.x,p.y),nearby);
  }
  assert(W.goZone('main'));assert(!W.visit('unknown'));assert(!W.goZone('unknown'));
+ // 从旧存档落进新盆心时就近站稳，再迎着花盆走，检查圆形边界。
+ const plants=W._test.collisions.filter(c=>c.plant);
+ const reachable=reachableFloor();
+ assert.equal(plants.length,20,id+' floor pots');
+ for(const c of plants){
+  const zone=c.x< -8.93?'west':c.x>8.93?'east':'main';
+  const distance=()=>Math.hypot(W.position.x-c.x,W.position.z-c.z);
+  assert(W._test.hit(c.x,c.z));
+  for(let i=0;i<36;i++){
+   const a=i*Math.PI/18;
+   W.enter(id,{view:'walk',position:{x:c.x+.2*Math.cos(a),z:c.z+.2*Math.sin(a),yaw:.81}});
+   const {x,z,yaw}=W.position;
+   assert.equal(W.zone,zone);assert.equal(yaw,.81);
+   assert(!W._test.hit(x,z)&&distance()<1.2&&reachable(x,z),id+' local recovery '+[c.x,c.z,i,x,z]);
+  }
+  const yaw=Math.atan2(W.position.x-c.x,W.position.z-c.z);
+  W.enter(id,{view:'walk',position:{...W.position,yaw}});
+  W.move(0,-1);frame(64);frame(64);W.move(0,0);
+  assert(distance()>=c.w/2+.23-1e-6,id+' cannot walk through plant');
+ }
  W.enter(id,{view:'table'});assert(!W.sit('0'));W.enter(id,{view:'walk',position:{x:0,z:8,yaw:0}});W.move(0,-1);frame(1000);assert(W.position.z<8&&W.position.z>7.7,'walk movement advances at bounded delta');W.move(0,0);
 }
 // 固定 125 Hz 输入采样，低画质会丢帧，两档走一秒的位置应基本相同。
@@ -47,4 +84,4 @@ const walkAt=eco=>{
 const full=walkAt(false),compact=walkAt(true);
 console.log('WALK',full,compact);
 assert(Math.abs(full-compact)<.0001&&full>3.25);
-W.dispose();dom.window.close();console.log('WORLD CONTROLS: 13 scenes, Claude placement/feet, real sit/stand height, facing, distance guards, 78 prop visits, 91 character visits, 52 machine projections and movement passed. Renderer mocked; no GPU claim.');
+W.dispose();dom.window.close();console.log('WORLD CONTROLS: 13 scenes, Claude placement/feet, real sit/stand height, facing, distance guards, 78 prop visits, 91 character visits, 52 machine projections, 9360 plant recoveries and movement passed. Renderer mocked; no GPU claim.');
