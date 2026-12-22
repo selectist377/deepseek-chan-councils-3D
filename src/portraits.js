@@ -34,23 +34,30 @@ window.DeepseaPortraits=(()=>{
   }
 
   function setImage(img,mode){
-    const id=img.dataset.art;
+    const id=img.dataset.art,target=staticArt(id,mode);
     img.decoding='async';
-    img.style.removeProperty('background-image');
     img.onerror=()=>{
+      if(img.getAttribute('src')!==target)return;
       img.onerror=null;
-      img.style.removeProperty('background-image');
-      img.src=art(id);
+      if(target!==art(id))img.src=art(id);
     };
-    img.src=staticArt(id,mode);
-    // 切换议席时先复用已载入的全身小图。主图解码后再撤下，弱网时不留空白。
-    if(!img.complete&&hasURLs()&&img.decode&&(mode==='poster'||img.parentElement?.matches('.gallery,.dialogue-portrait'))){
-      const target=img.src;
-      img.style.backgroundImage='url("'+staticArt(id,'thumb')+'")';
-      img.decode().then(()=>{
-        if(img.src===target)img.style.removeProperty('background-image');
-      }).catch(()=>{});
+    // 浏览器换图时仍会绘制上一帧。透明立绘只能使用一个图源，不能在背后再铺缩略图。
+    // 新建的角色先显示头像，动作切换直接沿用当前图片，旧请求不能覆盖后选的动作。
+    if(window.DEEPSEA_MEDIA&&!img.hasAttribute('src')&&
+        (mode==='poster'||img.parentElement?.matches('.gallery,.dialogue-portrait'))){
+      const full=new Image();
+      full.src=target;
+      if(!full.complete){
+        const thumb=staticArt(id,'thumb');
+        img.src=thumb;
+        full.onload=full.onerror=()=>{
+          if(!img.isConnected||img.getAttribute('src')!==thumb)return;
+          img.src=full.naturalWidth?target:art(id);
+        };
+        return;
+      }
     }
+    img.src=target;
   }
 
   function mount(img){

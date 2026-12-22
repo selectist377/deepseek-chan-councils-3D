@@ -10,6 +10,18 @@ const actors=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok'];
 const prefix='/deepseek-chan-councils-3D/';
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
+async function singleLayer(p,selector){
+  const state=await p.locator(selector).evaluate(box=>{
+    const images=[...box.querySelectorAll(':scope > img')];
+    const visible=images.filter(el=>{
+      const css=getComputedStyle(el);
+      return css.visibility==='visible'&&css.display!=='none'&&css.opacity!=='0';
+    });
+    return [visible.length,images.every(el=>getComputedStyle(el).backgroundImage==='none')];
+  });
+  assert.deepEqual(state,[1,true],selector+' 透明立绘只能显示一层，切换时不能在图后平铺缩略图');
+}
+
 async function preview(){
   const types={'.html':'text/html;charset=utf-8','.js':'text/javascript','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.ogg':'audio/ogg','.mp3':'audio/mpeg'};
   const site=http.createServer((req,res)=>{
@@ -66,6 +78,7 @@ async function run(browser,url){
     for(const pose of ['idle','guess','smile']){
       await act('pose',pose);
       await ready(actors[i],pose);
+      await singleLayer(p,'.gallery');
       assert(await p.locator('.gallery .cast-live').evaluate(img=>img.complete&&img.naturalWidth>0));
     }
     const layout=await p.evaluate(()=>{
@@ -78,7 +91,9 @@ async function run(browser,url){
     console.log('通过',actors[i],'待机、猜牌、笑眼');
   }
   await act('pose','original');
+  await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]').getAttribute('src').includes('.png')||!window.DEEPSEA_MEDIA);
   await p.locator('.gallery>img[data-art]').evaluate(img=>img.decode());
+  await singleLayer(p,'.gallery');
   assert.equal((await state()).action,'');
   await act('close');
   await p.evaluate(()=>{for(let j=1;j<7;j++)DeepseaApp.route('@host',j);DeepseaApp.route('@host',1)});
@@ -165,6 +180,40 @@ async function run(browser,url){
   await p.close();
 }
 
+// 手机点击「猜牌」时，上一张待机图还在屏幕上。让下一张图和动画都停在请求中。
+async function testSlowPose(browser,url){
+  const p=await browser.newPage({viewport:{width:360,height:608},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+  p.setDefaultTimeout(10000);
+  let release;
+  const gate=new Promise(resolve=>{release=resolve});
+  await p.route(/\/deepseek\/(?:table|guess-lite)\.webp/,async route=>{
+    await gate;
+    await route.continue().catch(()=>{});
+  });
+  try{
+    await p.goto(url,{waitUntil:'domcontentloaded'});
+    await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
+    await p.locator('#hero .figure').click();
+    await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]')?.currentSrc.includes('/poster.webp'));
+    const requested=p.waitForRequest(/\/deepseek\/table\.webp/);
+    await p.locator('[data-a="@pose"][data-v="guess"]').click();
+    await requested;
+    await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+    await singleLayer(p,'.gallery');
+    release();
+    await p.waitForSelector('.gallery[data-playing="guess"]');
+    await singleLayer(p,'.gallery');
+    await p.waitForSelector('.gallery .cast-live',{state:'detached'});
+    await singleLayer(p,'.gallery');
+    // 部分浏览器图片已经可见，decode() 仍报告失败。静态表情也须保持单层。
+    await p.evaluate(()=>{HTMLImageElement.prototype.decode=()=>Promise.reject(new Error('模拟解码失败'))});
+    await p.locator('[data-a="@pose"][data-v="smile"]').click();
+    await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]')?.currentSrc.includes('/smile-still.webp'));
+    await singleLayer(p,'.gallery');
+    console.log('PASS 手机立绘册待机切猜牌、慢网、播放结束和解码失败均只显示一个角色');
+  }finally{release();await p.close()}
+}
+
 async function testFallbacks(browser,url){
   const p=await browser.newPage({viewport:{width:360,height:608},isMobile:true,hasTouch:true});
   const errors=[],loads=[];
@@ -211,10 +260,15 @@ async function testFallbacks(browser,url){
   await route('close');await route('host',1);
   await p.waitForFunction(()=>DeepseaPortraits.state.actor==='chatgpt');
   const poster=p.locator('#hero .figure img[data-art]');
-  assert(await poster.evaluate(img=>!img.complete&&img.style.backgroundImage.includes('/chatgpt/thumb.webp')));
+  await p.waitForFunction(()=>{
+    const img=document.querySelector('#hero .figure img[data-art]');
+    return img.currentSrc.includes('/chatgpt/thumb.webp')&&img.naturalWidth>0;
+  });
+  await singleLayer(p,'#hero .figure');
   releasePoster();
+  await p.waitForFunction(()=>document.querySelector('#hero .figure img[data-art]').currentSrc.includes('/chatgpt/poster.webp'));
   await poster.evaluate(img=>img.decode());
-  await p.waitForFunction(()=>!document.querySelector('#hero .figure img[data-art]').style.backgroundImage);
+  await singleLayer(p,'#hero .figure');
   await delay(360);await route('host',2);
   await p.locator('#hero img.cast-live').waitFor({state:'attached'});
   await delay(760);
@@ -244,7 +298,10 @@ async function testFallbacks(browser,url){
     browser=await chromium.launch({headless:true,channel:args.includes('--edge')?'msedge':'chrome',
       args:['--disable-background-networking','--enable-unsafe-swiftshader']});
     await run(browser,url);
-    if(!remote&&!offline)await testFallbacks(browser,url);
+    if(!remote&&!offline){
+      await testSlowPose(browser,url);
+      await testFallbacks(browser,url);
+    }
   }finally{
     if(browser)await browser.close();
     if(server)server.close();
