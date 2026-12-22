@@ -10,11 +10,11 @@ const mini=(id,title,caption,ann,post)=>page('mini-'+id,title,caption,(H,id)=>{H
 module.exports=[
  {key:'tour:start',heading:'从首页开始',shots:[
   page('home','第一局从这里开始','先选一位对手，再点快速对局，直接打五轮经典对议。第一次接触红黑均点，建议先花一局的时间走完互动教学。',home,[
-   action('quick','五轮快速对局'),action('modes','查看十一种玩法'),action('world','进入酒馆'),action('tutorialplay','跟着教学练习'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
+   action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),action('modes','查看十二种玩法'),action('world','进入酒馆'),action('tutorialplay','跟着教学练习'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
   ],{height:906,fixed:true}),
-  page('select','从十一种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
-   mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击')
-  ],{fixed:true,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
+  page('select','从十二种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
+   mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜')
+  ],{fixed:true,height:950,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
   page('tutorial','跟着教学先认牌','互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。',H=>{H.home();DeepseaApp.route('@tutorialplay')},[
    mark('.tut-hero','当前教学步骤'),mark('#overlay .hand','示例牌'),action('tutnext','进入下一步')
   ],{tutorial:true}),
@@ -37,9 +37,9 @@ module.exports=[
   room('wander','不用自己找路','点「逛逛」，再选一处摆件或一名角色。到达后点场景中的对象，或按 E 触发互动。',()=>DeepseaApp.route('@wander'),[
    mark('#overlay .inn-options','六处摆件'),mark('.visit-friends','七名角色'),mark('#overlay [data-a="@close"]','返回当前视角')
   ]),
-  room('halls','十二间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
-   mark('.room-grid [data-v="hall"]','酒馆大厅'),mark('.room-grid [data-v="classic"]','经典对议所在厅室'),mark('.room-grid [data-v="banquet"]','荒宴所在厅室')
-  ]),
+  room('halls','十三间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
+   mark('.room-grid [data-v="hall"]','酒馆大厅'),mark('.room-grid [data-v="classic"]','经典对议所在厅室'),mark('.room-grid [data-v="banquet"]','荒宴所在厅室'),mark('.room-grid [data-v="heart"]','蔷薇夜阁 · 倾心夜')
+  ],{height:1140,fixed:false}),
   room('quality','电脑吃力时先开流畅优先','打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。',()=>DeepseaApp.route('@innMenu'),[
    mark('#overlay [data-a="@quality"]','切换自动与流畅优先'),mark('#overlay [data-a="@music"]','打开留声机'),mark('#overlay [data-a="@journal"]','查看手记')
   ])

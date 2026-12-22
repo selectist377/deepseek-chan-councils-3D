@@ -58,7 +58,7 @@ async function preview(){
       await p.locator('#config').waitFor();
       assert.equal(await p.locator('#config [name="humans"]').inputValue(),'2');
       await p.locator('#config [type=submit]').click();
-      await p.waitForFunction(()=>DeepseaApp.state.game?.id==='heart');
+      await p.waitForFunction(()=>DeepseaApp.state.screen==='play' && document.querySelector('.heart-next'));
     }else{
       await click('quick');await p.waitForSelector('.felt');
     }

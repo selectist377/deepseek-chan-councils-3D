@@ -14,6 +14,7 @@ const SCENES={
  guess:{name:'观潮测候台',sub:'旁敲侧击 · 信息也有价格',wood:0x27384b,cloth:0x293a5a,glow:0xa9d8f7,sea:0x143d61,layout:'observatory',track:3},
  solo:{name:'沉书档案室',sub:'孤芳自赏 · 独自校准一场潮汐',wood:0x3f302c,cloth:0x32423b,glow:0xe8c99b,sea:0x162e3a,layout:'archive',track:5},
  mirror:{name:'无声镜室',sub:'自我重演 · 对面也是你',wood:0x303846,cloth:0x3b455c,glow:0xcec8ee,sea:0x213b59,layout:'mirror',track:5},
+ heart:{name:'蔷薇夜阁',sub:'倾心夜 · 今天想问你一句话',wood:0x512938,cloth:0x773952,glow:0xffb7a6,sea:0x422847,layout:'heart',track:0},
  banquet:{name:'荒宴长厅',sub:'荒宴记 · 看得见彼此，看不清自己',wood:0x332727,cloth:0x4a3038,glow:0xf2b179,sea:0x302939,layout:'feast',track:3}
 };
 let renderer,scene,camera,group,active='hall',view='walk',raf=0,last=0,elapsed=0,blocked=false,supported=false,dead=false;
@@ -588,7 +589,20 @@ function mainTable(def){
    for(const a of [-1,1]){const z=a*1.17,c=a===1?coral:pine;drum(x,1.31,z,.11,.16,c,.05,12);orb(x,1.45,z,.082,.092,.082,c)}
   }
  }else{
-  compass(0,1.204,0,.84);
+  if(def.layout==='heart'){
+   // 成对的信封和金色心形镶边，中央不放普通罗盘。
+   for(let k=0;k<44;k++){
+    const t=k*tau/44;
+    const x=.59*Math.sin(t)**3,z=-.036*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
+    orb(x,1.202,z,.036,.015,.036,k%4?gilt:ivory);
+   }
+   for(const a of [-1,1]){
+    const x=a*1.18;
+    box(x,1.204,0,.69,.02,.41,ivory);
+    for(const b of [-1,1])box(x+b*.16,1.218,0,.36,.01,.018,brass,-b*.47);
+    drum(x,1.23,.07,.075,.037,0xb13252,.075,16);
+   }
+  }else compass(0,1.204,0,.84);
   for(const a of [-1,1]){
    const z=a*(long?2.25:1.016);
    for(let i=0;i<4;i++)cardTile((i-1.5)*.269,level+.017+i*.007,z+Math.abs(i-1.5)*.052,(i-1.5)*-.13*a,a<0?-1:i);
@@ -896,7 +910,7 @@ function accents(def){
   const x=side*5.4;soft(x,2.63,11.264,2.75,4.52,.176,brass);soft(x,2.63,11.15,2.55,4.29,.197,0x517d9c);
   for(let i=-2;i<=2;i++)gem(x,2.6+i*.66,10.989,.19,ivory);
  }
- if(['duel','bridge','salon','feast'].includes(id))for(const s of [-1,1]){
+ if(['duel','bridge','salon','feast','heart'].includes(id))for(const s of [-1,1]){
   nest(s*8.42,0,6.522,-s*half,()=>{
    box(0,2.98,0,2.57,3.74,.1,rug);
    for(let i=-1;i<=1;i++)gem(i*.64,3.08,.12,i?.34:.87,gilt);

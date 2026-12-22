@@ -170,7 +170,7 @@ def verify_offline():
         require(file_digest(original) == checksum, '原图校验失败 ' + name)
         expected['art-' + name] = checksum
     for directory, pattern, prefix, count in (
-        ('src/plates', '*.jpg', 'shot-', 103),
+        ('src/plates', '*.jpg', 'shot-', 107),
         ('src/audio', '*.ogg', 'music-', 6)
     ):
         files = list((ROOT / directory).glob(pattern))

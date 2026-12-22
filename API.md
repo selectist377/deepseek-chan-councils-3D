@@ -6,6 +6,8 @@
 DeepseaWorld.goZone('west') // 可用 main、west、east
 DeepseaWorld.visit('cat') // 也接受七位角色的 ID 或 music、bar、fire、glass、light
 DeepseaWorld.interact() // 触发当前 E 提示
+DeepseaApp.route('@setup', 'heart') // 倾心夜开局页
+DeepseaApp.route('@help', 'mode:heart') // 规则和四张图解
 DeepseaApp.route('@manual') // 打开图示手册
 DeepseaApp.route('@manual', 'rules') // 规则图解目录
 DeepseaWorld.setQuality(true) // 临时切换流畅优先，菜单切换可写入存档
@@ -76,3 +78,9 @@ MODES.id = {
 本地键前缀仍为 `whale.councils.v1.`：`deepsea.v2` 存 2.0 元信息与四份航程档案（含 `spots`），牌局在 `slot.0`…`slot.3`，`ui` 单独保存显示偏好（不随航程导入导出）。旧 `save` 键只迁移一次。位置移动写入 `profile.world`/`profile.spots`，经 1.5 秒节流落盘；`pagehide` 与 `visibilitychange(hidden)` 立即持久化。JSON 备份 `type=deepsea-councils-save`、`version=2`，包含四份档案与当前槽位；导入检查完整牌局、数值、牌号与渲染兼容性后，等待覆盖确认。
 
 `downloadText(name,text,mime)` 在普通浏览器使用 Blob 下载，在 Android 启动器中以 UTF-8 base64 调用 `window.DeepseaFiles.saveExport`，系统文件面板负责选择保存路径。原生接口只接收备份 JSON 与反思手记两个固定文件名。
+
+## 倾心夜
+
+`MODES.heart` 的 `rounds` 为 0 时以手牌耗尽为结束条件。双人界面默认 `humans=2`。`opt.sea` 取 `open` 或 `hidden`，后者在每席选牌结束时混洗。`opt.returned` 的 `keep` 表示换入海里的牌保留到终局，`free` 表示可以再次选取。
+
+`look → meet → exchange → commit → result/done` 分别对应私下看牌、共同问答、红黑换牌、双方暗扣和公开结算。问答和每轮亮牌以 `next` 离开。两张同牌面通过各自位置区分，海牌、手牌与扣牌选择都按数组下标传递。`MODES.heart.settle(cards)` 返回交换前后的均点、是否只有一种颜色及得分方。`w` 为 0 红、1 黑、−1 同点。

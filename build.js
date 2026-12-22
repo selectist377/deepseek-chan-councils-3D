@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=requir
 const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
-const SCRIPTS=['core','duel','orbit','seats','tokens','banquet','narrative','guidebook','manual-rules','music','world','shell','arcade','expedition'];
+const SCRIPTS=['core','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','world','shell','arcade','expedition'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const STAMP=new Date(Date.UTC(2026,11,22,0,0,0));
 const read=n=>fs.readFileSync(path.join(ROOT,n));
@@ -18,7 +18,7 @@ function buildHtml(web=false){
  const drafts=[];
  for(let i=1;i<parts.length;i+=2)drafts.push([parts[i].trim(),(parts[i+1]||'').trim()]);
  if(drafts.length!==25)throw new Error('Expected 25 drafts, got '+drafts.length);
- let css=['style.css','world.css'].map(n=>readText('src/'+n)).join('\n');
+ let css=['style.css','world.css','heart.css'].map(n=>readText('src/'+n)).join('\n');
  const scene=read('src/harbor.svg').toString('base64');
  css=css.replace(/__HARBOR__/g,'data:image/svg+xml;base64,'+scene);
  const icon=read('native/icons/councils.png').toString('base64');
@@ -66,7 +66,7 @@ function buildHtml(web=false){
  const engine=web?'<script src="vendor/three.min.js"></script>':'<script>\n'+third+'\n</script>';
  const js="'use strict';\n"+data+SCRIPTS.map(n=>readText('src/'+n+'.js')).join('\n');
  if((js+third).toLowerCase().includes('</script'))throw new Error('Unsafe embedded script close tag');
- const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位立绘角色，十一种牌局，四款小游戏，十二间可探索的厅室。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
+ const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位立绘角色，十二种牌局，四款小游戏，十三间可探索的厅室。双人新玩法「倾心夜」已开放。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
  if(web){
   const index=path.join(ROOT,'index.html');
   fs.writeFileSync(index,html,'utf8');
@@ -82,7 +82,7 @@ function sourceFiles(){
  const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md'];
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
   fixed.push('qa/manual-page-helpers.js');
- fixed.push('src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
+ fixed.push('src/heart.css','src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
  fixed.push(...ART.map(n=>'characters/'+n+'.png'));
  fixed.push('native/icons/councils.svg','native/icons/councils.png','native/icons/councils.ico');
  const missing=fixed.filter(n=>!fs.existsSync(path.join(ROOT,n)));

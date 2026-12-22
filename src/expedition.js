@@ -13,6 +13,7 @@ const Deepsea=(()=>{
    const cardTree=v=>Array.isArray(v)&&v.every(x=>Array.isArray(x)?cardTree(x):Number.isInteger(x)&&x>=0&&x<54);
    for(const k of ['h','pile','bin','cover','common','held','reveal','seen','open','bets','other','otherBin'])if(s[k]!==undefined&&!cardTree(s[k]))return false;
    if(s.id==='mirror'&&!cardTree(s.chosen))return false;
+   if(m.valid&&!m.valid(s))return false;
    function walk(o,depth=0){if(depth>32)return false;if(!o||typeof o!=='object')return true;return Object.entries(o).every(([k,v])=>!['__proto__','constructor','prototype'].includes(k)&&(!numeric.has(k)||numericTree(v))&&(k!=='c'||v==null||Number.isInteger(v)&&v>=0&&v<54)&&walk(v,depth+1))}
    if(!walk(s))return false;
    const template=make(s.id,c);
@@ -46,10 +47,10 @@ const Deepsea=(()=>{
    {id:'ending',name:'故事未完',desc:'解锁任意一个航程结局',test:()=>meta.profiles.some(p=>p.endings.length>0)},
    {id:'chatter',name:'圆桌发言者',desc:'在公开交流中累计发言 10 次',test:()=>prog.stats.chats>=10},
    {id:'scholar',name:'博采众长',desc:'体验 5 种不同玩法',test:()=>allFlags('game:').length>=5},
-   {id:'allmodes',name:'十一席通览',desc:'体验全部 11 种玩法',test:()=>modeList.every(m=>allFlags('game:').includes('game:'+m))},
+   {id:'allmodes',name:'十二席通览',desc:'体验全部 12 种玩法',test:()=>modeList.every(m=>allFlags('game:').includes('game:'+m))},
    {id:'night-clear',name:'鲸歌响起',desc:'通关终极追问三幕',test:()=>allFlags('ultimate:').includes('ultimate:finished')},
    {id:'trial-clear',name:'潮汐试炼者',desc:'完成潮汐试炼三幕连战',test:()=>allFlags('trial:').includes('trial:clear')},
-   {id:'world-tour',name:'厅室巡礼',desc:'走遍全部 12 间厅室',test:()=>allVisited().length>=12},
+   {id:'world-tour',name:'厅室巡礼',desc:'走遍全部 13 间厅室',test:()=>allVisited().length>=13},
    {id:'full-collection',name:'群声不散',desc:'集齐全部 13 件纪念品',test:()=>allItems().length>=(Content.items?.length||13)},
    {id:'level5',name:'长夜同行',desc:'长期等级达到 Lv.5',test:()=>prog.level>=5}
   ];
@@ -106,7 +107,8 @@ const Deepsea=(()=>{
     <div class="launchers">
      ${resume}
      ${btn('<span>快速对局 <small>经典 · 5 轮</small></span><i>→</i>','@quick','','start primary quick-play')}
-     ${btn('选择玩法 <small>11</small>','@modes','','mode-btn')}
+     ${btn('<span class="heart-home-icon">♡</span> 倾心夜 <small>双人 · 新玩法</small>','@setup','heart','heart-home')}
+     ${btn('选择玩法 <small>12</small>','@modes','','mode-btn')}
      ${btn('3D 酒馆 <small>开始游戏</small>','@world','','world-btn')}
      <div class="links">${btn('互动教学','@tutorialplay','','quiet')}${btn('自定义对局','@setup','classic','quiet')}${btn('休闲小游戏','@playBook','','quiet inn-direct')}${btn('漫游指引','@tutorial','world','quiet')}</div>
     </div>
@@ -142,7 +144,7 @@ const Deepsea=(()=>{
  }
  function innMenu(){
   const p=profile();
-  show('innMenu','鲸灯酒馆',`<div class="parlor-intro"><b>${esc(p.name)}</b><span>${p.visited.length} / 12 厅室　·　${arcade.stampCount()} / 4 印章</span></div>
+  show('innMenu','鲸灯酒馆',`<div class="parlor-intro"><b>${esc(p.name)}</b><span>${p.visited.length} / ${modeList.length+1} 厅室　·　${arcade.stampCount()} / 4 印章</span></div>
    <div class="inn-options">
     ${btn('切换厅室','@rooms')}${btn('小游戏 · 游玩簿','@playBook')}
     ${World?.supported?btn('逛逛酒馆','@wander')+btn(p.economy?'画质 · 流畅优先':'画质 · 自动','@quality'):''}
@@ -196,6 +198,7 @@ const Deepsea=(()=>{
  render=function(top=false){
   closeTip();document.body.classList.toggle('in-world',screen==='world');document.body.classList.toggle('at-table',!!game);applyUi();
   if(screen==='world'){if(World?.supported)World.activate?.(locationId);root.className='world';root.innerHTML=worldHUD();mountImages(root);bindJoystick()}else{old.render(top);if(game){root.querySelector('.table-top')?.insertAdjacentHTML('beforeend',btn('离桌走动','@leave','','small'));root.querySelector('.companion')?.classList.add('paper-companion');}}
+  root.classList.toggle('heart-active',game?.id==='heart');
   if(screen==='setup')syncRules();else if(game&&screen==='play')decorateTable();
   syncScene();
  };
@@ -298,7 +301,7 @@ const Deepsea=(()=>{
   if(!active)return help('world');
   const nav=sections.concat({key:'rules',heading:'规则图解'}).map(s=>btn(s.heading,'@manual',s.key,'small '+(s.key===(rules?'rules':active.key)?'on':''))).join('');
   const indexBlock=()=>{
-   const kinds=[['mode','酒馆与十一种玩法'],['base','基础牌规'],['extra','笔记扩展'],['policy','执行方针']];
+   const kinds=[['mode','酒馆与十二种玩法'],['base','基础牌规'],['extra','笔记扩展'],['policy','执行方针']];
    const all=[...Object.entries(Guide.modes).map(([k,v])=>['mode:'+k,v.title]),...Object.entries(Guide.specials).map(([k,v])=>[k,v.title])];
    return kinds.map(([prefix,title])=>`<h3>${title}</h3><div class="rule-index-grid">${all.filter(([k])=>k.startsWith(prefix+':')).map(([key,label])=>btn(esc(label),'@help',key,'small')).join('')}</div>`).join('');
   };
@@ -350,6 +353,15 @@ const Deepsea=(()=>{
  function syncRules(){
   const f=document.getElementById('config');if(!f||!f.elements)return;
   const el=n=>f.elements[n];
+  const spread=document.getElementById('heart-spread');
+  if(el('sea')&&el('sea').value==='open'&&!spread){
+    f.querySelector('#players').insertAdjacentHTML('beforebegin',MODES.heart.preparation);
+  }
+  if(spread){
+    const hidden=el('sea').value==='hidden';
+    // 暗海设置下移除明牌预览，切回时再恢复。
+    if(hidden)spread.remove();
+  }
   if(el('base')){const d=document.getElementById('base-desc');if(d){const o=el('base').selectedOptions?.[0];d.textContent=o?.dataset?.desc||''}}
   if(el('policy')){const d=document.getElementById('policy-desc');if(d){const o=el('policy').selectedOptions?.[0];d.textContent=o?.dataset?.desc||''}}
   if(el('return')){const on=!!el('return').checked;for(const x of f.querySelectorAll('[data-cond="return"]')){x.hidden=!on;for(const control of x.querySelectorAll('input,select,textarea'))control.disabled=!on}}
@@ -435,7 +447,7 @@ const Deepsea=(()=>{
  // 每轮结算后，由当前 AI 娘给出一句胜负反馈（每席每类至少五条）。
  const fbSnap=s=>({score:Array.isArray(s.score)?s.score.slice():[],hp:Array.isArray(s.hp)?s.hp.slice():[],chips:Array.isArray(s.chips)?s.chips.slice():[],round:s.r});
  function applyRoundFeedback(s,before){
-  if(!s||!before)return false;const k=adviser(s),fb=Content.feedback?.[cast[k][0]];if(!fb)return false;
+  if(!s||!before||s.id==='heart')return false;const k=adviser(s),fb=Content.feedback?.[cast[k][0]];if(!fb)return false;
   if(s.cfg.fast){
    if(s.phase!=='result'||!s.j)return false;
    const preview=s.j.rev?'这手翻王了，原本领先的颜色反而输了。':s.w<0?'两边均点打平，各拿 1 议点。':null;
