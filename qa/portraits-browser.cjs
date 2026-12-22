@@ -181,6 +181,12 @@ async function testFallbacks(browser,url){
     if(pathName.includes('/chatgpt/'))await delay(900);
     return r.abort('failed').catch(()=>{});
   });
+  let releasePoster;
+  const holdPoster=new Promise(resolve=>{releasePoster=resolve});
+  await p.route('**/motion/chatgpt/poster.webp*',async r=>{
+    await holdPoster;
+    await r.continue().catch(()=>{});
+  });
   await p.goto(url,{waitUntil:'domcontentloaded'});
   const route=(a,v)=>p.evaluate(([k,val])=>DeepseaApp.route('@'+k,val),[a,v]);
   const noMotion=async()=>{
@@ -204,6 +210,11 @@ async function testFallbacks(browser,url){
   assert(await still.isVisible());
   await route('close');await route('host',1);
   await p.waitForFunction(()=>DeepseaPortraits.state.actor==='chatgpt');
+  const poster=p.locator('#hero .figure img[data-art]');
+  assert(await poster.evaluate(img=>!img.complete&&img.style.backgroundImage.includes('/chatgpt/thumb.webp')));
+  releasePoster();
+  await poster.evaluate(img=>img.decode());
+  await p.waitForFunction(()=>!document.querySelector('#hero .figure img[data-art]').style.backgroundImage);
   await delay(360);await route('host',2);
   await p.locator('#hero img.cast-live').waitFor({state:'attached'});
   await delay(760);

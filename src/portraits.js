@@ -36,11 +36,21 @@ window.DeepseaPortraits=(()=>{
   function setImage(img,mode){
     const id=img.dataset.art;
     img.decoding='async';
+    img.style.removeProperty('background-image');
     img.onerror=()=>{
       img.onerror=null;
+      img.style.removeProperty('background-image');
       img.src=art(id);
     };
     img.src=staticArt(id,mode);
+    // 切换议席时先复用已载入的全身小图。主图解码后再撤下，弱网时不留空白。
+    if(!img.complete&&hasURLs()&&img.decode&&(mode==='poster'||img.parentElement?.matches('.gallery,.dialogue-portrait'))){
+      const target=img.src;
+      img.style.backgroundImage='url("'+staticArt(id,'thumb')+'")';
+      img.decode().then(()=>{
+        if(img.src===target)img.style.removeProperty('background-image');
+      }).catch(()=>{});
+    }
   }
 
   function mount(img){

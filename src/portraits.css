@@ -1,5 +1,11 @@
 /* 静态图负责占位和读屏，动作加载后覆盖同一块区域，切换不改变卡牌位置。 */
 [data-playing]>img[data-art]{visibility:hidden}
+:is(.figure,.gallery,.dialogue-portrait)>img[data-art]{
+ background-repeat:no-repeat;background-size:contain;background-position:center
+}
+:is(.figure,.gallery,.dialogue-portrait)[data-pose=idle]>img[data-art]{
+ background-size:auto 88%;background-position:center 55%
+}
 .cast-live{pointer-events:none;user-select:none;-webkit-user-drag:none}
 @media(prefers-reduced-motion: reduce){
  [data-playing]>img[data-art]{visibility:visible}
