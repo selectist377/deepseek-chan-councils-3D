@@ -65,7 +65,7 @@ function seatPic(s,i){return i<s.cfg.humans?`<span class="chairno" aria-hidden="
 function btn(label,a,v='',cls='',disabled=false){return `<button type="button" class="btn ${cls}" data-a="${esc(a)}" data-v="${esc(v)}" ${disabled?'disabled':''}>${label}</button>`}
 function pc(c,a='',v='',selected=false,small=false){
  const t=a?'button':'span',back=c==null,jok=c>=52;
- return `<${t} class="pc ${back?'back':red(c)?'ruby':'ink'}${selected?' select':''}${small?' mini':''}${jok?' joker':''}" ${a?`type="button" data-a="${esc(a)}" data-v="${esc(v)}" aria-pressed="${!!selected}"`:''} aria-label="${back?'暗牌':face(c)}">${back?'<i>✦</i>':`<b>${rank(c)}</b><i>${jok?'✦':suit(c)}</i><em>${jok?'0':val(c)}</em>`}</${t}>`;
+ return `<${t} class="pc ${back?'back':red(c)?'ruby':'ink'}${selected?' select':''}${small?' mini':''}${jok?' joker':''}" ${a?`type="button" data-a="${esc(a)}" data-v="${esc(v)}" aria-pressed="${!!selected}"`:''} aria-label="${back?'暗牌':face(c)}"${!back&&(jok||val(c)>10)?` data-court="${c}"`:''}>${back?'<i>✦</i>':`<b>${rank(c)}</b><i>${jok?'✦':suit(c)}</i><em>${jok?'0':val(c)}</em>`}</${t}>`;
 }
 function cards(arr){return `<div class="hand">${arr.map(c=>pc(c,'','',false,true)).join('')}</div>`}
 function judged(j){const line=(n,t,v,k)=>n?`<small>${j.floor?'⌊':'⌈'}${t}÷${n}${j.floor?'⌋':'⌉'}${j.buff?.[k]?`+${j.buff[k]}`:''} = </small><strong>${v}</strong>`:'无牌';return `<div class="row verdict"><span class="red">♥ ${line(j.nr,j.sr,j.r,0)}</span><b>${j.rev?'王牌翻转 · ':''}${j.swap?'物极必反 · ':''}${['红胜','黑胜'][j.w]||'平局'}</b><span class="black">♠ ${line(j.nb,j.sb,j.b,1)}</span></div>`}

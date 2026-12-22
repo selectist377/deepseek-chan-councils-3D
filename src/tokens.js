@@ -181,8 +181,9 @@ function chatTruth(s,seat){
   return {side,num:votes[side]?Math.round(points[side]/votes[side]):7};
 }
 function chatAi(s,force){
- const seats=chatOthers(s,0);if(!seats.length)return false;
- const speaker=pick(seats);
+ const seats=ids(s).filter(i=>i>=s.cfg.humans);if(!seats.length)return false;
+ const mentioned=TableVoices.mention(s.talkLog.at(-1)?.text||'');
+ const speaker=seats.find(i=>portraitIndex(s,i)===mentioned)??pick(seats);
  // 沉默概率：普通 AI 约 28%，困难 AI 约 18%；连续沉默后会稍微更愿意开口。
  const quietChance=(s.talkQuiet||0)>=2?0.08:s.cfg.level===2?0.18:0.28;
  if(!force&&rnd(1000)<quietChance*1000){
@@ -192,54 +193,32 @@ function chatAi(s,force){
  s.talkQuiet=0;
  const guess=chatTruth(s,speaker),lie=s.cfg.level===0?rnd(100)<55:rnd(100)<42;
  const shown={side:lie?1-guess.side:guess.side,num:Math.max(1,Math.min(13,lie?Math.max(1,Math.min(13,guess.num+(rnd(2)?2:-2))):guess.num))};
- const otherSeat=pick(seats.filter(i=>i!==speaker))??speaker;
- const targetSeat=seats.includes(s.talkTarget)?s.talkTarget:otherSeat;
- const policy=s.talkPolicy;
- const submitted=s.bids.map((b,i)=>b&&i!==speaker?i:-1).filter(i=>i>=0);
- const sayLine=who(s,speaker),otherName=who(s,otherSeat),targetName=who(s,targetSeat),color=shown.side?'黑':'红';
- const lead=(s.talkTurns||0)===0?'这一轮':'都聊到这儿了，';
- let text='';
- if(policy==='target'){
-  text=pick([
-   `${lead}我盯紧${targetName}：他要是报${color} ${shown.num}，我反而想往反方向想。`,
-   `我的预测先摆在这儿——${color}组，均点 ${shown.num}。${targetName}，你敢不敢也把数字说死？`,
-   `${targetName}刚才一直没怎么开口。我先亮个态度：这轮翻 ${s.n} 张，${color}组均点 ${shown.num}，你随意。`
-  ]);
- }else if(policy==='cross'){
-  text=pick([
-   `${otherName}，我先问你：这轮要翻 ${s.n} 张，你心里报的是${color}还是另一色？`,
-   `我想反问${otherName}——如果这轮${color}组均点是 ${shown.num}，你手里的预测还站得住吗？`,
-   `${otherName}，别只点头。你说说看，第 ${s.r} 轮翻 ${s.n} 张，${color}组凭什么能赢？`
-  ]);
- }else{
-  text=pick([
-   `我押${color}组，均点 ${shown.num}。谁有不同意见？`,
-   `${lead}翻 ${s.n} 张，我倾向${color}组，均点在 ${shown.num} 附近。`,
-   `按我的判断，这轮${color}组会占优，均点 ${shown.num}。${otherName}，你呢？`,
-   `别被上几轮带偏了。第 ${s.r} 轮我仍然看好${color}组，数字大概 ${shown.num}。`
-  ]);
- }
- if(submitted.length)text+=`　${who(s,pick(submitted))}已经交卷了，我可不会跟着他走。`;
+ const targets=chatOthers(s,speaker),other=pick(targets);
+ const policy=s.talkPolicy,listener=policy==='target'&&targets.includes(s.talkTarget)?s.talkTarget:other;
+ const sayLine=who(s,speaker),index=portraitIndex(s,speaker);
+ const point=`${shown.side?'黑':'红'}组，均点 ${shown.num}`;
+ const previous=s.talkLog.slice().reverse().find(e=>e.seat===s.turn)?.text||'';
+ const text=TableVoices.forecast(index,point,policy,who(s,listener),rnd,previous);
  // 若发言内容与真实判断相反，记录 lie 供后续检视；公开聊天不暴露。
  const line={who:sayLine,seat:speaker,text,side:shown.side,num:shown.num,silent:false,lie:!!lie,policy,round:s.r};
  chatPush(s,line);s.speech=text;return true;
 }
-function chatPlayer(s,text,silent){
- const line={who:who(s,0),seat:0,text:silent?'……（保持沉默）':text,silent:!!silent,kind:silent?'silence':'say',round:s.r};
+function chatPlayer(s,text,silent,stamp=''){
+ const line={who:who(s,s.turn),seat:s.turn,stamp,text:silent?'……（保持沉默）':text,silent:!!silent,kind:silent?'silence':'say',round:s.r};
  chatPush(s,line);s.talkTurns=(s.talkTurns||0)+1;
- if(!silent)note(s,`公开交流 · 你：${text}`);
+ if(!silent)note(s,`公开交流 · ${who(s,s.turn)}：${text}`);
  const count=rnd(3); // 0–2 句
  for(let k=0;k<count;k++)chatAi(s,false);
  return line;
 }
 function chatView(s){
  const log=s.talkLog||[],mine=s.talkTurns||0;
- const lines=log.length?log.map(e=>`<div class="chat-line ${e.seat===0?'me':'ai'} ${e.silent?'silent':''}"><b>${esc(e.who)}</b><p>${esc(e.text)}</p></div>`).join(''):'<p class="chat-empty">还没有人开口。你可以先说，也可以保持沉默。</p>';
+ const lines=log.length?log.map(e=>`<div class="chat-line ${e.seat===s.turn?'me':'ai'} ${e.silent?'silent':''}"><b>${esc(e.who)}</b><p>${e.stamp&&typeof TableChat!=='undefined'?TableChat.stamp(e.stamp):esc(e.text)}</p></div>`).join(''):'<p class="chat-empty">还没有人开口。你可以先说，也可以保持沉默。</p>';
  const quick=['我看好红组。','这轮均点不会太高。','你为什么这么肯定？','我保留自己的判断。'];
  return `<h2>公开交流时间</h2><p class="hint">第 ${s.r} 轮 · 本轮翻 ${s.n} 张 · 聊天记录会随牌局一起保存。AI 会随机发言或沉默，而且可能会说谎；你也可以说谎或保持沉默。</p>
   <div class="chat-log" role="log" aria-live="polite" aria-label="公开交流聊天记录">${lines}</div>
-  <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-input" name="chat" maxlength="160" placeholder="写下你的发言，或故意说谎……" aria-label="公开发言"><button class="btn primary" type="submit">发送</button></form>
-  <div class="chat-quick" role="group" aria-label="快捷发言">${quick.map(t=>`<button class="btn small" type="button" data-a="chat" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+  <form id="chat-form" class="chat-form" autocomplete="off"><button type="button" class="btn small" data-chat="localPicker" aria-label="发送角色表情">表情</button><input id="chat-input" name="chat" maxlength="160" placeholder="写下你的发言，或故意说谎……" aria-label="公开发言"><button class="btn primary" type="submit">发送</button></form>
+  <div id="local-stickers" hidden></div><div class="chat-quick" role="group" aria-label="快捷发言">${quick.map(t=>`<button class="btn small" type="button" data-a="chat" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
   <div class="row">${btn('保持沉默','chatstay','','quiet')}${btn('听听他们怎么说','chatmore','','quiet')}${btn('交流完毕 · 返回本席','back','','primary')}</div>
   <small class="hint">已发言 ${mine} 次 · 每次发言或沉默后，AI 会随机说 0–2 句。</small>`;
 }
@@ -284,6 +263,7 @@ function guessAct(s,a,v){
  if(s.phase==='talk'){
   if(a==='back'||a==='chatend'){s.phase='guess';return}
   if(a==='chat'){const text=String(v||'').trim().slice(0,160);if(text)chatPlayer(s,text,false);return}
+  if(a==='sticker'){const icon=TableVoices.sticker(v);if(icon)chatPlayer(s,'〔'+icon.name+' · '+icon.caption+'〕',false,v);return}
   if(a==='chatstay'){chatPlayer(s,'',true);return}
   if(a==='chatmore'){const count=rnd(3);for(let k=0;k<count;k++)chatAi(s,false);if(!count)chatPush(s,{who:'旁白',seat:-1,text:'（没有人接话。）',silent:true,kind:'silence',round:s.r});return}
   return;

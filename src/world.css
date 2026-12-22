@@ -602,8 +602,8 @@ body.open.in-world #world-map-toggle{display:none}
 .inn-modal .blue{--shine:#9ddcff;--fog:#2e699a}
 .inn-modal .jade{--shine:#91f2d5;--fog:#16716c}
 .inn-modal .violet{--shine:#e0cdff;--fog:#6554a5}
-#overlay .inn-modal .parlor-intro,#overlay .inn-modal .play-meter{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 17px;font-size:15px;color:#fff0cf}
-#overlay .inn-modal .play-meter{background:#04132485;border-radius:10px;padding:9px 16px;font-size:14px;margin-bottom:14px}
+:is(#overlay .inn-modal,#hn-cards) .parlor-intro,:is(#overlay .inn-modal,#hn-cards) .play-meter{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 17px;font-size:15px;color:#fff0cf}
+:is(#overlay .inn-modal,#hn-cards) .play-meter{background:#04132485;border-radius:10px;padding:9px 16px;font-size:14px;margin-bottom:14px}
 .parlor-intro span,.play-meter span{color:var(--shine,#97e8dc);font-weight:600;font-variant-numeric:tabular-nums}
 .parlor-list,.inn-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #overlay .inn-modal .parlor-tile{display:flex;position:relative;flex-direction:column;text-align:left;padding:16px 17px;border-radius:19px;gap:14px;background:linear-gradient(150deg,var(--fog) -72%,#142941 90%);border:1px solid #c6d9fa45;color:#fff2dc}
@@ -613,10 +613,10 @@ body.open.in-world #world-map-toggle{display:none}
 #overlay .inn-modal .parlor-tile b{display:block;line-height:1.5;font-size:20px;letter-spacing:.08em;font-weight:650;color:#fff4e2;margin:2px 0}
 #overlay .inn-modal .parlor-tile small,#overlay .inn-modal .parlor-tile em{display:block;color:var(--shine);font-size:13px;line-height:1.6;font-style:normal}
 #overlay .inn-modal .parlor-tile em{color:#cfdcea;font-size:12px}
-#overlay .inn-modal p.parlor-rule,#overlay .inn-modal .parlor-note,#overlay .inn-modal p.tea-state{line-height:1.75;color:#d6e6f0;font-size:14px;margin:0 0 13px}
-#overlay .inn-modal .parlor-note,#overlay .inn-modal p.tea-state{text-align:center;font-size:13px;margin:14px 0 0;color:#b9d3df}
-#overlay .inn-modal p.tea-state{color:#ffe1b4}
-#overlay .inn-modal .parlor-actions,.tea-actions,.aim-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+:is(#overlay .inn-modal,#hn-cards) p.parlor-rule,:is(#overlay .inn-modal,#hn-cards) .parlor-note,:is(#overlay .inn-modal,#hn-cards) p.tea-state{line-height:1.75;color:#d6e6f0;font-size:14px;margin:0 0 13px}
+:is(#overlay .inn-modal,#hn-cards) .parlor-note,:is(#overlay .inn-modal,#hn-cards) p.tea-state{text-align:center;font-size:13px;margin:14px 0 0;color:#b9d3df}
+:is(#overlay .inn-modal,#hn-cards) p.tea-state{color:#ffe1b4}
+:is(#overlay .inn-modal,#hn-cards) .parlor-actions,.tea-actions,.aim-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}
 #overlay .inn-modal .inn-options .btn{padding:13px 6px}
 #overlay .inn-modal .inn-options small{display:block;color:#a6e2e9;font-size:12px;font-weight:400}
 .inn-letter{background:#fff1d4;border-radius:14px;box-shadow:inset 0 0 0 6px #ebd1a67a;padding:25px}
@@ -630,15 +630,15 @@ body.open.in-world #world-map-toggle{display:none}
 #overlay .inn-modal .stamp-done small{font-size:13px;color:#b7cedd}
 #overlay .inn-modal .stamp-done .parlor-actions{margin-top:24px}
 .match-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:min(454px,59dvh);margin:auto}
-#overlay .inn-modal .match-tile{width:100%;aspect-ratio:.94;position:relative;border:1px solid #efbd8897;box-shadow:inset 0 0 0 4px #142f44,inset 0 0 0 5px #efc38158;overflow:hidden;border-radius:14px;min-width:0;padding:0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#35698a33,transparent 90%),repeating-linear-gradient(45deg,#33567733 0 3px,transparent 3px 8px),#1d425b;color:#ffda99;opacity:1}
+:is(#overlay .inn-modal,#hn-cards) .match-tile{width:100%;aspect-ratio:.94;position:relative;border:1px solid #efbd8897;box-shadow:inset 0 0 0 4px #142f44,inset 0 0 0 5px #efc38158;overflow:hidden;border-radius:14px;min-width:0;padding:0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#35698a33,transparent 90%),repeating-linear-gradient(45deg,#33567733 0 3px,transparent 3px 8px),#1d425b;color:#ffda99;opacity:1}
 .match-tile i,.lantern i{font-size:clamp(28px,6dvh,46px);font-style:normal;line-height:1.1;pointer-events:none}
-#overlay .inn-modal .match-tile:not(:disabled):hover{background:#365e7e;border-color:#ffe592}
-#overlay .inn-modal .match-tile.flipped{background:#736796;border-color:#ffeaaa}
-#overlay .inn-modal .match-tile.found{background:#418581;border-color:#6ff5ce}
+:is(#overlay .inn-modal,#hn-cards) .match-tile:not(:disabled):hover{background:#365e7e;border-color:#ffe592}
+:is(#overlay .inn-modal,#hn-cards) .match-tile.flipped{background:#736796;border-color:#ffeaaa}
+:is(#overlay .inn-modal,#hn-cards) .match-tile.found{background:#418581;border-color:#6ff5ce}
 .match-tile img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 4%}
-#overlay .inn-modal .match-tile span{position:absolute;bottom:6px;font-size:11px;color:#ffebca;letter-spacing:.04em;z-index:1;line-height:1.25}
-#overlay .inn-modal .match-tile:disabled span{width:100%;bottom:0;background:#081827cf;padding:4px 0;color:#fff}
-#overlay .inn-modal .match-tile.found:after{content:"✓";position:absolute;top:1px;right:1px;display:grid;place-items:center;width:23px;height:23px;color:#083439;border-radius:9px;background:#87f9dd;font-size:13px}
+:is(#overlay .inn-modal,#hn-cards) .match-tile span{position:absolute;bottom:6px;font-size:11px;color:#ffebca;letter-spacing:.04em;z-index:1;line-height:1.25}
+:is(#overlay .inn-modal,#hn-cards) .match-tile:disabled span{width:100%;bottom:0;background:#081827cf;padding:4px 0;color:#fff}
+:is(#overlay .inn-modal,#hn-cards) .match-tile.found:after{content:"✓";position:absolute;top:1px;right:1px;display:grid;place-items:center;width:23px;height:23px;color:#083439;border-radius:9px;background:#87f9dd;font-size:13px}
 .dart-board,.lamps-grid{width:min(100%,324px,42dvh);margin:19px auto;aspect-ratio:1;position:relative}
 .dart-board{background:#25344a;border-radius:50%;box-shadow:0 0 0 4px #b5744c,0 0 0 6px #f2d69c,0 3px 20px #010815b0}
 .dart-face{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#ff604d 0 7.35%,#ffdb8c 7.45% 8.1%,transparent 8.3% 100%),repeating-radial-gradient(circle closest-side,#ffffff30 0 1px,transparent 2px 20%),radial-gradient(circle closest-side,transparent 54%,#6cd1bb 54% 59%,transparent 59% 89%,#e98659 89% 95%,transparent 95%),repeating-conic-gradient(from -9deg,#163859 0 18deg,#487b9a 18deg 36deg)}
@@ -648,7 +648,7 @@ body.open.in-world #world-map-toggle{display:none}
 .dart-pin{position:absolute;display:grid;place-items:center;width:19px;height:19px;color:#ffdb8f;background:#122339;border:1px solid #f7c368;border-radius:50%;transform:translate(-50%,-50%);font-style:normal;font-size:11px;font-weight:600}
 .dart-scores{display:flex;justify-content:center;gap:7px;position:relative;z-index:1}
 .dart-scores span{border-radius:8px;padding:4px;min-width:42px;background:#091933b0;color:#e5f3ff;text-align:center;font-size:13px}
-#overlay .inn-modal .btn.aim-btn{width:min(100%,324px);touch-action:manipulation}
+:is(#overlay .inn-modal,#hn-cards) .btn.aim-btn{width:min(100%,324px);touch-action:manipulation}
 
 
 
@@ -656,65 +656,65 @@ body.open.in-world #world-map-toggle{display:none}
 #stage .inn-nav{flex-wrap:nowrap;justify-content:center}
 .tea-order{display:flex;align-items:center;gap:19px;border-radius:15px;padding:0 18px 0 0;background:#1e4051;overflow:hidden}
 .tea-order img{flex:none;width:108px;height:112px;object-fit:cover;object-position:center 3%;background:#577181}
-#overlay .inn-modal .tea-order h3{margin:4px 0 9px;color:#ffedc7;font-size:22px}
-#overlay .inn-modal .tea-order small{color:#c0e5ea;font-size:13px}
+:is(#overlay .inn-modal,#hn-cards) .tea-order h3{margin:4px 0 9px;color:#ffedc7;font-size:22px}
+:is(#overlay .inn-modal,#hn-cards) .tea-order small{color:#c0e5ea;font-size:13px}
 .tea-values{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;line-height:1.4;color:#fff}
 .tea-values .exact{color:#8cfbce}
 .tea-values .over{color:#ff9984}
 .tea-cup{display:flex;align-items:center;justify-content:center;gap:12px;margin:21px 0 16px}
 .tea-cup span{display:grid;place-items:center;font-size:13px;color:#e7dedd;width:62px;height:46px;border-radius:10px 10px 21px 21px;border:1px dashed #bdc9c780;box-shadow:inset 0 -8px var(--drop)}
 .tea-goods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#overlay .inn-modal .tea-goods .btn.jar{display:grid;justify-items:center;gap:3px;padding:12px 0;background:#162f46;border:1px solid #809aa45e;white-space:nowrap;line-height:1.4}
-#overlay .inn-modal .tea-goods .btn.jar:enabled:hover{background:#31506a}
-#overlay .inn-modal .tea-goods .btn.jar:disabled{opacity:.69}
+:is(#overlay .inn-modal,#hn-cards) .tea-goods .btn.jar{display:grid;justify-items:center;gap:3px;padding:12px 0;background:#162f46;border:1px solid #809aa45e;white-space:nowrap;line-height:1.4}
+:is(#overlay .inn-modal,#hn-cards) .tea-goods .btn.jar:enabled:hover{background:#31506a}
+:is(#overlay .inn-modal,#hn-cards) .tea-goods .btn.jar:disabled{opacity:.69}
 .tea-goods .jar i{width:28px;height:28px;display:block;border-radius:7px 7px 12px 12px;border:1px solid #fbf5ea83;box-shadow:inset 0 -19px var(--drop);position:relative;margin:5px 0 3px}
 .tea-goods .jar i:before{content:"";position:absolute;width:18px;height:5px;top:-5px;left:4px;background:#c29468;border-radius:2px}
-#overlay .inn-modal .tea-goods .jar small{font-size:12px;letter-spacing:0;font-weight:500;color:#c4d7df}
+:is(#overlay .inn-modal,#hn-cards) .tea-goods .jar small{font-size:12px;letter-spacing:0;font-weight:500;color:#c4d7df}
 .lamps-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:11px;background:#090f22bf;padding:15px;box-shadow:inset 0 0 0 1px #907ab974,0 0 22px #988cda19;border-radius:24px}
-#overlay .inn-modal .lantern{display:grid;position:relative;background:radial-gradient(ellipse at top,#294465,#172c47);border:1px solid #6ca2ca6e;border-radius:18%;place-items:center;box-shadow:0 4px 0 #030b1780;color:#869dbd;padding:0}
-#overlay .inn-modal .lantern[aria-pressed="true"]{background:radial-gradient(ellipse at top,#ffeb9f,#ffbd62);color:#994924;border-color:#fff1be;box-shadow:0 3px 0 #bd662a,0 0 23px #ffe6923b}
-#overlay .inn-modal .lantern.suggested{outline:3px solid #8affea;outline-offset:2px}
-#overlay .inn-modal .lantern small{position:absolute;top:5px;left:7px;color:inherit;line-height:1;font-size:11px}
+:is(#overlay .inn-modal,#hn-cards) .lantern{display:grid;position:relative;background:radial-gradient(ellipse at top,#294465,#172c47);border:1px solid #6ca2ca6e;border-radius:18%;place-items:center;box-shadow:0 4px 0 #030b1780;color:#869dbd;padding:0}
+:is(#overlay .inn-modal,#hn-cards) .lantern[aria-pressed="true"]{background:radial-gradient(ellipse at top,#ffeb9f,#ffbd62);color:#994924;border-color:#fff1be;box-shadow:0 3px 0 #bd662a,0 0 23px #ffe6923b}
+:is(#overlay .inn-modal,#hn-cards) .lantern.suggested{outline:3px solid #8affea;outline-offset:2px}
+:is(#overlay .inn-modal,#hn-cards) .lantern small{position:absolute;top:5px;left:7px;color:inherit;line-height:1;font-size:11px}
 @media(max-width:570px){
  #overlay:has(.inn-modal){padding-inline:10px}
  #overlay .inn-modal{border-radius:19px}
  #overlay .inn-modal .modal-body{padding:14px}
  #overlay .inn-modal>.section-head{padding:11px 14px}
  #overlay .inn-modal #panel-title{font-size:17px}
- #overlay .inn-modal .parlor-intro,#overlay .inn-modal .play-meter{font-size:13px;margin-bottom:13px}
+ :is(#overlay .inn-modal,#hn-cards) .parlor-intro,:is(#overlay .inn-modal,#hn-cards) .play-meter{font-size:13px;margin-bottom:13px}
  #overlay .inn-modal .parlor-tile{padding:13px 11px;gap:10px;border-radius:15px}
  .parlor-list,.inn-options,.match-grid{gap:8px}
  #overlay .inn-modal .parlor-tile b{font-size:17px;letter-spacing:.03em}
  #overlay .inn-modal .parlor-tile small{font-size:12px}
  #overlay .inn-modal .parlor-tile em{font-size:11px}
  #overlay .inn-modal .parlor-tile i{right:10px}
- #overlay .inn-modal .match-tile{aspect-ratio:.78;border-radius:11px}
- #overlay .inn-modal .match-tile span{font-size:10px}
+ :is(#overlay .inn-modal,#hn-cards) .match-tile{aspect-ratio:.78;border-radius:11px}
+ :is(#overlay .inn-modal,#hn-cards) .match-tile span{font-size:10px}
  #overlay .inn-modal .modal-body .btn{font-size:13px;padding-inline:10px}
  #overlay .inn-modal .modal-body .inn-options .btn{padding-inline:4px}
- #overlay .inn-modal .parlor-note,#overlay .inn-modal p.tea-state{font-size:12px;line-height:1.6}
+ :is(#overlay .inn-modal,#hn-cards) .parlor-note,:is(#overlay .inn-modal,#hn-cards) p.tea-state{font-size:12px;line-height:1.6}
  .tea-order{gap:11px;padding-right:5px}
  .tea-order img{height:101px;width:85px}
  .tea-values{gap:9px;font-size:13px}
  .tea-goods{gap:5px}
- #overlay .inn-modal .tea-goods .btn.jar{padding-inline:0}
- #overlay .inn-modal .tea-goods .jar small{font-size:11px}
+ :is(#overlay .inn-modal,#hn-cards) .tea-goods .btn.jar{padding-inline:0}
+ :is(#overlay .inn-modal,#hn-cards) .tea-goods .jar small{font-size:11px}
  .tea-actions{gap:7px}
  .dart-board{width:min(92%,38dvh)}
 }
 @media(max-height:580px) and (orientation:landscape){
  #overlay .inn-modal .modal-body{padding:9px 17px}
  #overlay .inn-modal>.section-head{padding:6px 17px}
- #overlay .inn-modal p.parlor-rule{font-size:12px;line-height:1.5;margin:0 0 7px}
- #overlay .inn-modal .parlor:has(.dart-board),#overlay .inn-modal .parlor:has(.lamps-grid){display:grid;grid-template-columns:48% 1fr;align-items:center;gap:5px 13px}
+ :is(#overlay .inn-modal,#hn-cards) p.parlor-rule{font-size:12px;line-height:1.5;margin:0 0 7px}
+ :is(#overlay .inn-modal,#hn-cards) .parlor:has(.dart-board),:is(#overlay .inn-modal,#hn-cards) .parlor:has(.lamps-grid){display:grid;grid-template-columns:48% 1fr;align-items:center;gap:5px 13px}
  .parlor .dart-board,.parlor .lamps-grid{grid-column:1;grid-row:1/8;width:min(94%,53dvh);margin:6px auto}
  .parlor .dart-scores span{min-width:27px}
- #overlay .inn-modal .play-meter{font-size:12px;padding:5px 11px;margin-bottom:6px}
- #overlay .inn-modal .parlor-actions,#overlay .inn-modal .parlor-note,.tea-actions,.aim-row{margin-top:4px}
+ :is(#overlay .inn-modal,#hn-cards) .play-meter{font-size:12px;padding:5px 11px;margin-bottom:6px}
+ :is(#overlay .inn-modal,#hn-cards) .parlor-actions,:is(#overlay .inn-modal,#hn-cards) .parlor-note,.tea-actions,.aim-row{margin-top:4px}
  .match-grid{width:min(100%,70dvh);gap:4px}
- #overlay .inn-modal .match-tile{aspect-ratio:1.12}
+ :is(#overlay .inn-modal,#hn-cards) .match-tile{aspect-ratio:1.12}
  .match-tile i{display:none}
- #overlay .inn-modal .match-tile span{font-size:9px}
+ :is(#overlay .inn-modal,#hn-cards) .match-tile span{font-size:9px}
  .lamps-grid{padding:10px;gap:8px}
 }
 
@@ -722,16 +722,16 @@ body.open.in-world #world-map-toggle{display:none}
 #stage .inn-nav .btn{transform:none}
 #overlay .inn-modal #panel-title{background:none;text-shadow:none;clip-path:none;padding:0}
 body.in-world:not(.open) #toast{position:fixed;bottom:auto;top:max(90px,calc(75px + env(safe-area-inset-top)));pointer-events:none;border-radius:15px;line-height:1.5;padding:9px 16px}
-#overlay .inn-modal .match-tile img{object-position:50% 3%;transform:scale(1.45);transform-origin:center 9%}
+:is(#overlay .inn-modal,#hn-cards) .match-tile img{object-position:50% 3%;transform:scale(1.45);transform-origin:center 9%}
 @media(max-width:740px){body.in-world:not(.open) #toast{top:max(74px,calc(64px + env(safe-area-inset-top)));font-size:12px}}
 
 
 @media(max-width:570px) and (max-height:720px){
  #overlay .inn-modal .modal-body{padding:11px 12px}
- #overlay .inn-modal .parlor-actions,.tea-actions,.aim-row{margin-top:10px}
+ :is(#overlay .inn-modal,#hn-cards) .parlor-actions,.tea-actions,.aim-row{margin-top:10px}
  .dart-board{width:min(86%,34dvh)}
  .tea-cup{margin-block:12px}
- #overlay .inn-modal .tea-goods .btn.jar{padding-block:8px}
+ :is(#overlay .inn-modal,#hn-cards) .tea-goods .btn.jar{padding-block:8px}
 }
 @media(min-width:556px) and (max-height:566px) and (orientation:landscape){
  #overlay .inn-modal.mini-tea{width:min(710px,100%)}

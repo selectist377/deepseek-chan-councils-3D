@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path');
-const code=['core','duel','orbit','seats','tokens','banquet','heart'].map(n=>path.join(__dirname,`src/${n}.js`)).filter(x=>fs.existsSync(x)).map(x=>fs.readFileSync(x,'utf8')).join('\n');
+const code=['core','voices','duel','orbit','seats','tokens','banquet','heart'].map(n=>path.join(__dirname,`src/${n}.js`)).filter(x=>fs.existsSync(x)).map(x=>fs.readFileSync(x,'utf8')).join('\n');
 const api=module.exports=Function('sound','say',code+'\nreturn {MODES,make,deck,red,suit,rank,face,val,rnd,pick,judge,evaluate,pump,shuffle,esc,pc,btn,cards,note,finish,who,judged,firstSeatWon};')(()=>{},()=>{});
 if(require.main===module){
  const {MODES,make,judge,deck}=api,assert=require('node:assert/strict');

@@ -81,6 +81,14 @@ MODES.id = {
 
 `downloadText(name,text,mime)` 在普通浏览器使用 Blob 下载，在 Android 启动器中以 UTF-8 base64 调用 `window.DeepseaFiles.saveExport`，系统文件面板负责选择保存路径。原生接口只接收备份 JSON 与反思手记两个固定文件名。
 
+## 好友房与本地偏好
+
+`#open-classic` 等 `#open-模式编号` 链接打开指定设置页，`#court` 展示 Grok 双王牌。本地偏好 `councils.pad.1` 保存归一化摇杆位置和直径，`councils.faces.1` 保存牌面样式。剧情阅读位置跟随航程档案的 `storyBookmarks`。
+
+倾心夜保留第 2 版邀请。其余模式使用第 3 版，玩家邀请包含模式、房号和随机入座密钥，观战链接只含模式和房号。地址栏的 `#table=` 依赖本机席位凭据。分享时请用房间内的按钮。房间服务在 `rooms/worker.js` 校验身份，`rooms/modes.js` 负责规则、回合和各席投影。`src/room-view.js` 只接受允许的标签和对局操作。
+
+`src/social.js` 为本机和好友房提供聊天面板，`src/voices.js` 定义七位角色的接话和表情。聊天只同步文字或表情编号。私密问答、手记和牌面不作为接话输入。`npm run test:service` 检查入座、观战、重连、并发、房间边界和各模式结算。
+
 ## 倾心夜
 
 `MODES.heart` 的 `rounds` 为 0 时以手牌耗尽为结束条件。双人界面默认 `humans=2`。`opt.sea` 取 `open` 或 `hidden`，后者在每席选牌结束时混洗。`opt.returned` 的 `keep` 表示换入海里的牌保留到终局，`free` 表示可以再次选取。

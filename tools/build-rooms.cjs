@@ -8,7 +8,9 @@ function serviceSource(){
   const secure='const rnd=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]*n/4294967296)';
   const core=read('src/core.js');
   if(!core.includes(local))throw Error('需要核对洗牌函数');
-  return [core.replace(local,secure),read('src/heart.js'),read('rooms/table.js'),read('rooms/worker.js')].join('\n');
+  const modes=['voices','duel','orbit','seats','tokens','banquet','heart','arcade'];
+  return [core.replace(local,secure),'function sound(){} function say(){}',
+    ...modes.map(id=>read('src/'+id+'.js')),read('rooms/table.js'),read('rooms/modes.js'),read('rooms/worker.js')].join('\n');
 }
 if(require.main===module){
   const dest=path.join(base,'dist/rooms');

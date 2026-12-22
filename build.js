@@ -5,8 +5,8 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=requir
 const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
-const SCRIPTS=['core','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','world','portraits','shell','arcade','expedition'];
-const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/heart-online.js'];
+const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','world','portraits','shell','arcade','controls','court','social','expedition'];
+const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const POSES=['thumb','poster','stand','table','guess-still','smile-still','idle-lite','guess-lite','smile-lite','idle-wide','guess-wide','smile-wide'];
 const CAST_FILES=ART.slice(0,-1).flatMap(id=>POSES.map(pose=>({id,pose,file:'characters/motion/'+id+'/'+pose+'.webp'})));
@@ -24,6 +24,7 @@ function buildHtml(web=false){
  if(drafts.length!==25)throw new Error('Expected 25 drafts, got '+drafts.length);
  let css=['style.css','world.css','heart.css','winter.css','portraits.css'].map(n=>readText('src/'+n)).join('\n');
  if(web)css+='\n'+readText('src/heart-online.css');
+ css+='\n'+readText('src/social.css');
  const scene=read('src/harbor.svg').toString('base64');
  css=css.replace(/__HARBOR__/g,'data:image/svg+xml;base64,'+scene);
  const icon=read('native/icons/councils.png').toString('base64');
@@ -84,7 +85,7 @@ function buildHtml(web=false){
  const engine=web?'<script src="vendor/three.min.js"></script>':animated.join('\n')+'\n<script>\n'+third+'\n</script>';
  const js="'use strict';\n"+data+SCRIPTS.map(n=>readText('src/'+n+'.js')).join('\n')+(web?'\n'+ONLINE.map(readText).join('\n'):'');
  if((js+third).toLowerCase().includes('</script'))throw new Error('Unsafe embedded script close tag');
- const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位动态立绘角色，十二种牌局，四款小游戏，十三间可探索的厅室。双人新玩法「倾心夜」已开放。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
+ const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位动态立绘角色，十二种牌局，四款小游戏，十三间可探索的厅室。可在好友房观战聊天，或在酒馆邀请角色聊剧情。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
  if(web){
   const index=path.join(ROOT,'index.html');
   fs.writeFileSync(index,html,'utf8');
@@ -99,8 +100,8 @@ function buildHtml(web=false){
 function sourceFiles(){
  const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md'];
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
-  fixed.push('qa/manual-page-helpers.js','rooms/worker.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
- fixed.push('src/heart.css','src/winter.css',FILM,POSTER,'src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
+  fixed.push('qa/manual-page-helpers.js','rooms/modes.js','rooms/worker.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
+ fixed.push('src/social.css','src/heart.css','src/winter.css',FILM,POSTER,'src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
  fixed.push(...ART.map(n=>'characters/'+n+'.png'));
  fixed.push('src/portraits.css',...CAST_FILES.map(p=>p.file));
  fixed.push('native/icons/councils.svg','native/icons/councils.png','native/icons/councils.ico');
@@ -146,7 +147,7 @@ function buildPlayable(){
  fs.mkdirSync(path.join(ROOT,'dist/media'),{recursive:true});
  fs.writeFileSync(path.join(ROOT,'dist',FILM),film);
  fs.writeFileSync(path.join(ROOT,'dist',POSTER),poster);
- const entries=[{name:POSTER,data:poster},{name:FILM,data:film},{name:'对议牌.html',data:fs.readFileSync(HTML)},{name:'开始阅读.txt',data:Buffer.from('对议牌 · 鲸灯酒馆 B2 七席动态立绘版\n解压后用现代 Chrome、Edge 或 Firefox 打开「对议牌.html」。所有图片、规则、WebGL 引擎与十二首配乐均已内置，无需联网。保留旁边的 media 文件夹即可离线观看宣传片。\n点人物查看待机、猜牌、笑眼和原画。游戏设置里可把角色动画调为轻量或静态。\n点头像选择对手，再点「快速对局」打五轮。点「3D 酒馆」自由探索。点击「逛逛」走近摆件，西厅翻牌投镖，东厅调茶点灯。WASD移动、拖动空白处看四周、E交互。触屏左下摇杆移动，右侧拖动看四周。\n如浏览器不支持WebGL，可用牌桌兼容模式游玩全部规则与剧情。\n点「配乐」切换圣诞轻响与酒馆原声。圣诞轻响专辑的六首歌均为 AI 生成音乐，禁止商用。作者原创玩法允许自由借鉴、直接使用，此说明仅适用于玩法。八份独立航程可在「读取存档」切换与导入导出；主界面还有「互动教学」与带真实截图编号标注的「图示手册」。\n')}];
+ const entries=[{name:POSTER,data:poster},{name:FILM,data:film},{name:'对议牌.html',data:fs.readFileSync(HTML)},{name:'开始阅读.txt',data:Buffer.from('对议牌 · 鲸灯酒馆 B2 好友房与沙发邀约版（离线）\n解压后用现代 Chrome、Edge 或 Firefox 打开「对议牌.html」。所有图片、规则、WebGL 引擎与十二首配乐均已内置，无需联网。保留旁边的 media 文件夹即可离线观看宣传片。\n点人物查看待机、猜牌、笑眼和原画。游戏设置里可把角色动画调为轻量或静态。\n点头像选择对手，再点「快速对局」打五轮。点「3D 酒馆」自由探索。点击「逛逛」走近摆件，西厅翻牌投镖，东厅调茶点灯。WASD移动、拖动空白处看四周、E交互。触屏用摇杆移动，拖动空白处看四周。在「调摇杆」里改位置和尺寸。「逛逛」里可以邀请一位角色来沙发旁继续剧情。\n首页点「七席花牌」翻看 J、Q、K 和 Grok 双王。桌内可以跟角色聊天、发表情。房间、入座和观战请使用网页版 https://selectist377.github.io/deepseek-chan-councils-3D/ 。\n如浏览器不支持WebGL，可用牌桌兼容模式游玩全部规则与剧情。\n点「配乐」切换圣诞轻响与酒馆原声。圣诞轻响专辑的六首歌均为 AI 生成音乐，禁止商用。作者原创玩法允许自由借鉴、直接使用，此说明仅适用于玩法。八份独立航程可在「读取存档」切换与导入导出；主界面还有「互动教学」与带真实截图编号标注的「图示手册」。\n')}];
  for(const doc of ['docs/GUIDEBOOK.md','README.md','ATTRIBUTION.md']){const p=path.join(ROOT,doc);if(fs.existsSync(p))entries.push({name:path.basename(doc),data:read(doc)})}
  zipWrite(target,entries);return target;
 }

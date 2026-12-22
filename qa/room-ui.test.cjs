@@ -1,5 +1,5 @@
 'use strict';
-// 纯本机的四个隔离页面，配合内存 SQLite 测试网络延迟和权限流转，不访问外网。
+// 纯本机的隔离页面，配合内存 SQLite 测试网络延迟和权限流转，不访问外网。
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {webcrypto}=require('node:crypto');
 const {JSDOM,VirtualConsole}=require('jsdom');
@@ -26,6 +26,7 @@ async function click(w,a){
 }
 async function run(){
   const {db,env}=database(),handler=await worker();
+  let stale=false,reviews=0;
   function page(url){
     const vc=new VirtualConsole();
     vc.on('jsdomError',e=>{if(!e.message.includes('HTMLCanvasElement'))errors.push(e.message)});
@@ -39,7 +40,12 @@ async function run(){
       win.fetch=async(url,opt)=>{
         await wait(3);
         const req=new Request(url,{...opt,headers:{Origin:'https://selectist377.github.io'}});
-        return handler.fetch(req,env);
+        const response=await handler.fetch(req,env);
+        if(stale&&JSON.parse(opt.body).op==='review'){
+          // 模拟请求已经生效，但第一次回复只包含旧版空桌面。
+          if(++reviews===1)return Response.json({role:'player',seat:0,view:null});
+        }
+        return response;
       };
     }}).window;
     pages.push(w);return w;
@@ -89,8 +95,46 @@ async function run(){
     await click(v2,'!exit');
     await until(v2,'.heart-home');
     assert.equal(v2.localStorage.getItem('councils.heart.room2.last'),null);
+    const album=page(baseURL+'#court');
+    await until(album,'.court-label','Grok');
+    assert.equal(album.document.querySelectorAll('.court-rail .illustrated').length,14);
+    await click(album,'@courtSkin');
+    assert.equal(album.localStorage.getItem('councils.faces.1'),'plain');
+    const host=page(baseURL+'#open-classic');
+    await click(host,'!create');
+    const player=page((await until(host,'#hn-url')).value);
+    const audience=page((await until(host,'#hn-watch-url')).value);
+    await click(audience,'!apply');
+    await until(host,'.hn-queue');
+    assert.equal(get(audience,'.tc-toggle'),null);
+    stale=true;
+    await click(host,'!allow');
+    await until(audience,'#hn-body','已获准观战');
+    await until(host,'[data-a="!remove"]');
+    assert.ok(reviews>=2);
+    await click(player,'!join');
+    await until(host,'#hn-cards .pc');
+    await until(audience,'#hn-cards');
+    assert.equal(get(audience,'.pc'),null);
+    for(const w of [host,audience])(await until(w,'.tc-toggle')).click();
+    get(host,'#tc-input').value='草稿';
+    get(audience,'[data-chat="tray"]').click();
+    for(let i=0;i<7;i++){
+      (await until(audience,'#tc-picker [data-index="'+i+'"]')).click();
+      assert.equal(audience.document.querySelectorAll('#tc-picker [data-code]').length,3);
+    }
+    get(audience,'[data-code="grok:1"]').click();
+    await until(host,'#tc-feed .tc-stamp','好戏开场');
+    assert.equal(get(host,'#tc-input').value,'草稿');
+    get(host,'#tc-input').value='@Grok 你敢吗？';
+    get(host,'#tc-send').click();
+    await until(audience,'#tc-feed','这口气我熟');
+    get(host,'[data-chat="close"]').click();
+    await click(host,'!remove');
+    await until(audience,'#hn-body','已结束你的观战');
+    assert.equal(get(audience,'#tc-feed'),null);
     assert.deepEqual(errors,[]);
-    console.log('四页面联机 UI 通过 · 候场观战、满员申请、拒绝、问答隔离、亮牌、关闭与重新开放');
+    console.log('联机 UI 通过 · 观战审批与重试、问答隔离、花牌图鉴、聊天草稿、七席表情与移出观战');
   }finally{
     for(const w of pages){w.dispatchEvent(new w.Event('pagehide'));w.close()}
     db.close();

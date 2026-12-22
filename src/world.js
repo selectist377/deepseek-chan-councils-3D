@@ -939,13 +939,20 @@ const exploreEvents=[{id:'tide-glass',label:'拾取潮纹玻璃',title:'潮纹�
 // 静态立绘保留原图比例。待机帧预留了发梢和翅膀的活动空间，切贴图时抵消透明留白。
 const artAspect=[734/1315,1024/1536,941/1672,940/1672,941/1672,941/1672,941/1672];
 const liveInsets=[[502,899,72],[572,858,92],[510,906,66],[509,906,66],[510,906,66],[510,906,66],[510,906,66]];
+let footprints;
+function placeShadow(actor,x,z){
+ const matrix=new T.Matrix4().makeRotationX(-half);
+ matrix.scale(new T.Vector3(actor.mesh.geometry.parameters.width*1.12,.94,1));
+ footprints.setMatrixAt(actor.index,matrix.setPosition(x,.105,z));
+ footprints.instanceMatrix.needsUpdate=true;
+}
 function addActor(id,x,z,height){
  const index=ids.indexOf(id),width=height*artAspect[index];
  const geo=keep(new T.PlaneGeometry(width,height));
  const mat=keep(new T.MeshBasicMaterial({transparent:true,toneMapped:false,depthWrite:false,alphaTest:.025,fog:false}));
  const mesh=new T.Mesh(geo,mat);mesh.position.set(x,height/2+.05,z);group.add(mesh);
  const entry={id,index,mesh,greet:-5,standing:true,liveOffset:0};
- actors.push(entry);shadow(x,z,width*1.12,.94,.105);
+ placeShadow(entry,x,z);actors.push(entry);
  if(config.art){
   const map=new T.TextureLoader().load(config.art(id),()=>{invalidate()},undefined,()=>{
    if(!config.originalArt||images.get(id)!==map)return;
@@ -1030,6 +1037,9 @@ function build(id){
  }
  soft(7,.735,8.51,1.45,1.49,.61,cherry);books(6.5,1.492,8.51,6);
  sign('航 海 手 记',7,1.04,8.161,1.49,Math.PI);collisions.push({x:7,z:8.51,w:1.45,d:.62});
+ // 七个可迁移的影子合并为一次绘制，不用在漫游时每帧逐个更新。
+ footprints=keep(new T.InstancedMesh(geom('plane',()=>new T.PlaneGeometry()),shadowMat,ids.length));
+ footprints.frustumCulled=false;group.add(footprints);
  const places=[[-2.387,3.291],[3.26,-3.89],[-3.6,-8.2],[2.487,3.309],[-2.71,-3.966],[-6.65,.251],[6.45,.017]];
  ids.forEach((name,i)=>{
   const [x,z]=places[i];
@@ -1091,12 +1101,14 @@ function clear(){
 const portraitScreen=()=>window.innerWidth/window.innerHeight<.77;
 function enter(id='hall',opts={}){
  if(!supported)return false;
+ dismissGuest();
  window.DeepseaPortraits?.stopWorld();
  const wanted=SCENES[id]?id:'hall';
  seated=null;seatReturn=null;view=opts.view||'walk';keys.clear();move={x:0,y:0};focus=null;
  if(!group)build(wanted);
  else if(wanted!==active)layout(wanted);
  if(config.fire)fireOn=config.fire()!==false;
+  footprints.visible=view==='walk';
  invalidate();
  if(view==='walk'){
   const p=opts.position;
@@ -1117,6 +1129,38 @@ function enter(id='hall',opts={}){
  config.onStatus?.(supported?'ready':'fallback');updateCamera();return true;
 }
 function zone(){return position.x< -8.93?'west':position.x>8.93?'east':'main'}
+let invited=null;
+function moveGuest({actor,spot},x,z){
+ spot.x=actor.mesh.position.x=x;spot.z=actor.mesh.position.z=z;
+ placeShadow(actor,x,z);
+ near=null;focus=null;markerRoot=null;config.onNear?.(null);invalidate();
+}
+function dismissGuest(){
+ if(!invited)return;
+ window.DeepseaPortraits?.stopWorld();
+ const {x,z}=invited;
+ moveGuest(invited,x,z);invited=null;
+ if(hit(position.x,position.z)){
+  position={x:0,z:portraitScreen()?10.55:8};updateCamera();sendPosition();
+ }
+}
+function invite(id){
+ const actor=actors.find(a=>a.id===id),spot=hotspots.find(h=>h.type==='character'&&h.id===id);
+ if(!supported||!actor||!spot||!['walk','seated'].includes(view))return false;
+ if(seated!==null)stand();
+ const side=zone()==='west'?-1:1;
+ const x=side*10.55,z=7.78;
+ const at={x:side*11.85,z:4.83};
+ if(hit(at.x,at.z))return false;
+ dismissGuest();
+ window.DeepseaPortraits?.stopWorld();
+ invited={actor,spot,x:spot.x,z:spot.z};
+ moveGuest(invited,x,z);
+ position=at;look={yaw:Math.atan2(at.x-x-side*.34,at.z-z),pitch:-.115};
+ keys.clear();move={x:0,y:0};drag=null;activeZone='';
+ toggleMap(false);signal(id);updateCamera();sendPosition();
+ return true;
+}
 function goZone(key){
  if(!supported||!['walk','seated'].includes(view)||!['west','east','main'].includes(key))return false;
  if(seated!==null)stand();
@@ -1128,6 +1172,7 @@ function goZone(key){
 }
 // 直达时选用碰撞盒以外的观察点，镜头看向物件中心。
 function visit(key){
+ if(invited?.actor.id===key)return invite(key);
  const h=hotspots.find(v=>['prop','character'].includes(v.type)&&v.id===key);
  if(!h||!supported||!['walk','seated'].includes(view))return false;
  if(seated!==null)stand();
@@ -1424,7 +1469,7 @@ function init(opts={}){
  try{renderer=new T.WebGLRenderer({canvas,antialias:!lowPower&&(window.devicePixelRatio||1)<2,alpha:false,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;scene=new T.Scene();camera=new T.PerspectiveCamera(62,1,.08,70);supported=true;resize();build(opts.firstRoom||'hall');enter(opts.firstRoom||'hall');createMapUi();document.body.classList.add('webgl-ready');raf=requestAnimationFrame(animate)}
  catch(error){console.warn('酒馆渲染未启动',error);supported=false;canvas.hidden=true;config.onStatus?.('fallback');return false}
  window.addEventListener('resize',resize);window.addEventListener('blur',()=>{keys.clear();move={x:0,y:0};drag=null});
- document.addEventListener('keydown',e=>{if(!blocked&&e.code==='KeyM'&&!e.target.closest?.('input,textarea,select')){e.preventDefault();toggleMap()}if(blocked||view!=='walk'||e.target.closest?.('input,textarea,select'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);e.preventDefault()}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
+ document.addEventListener('keydown',e=>{if(document.querySelector('dialog.pad-editor[open]'))return;if(!blocked&&e.code==='KeyM'&&!e.target.closest?.('input,textarea,select')){e.preventDefault();toggleMap()}if(blocked||view!=='walk'||e.target.closest?.('input,textarea,select'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);e.preventDefault()}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}});
  document.addEventListener('keyup',e=>keys.delete(e.code));
  canvas.addEventListener('pointerdown',e=>{
   if(blocked||!['walk','seated'].includes(view)||e.button!==0)return;
@@ -1450,5 +1495,5 @@ function init(opts={}){
  canvas.addEventListener('pointerleave',()=>{focus=null});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();supported=false;config.onStatus?.('lost')});canvas.addEventListener('webglcontextrestored',()=>{location.reload()});config.onStatus?.('ready');return true;
 }
-window.DeepseaWorld={SCENES,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
+window.DeepseaWorld={SCENES,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
 })();

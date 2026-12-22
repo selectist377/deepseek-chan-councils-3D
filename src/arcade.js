@@ -29,7 +29,8 @@ function lampSolution(board){
  }
  return best;
 }
-function createInnArcade({open,profile,save}){
+const dartCursor=(ms,n)=>Math.sin(ms*.001*(1.98+n*.165)-Math.PI/2)*.996;
+function createInnArcade({open,profile,save,room=null}){
  let run=null,timer=null,raf=null;
  const data=()=>{
   const p=profile();
@@ -66,20 +67,26 @@ function createInnArcade({open,profile,save}){
  }
  const meter=(a,b)=>`<div class="play-meter"><b>${a}</b><span>${b}</span></div>`;
  const action=(name,v,cls='',off=false)=>btn(name,'@miniAct',v,cls,off);
- const aux=(body='')=>`<div class="parlor-actions">${body}${btn('重开','@mini',run.id,'small quiet')}${btn('游玩簿','@playBook','','small quiet')}</div>`;
+ const aux=(body='')=>room?'':`<div class="parlor-actions">${body}${btn('重开','@mini',run.id,'small quiet')}${btn('游玩簿','@playBook','','small quiet')}${window.DEEPSEA_MEDIA?btn('开观战房','!miniOffer',run.id,'small mini-offer'):''}</div>`;
  function frame(body){
   const info=INN_GAMES[run.id],html=`<div class="parlor ${info.tone}" data-mini="${run.id}"><p class="parlor-rule">${info.goal}</p>${body}</div>`;
+  if(room){room.html=html.replaceAll('data-a="@miniAct"','data-a="arcade"');return}
   if(panel==='mini'&&overlay.querySelector('.parlor')?.dataset.mini===run.id){
    const area=overlay.querySelector('.modal-body'),offset=area.scrollTop;
    area.innerHTML=html;mountImages(area);area.scrollTop=offset;
   }else open('mini',title(run.id),html,'inn-modal mini-'+run.id);
  }
+ function credit(id,score){
+  const st=record(id),low=id==='pairs'||id==='lamps';
+  const better=!st||(low?score<st.best:score>st.best);
+  data()[id]={count:(st?.count||0)+1,best:better?score:st.best};save();sound('win');
+  return {st,better};
+ }
  function complete(score,detail){
   if(!run||run.done)return;
   run.done=true;
-  const id=run.id,info=INN_GAMES[id],st=record(id),low=id==='pairs'||id==='lamps';
-  const better=!st||(low?score<st.best:score>st.best);
-  data()[id]={count:(st?.count||0)+1,best:better?score:st.best};save();sound('win');
+  if(room){run.result={score,detail};return}
+  const id=run.id,info=INN_GAMES[id],{st,better}=credit(id,score);
   stop();
   open('stamp',title(id),`<div class="stamp-done ${info.tone}" data-stamp="${id}">
    <div class="stamp-icon">${info.icon}</div>
@@ -95,8 +102,8 @@ function createInnArcade({open,profile,save}){
    const ids=shuffle([0,1,2,3,4,5,6]).slice(0,6);
    Object.assign(run,{deck:shuffle(ids.concat(ids)),flips:[],solved:new Set(),tries:0,waiting:false});pairsView();
   }else if(id==='darts'){
-   Object.assign(run,{hits:[],x:null,score:0,epoch:performance.now(),px:0,py:0});
-   dartsView();aim();
+   Object.assign(run,{hits:[],x:null,score:0,epoch:room?0:performance.now(),px:0,py:0});
+   dartsView();if(!room)aim();
   }else if(id==='tea'){
    Object.assign(run,{served:0,recipe:[],score:0,wrong:0,note:'',orders:shuffle(orders.slice()).slice(0,3)});teaView();
   }else{
@@ -111,7 +118,7 @@ function createInnArcade({open,profile,save}){
     aria-label="第 ${i+1} 张${shown?' '+cast[k][1]:' 未翻开'}" ${shown||run.waiting?'disabled':''}>
     ${shown?`<img data-art="${cast[k][0]}" alt=""><span>${cast[k][1]}</span>`:`<i>✧</i><span>${String(i+1).padStart(2,'0')}</span>`}</button>`;
   }).join('');
-  frame(meter('找到 '+solved.size/2+' / 6 对','尝试 '+tries+' 次')+`<div class="match-grid">${cells}</div>`+aux());
+  frame(meter('找到 '+solved.size/2+' / 6 对','尝试 '+tries+' 次')+`<div class="match-grid">${cells}</div>`+aux()+(room&&run.waiting?action('记住了，翻回去','reset','primary'):''));
  }
  function revealPair(n){
   const s=run;if(!Number.isInteger(n)||n<0||n>=12||s.solved.has(n)||s.flips.includes(n)||s.waiting)return;
@@ -122,7 +129,7 @@ function createInnArcade({open,profile,save}){
     s.solved.add(a);s.solved.add(b);s.flips=[];sound('flip');
     if(s.solved.size===12)return complete(s.tries,'六对角色全部相认。');
    }else{
-    s.waiting=true;timer=setTimeout(()=>{
+    s.waiting=true;if(room)return pairsView();timer=setTimeout(()=>{
      if(run!==s||panel!=='mini')return;
      s.flips=[];s.waiting=false;pairsView();
     },780);
@@ -136,13 +143,13 @@ function createInnArcade({open,profile,save}){
   frame(meter('第 '+(s.hits.length+1)+' / 5 镖','累计 '+s.score+' 分')+
    `<div class="dart-board" aria-label="飞镖靶盘"><div class="dart-face">${pins}<i id="dart-x"></i><i id="dart-y" hidden></i></div></div>
    <div class="dart-scores">${Array.from({length:5},(_,i)=>`<span>${s.hits[i]?.points??'—'}</span>`).join('')}</div>
-   <div class="aim-row">${action('锁定横向　↔','aim','primary aim-btn')}</div>
+   <div class="aim-row">${action(s.x===null?'锁定横向　↔':'锁定纵向并投出　↕','aim','primary aim-btn')}</div>
    <p class="parlor-note">点击按钮或按空格，靶心 100 分，脱靶 0 分。</p>`+aux());
  }
  function aim(){
   if(!run||run.id!=='darts'||panel!=='mini')return;
   const s=run,dt=(performance.now()-s.epoch)*.001;
-  const cursor=Math.sin(dt*(1.98+s.hits.length*.165)-Math.PI/2)*.996;
+  const cursor=dartCursor(dt*1000,s.hits.length);
   if(s.x===null){
    s.px=cursor;document.getElementById('dart-x').style.left=(50+cursor*50)+'%';
   }else{
@@ -151,10 +158,15 @@ function createInnArcade({open,profile,save}){
   raf=requestAnimationFrame(aim);
  }
  function throwDart(){
-  const s=run,now=performance.now();
-  if(now-s.epoch<125)return;
+  const s=run,now=room?room.elapsed:performance.now();
+  if(room){
+   const value=dartCursor(now,s.hits.length);
+   if(s.x===null)s.px=value;else s.py=value;
+  }
+  if(!room&&now-s.epoch<125)return;
   if(s.x===null){
    s.x=s.px;s.py=-1;s.epoch=now;
+   if(room)return dartsView();
    overlay.querySelector('.aim-btn').textContent='锁定纵向并投出　↕';
    document.getElementById('dart-y').hidden=false;return;
   }
@@ -164,7 +176,7 @@ function createInnArcade({open,profile,save}){
   if(s.hits.length===5)return complete(s.score,'每镖得分　'+s.hits.map(v=>v.points).join(' · '));
   dartsView();
  }
- document.addEventListener('keydown',e=>{
+ if(!room)document.addEventListener('keydown',e=>{
   if(run?.id==='darts'&&panel==='mini'&&e.code==='Space'&&!e.repeat){
    e.preventDefault();throwDart();
   }
@@ -239,11 +251,25 @@ function createInnArcade({open,profile,save}){
   lampsView();
  }
  function act(v){
-  if(!run||panel!=='mini'||run.done)return;
+  if(!run||!room&&panel!=='mini'||run.done)return;
+  if(room&&run.id==='pairs'&&run.waiting&&v==='reset'){
+   run.waiting=false;run.flips=[];return pairsView();
+  }
   if(run.id==='pairs'&&/^(?:[0-9]|1[01])$/.test(v))return revealPair(+v);
   if(run.id==='darts'&&v==='aim')return throwDart();
   if(run.id==='tea')return mix(v);
   if(run.id==='lamps')return switchLamp(v);
  }
- return {start,stop,guide,act,stampCount};
+ // 观战房与本机共享出题和计分。翻牌只投影明置牌，飞镖只同步锁定与落镖。
+ if(room){
+  const load=value=>{run={...value};if(run.id==='pairs')run.solved=new Set(run.solved)};
+  const value=()=>run.id==='pairs'?{...run,solved:Array.from(run.solved)}:run;
+  const views={pairs:pairsView,tea:teaView,darts:dartsView,lamps:lampsView};
+  return {
+   begin(id){start(id);return value()},
+   move(s,v,elapsed){load(s);room.elapsed=elapsed;act(v);return value()},
+   view(s){load(s);views[s.id]();return room.html}
+  };
+ }
+ return {start,stop,guide,act,stampCount,credit};
 }

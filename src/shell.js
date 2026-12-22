@@ -15,6 +15,7 @@ function art(id){
   pictures.set(id,src);return src;
 }
 function mountImages(where){
+  CourtArt.mount(where);
   for(const img of where.querySelectorAll('img[data-art]:not([src])')){
     if(window.DeepseaPortraits)DeepseaPortraits.mount(img);
     else img.src=art(img.dataset.art);

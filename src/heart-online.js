@@ -1,8 +1,10 @@
-// 倾心夜双机界面。桌面只持有本席可见的 JSON，断线时保留未提交的选牌和输入。
+// 好友房界面。桌面只持有本席可见的 JSON，断线时保留未提交的选牌和输入。
 (()=>{
 'use strict';
 if(!window.DEEPSEA_MEDIA)return;
 const net=HeartChannel,mode=MODES.heart;
+const roomTitle=()=>net.definition(room?.mode||preview?.mode||'heart').title;
+for(const key of Object.keys(MODES))if(key!=='heart')MODES[key].onlineEntry=()=>RoomView.entry(key,net.load());
 const id=name=>document.getElementById(name);
 const waiting={
   connecting:'正在连接',reconnecting:'正在重连',offline:'网络已断开',waiting:'等待好友',
@@ -14,7 +16,7 @@ const errors={
   unauthorized:'席位已过期或邀请无效，请用完整链接重新进入。',watchFull:'观战或申请席位已满，请稍后再试。',
   gone:'这条申请已撤回或过期。',illegal:'牌局已更新，请按当前阶段重新选择。',label:'请输入有效的观战昵称。',
   invalid:'邀请链接不完整，请让房主重新复制整条链接。',
-  full:'两位玩家已经入座，你还可以向房主申请观战。',
+  full:'玩家席已经坐满，你还可以向房主申请观战。',
   closed:'对方已离开，这个房间已关闭。',
   expired:'房间已过期，请重新开房。',
   busy:'本浏览器已在另一个标签页打开这张牌桌，请回到原标签页。',
@@ -37,32 +39,34 @@ mode.onlineEntry=()=>{
   return `<section class="hn-entry" aria-label="双人联机">
     <div>${headIcon}<div><b>好友联机</b><small>每人一部手机，发链接入座</small></div></div>
     ${button('创建房间','create','primary hn-create')}
-    ${saved?button('返回上次的房间','resume','hn-resume'):''}
+    ${saved?button('返回上次的房间 · '+net.definition(saved.mode||'heart').title,'resume','hn-resume'):''}
     <small>沿用下方轮数和海牌设置。${privacy}</small>
   </section>`;
 };
 function openPage(){
+  RoomView.stop();TableChat.reset();
+  const extra=room?.mode||preview?.mode;
   id('opening-curtain')?.click();closePanel();
-  if(game)goHome();
-  root.className='heart-active heart-online';
+  if(game||screen==='world')goHome();
+  root.className='heart-active heart-online'+(extra?' hn-shared':'');
   window.DeepseaPortraits?.sync();
   root.innerHTML=`<div class="hn-shell">
     <div class="hn-nav">
-      <div>${headIcon}<div><b>倾心夜</b><small id="hn-round">双人联机</small></div></div>
+      <div>${headIcon}<div><b>${roomTitle()}</b><small id="hn-round">${extra?'好友房间':'双人联机'}</small></div></div>
       <span id="hn-status" role="status"></span>${button('离开','exit','small hn-exit')}
     </div>
     <div id="hn-note" role="status" hidden></div>
     <div id="hn-audience" hidden></div>
     <div id="hn-body"></div>
     <div id="hn-info" aria-live="polite"></div>
-    <details class="hn-tips"><summary>牌局规则与重连说明</summary><p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
-      <p>大王是红色，小王是黑色，均为 0 点。每轮换色，积分留在原席位。</p>
-      <p>${room&&room.version!==2?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到手牌和问答。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从「倾心夜」返回房间。主动解散会结束对局。</p>
+    <details class="hn-tips"><summary>规则与重连说明</summary>${extra?net.definition(extra).help:`<p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
+      <p>大王是红色，小王是黑色，均为 0 点。每轮换色，积分留在原席位。</p>`}
+      <p>${room&&!(room.version>=2)?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到暗牌和私密问答。房间聊天对已入座玩家和获准观战的朋友公开。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从玩法设置页返回房间。主动解散会结束对局。</p>
     </details>
     <dialog id="hn-confirm" aria-labelledby="hn-confirm-title">
       <h3 id="hn-confirm-title">要离开牌桌吗？</h3>
-      <p>结束房间会让所有人离开。${room?.version===2?'暂时离开会保留你的席位，房间到期前用原浏览器返回即可。':'切换到聊天软件时，保留这个网页就好。'}</p>
-      <div class="heart-buttons">${button('继续玩','cancel')}${room?.version===2?button('暂时离开','pause'):''}${button('结束房间','leave','danger')}</div>
+      <p>结束房间会让所有人离开。${room?.version>=2?'暂时离开会保留你的席位，房间到期前用原浏览器返回即可。':'切换到聊天软件时，保留这个网页就好。'}</p>
+      <div class="heart-buttons">${button('继续玩','cancel')}${room?.version>=2?button('暂时离开','pause'):''}${button('结束房间','leave','danger')}</div>
     </dialog>
   </div>`;
   id('hn-confirm').addEventListener('cancel',()=>{confirming=false});
@@ -71,6 +75,7 @@ function openPage(){
 function paint(html,top=true){
   if(!isOpen())return;
   id('hn-body').innerHTML=html;
+  mountImages(id('hn-body'));
   if(top)window.scrollTo(0,0);
 }
 function panel(title,description,actions=''){
@@ -84,7 +89,7 @@ const watchHint='房主同意后可看轮次、比分和双方已亮出的牌。
 function showApplication(){
   if(!preview?.version)return;
   paint(`<section class="heart-game hn-panel hn-watch-request">
-    ${cardsIcon}<h2>申请观战</h2><p>${watchHint}</p>
+    ${cardsIcon}<h2>申请观战</h2><p>${preview.mode?roomTitle()+' · 只看公开桌面，通过审批后也能聊天。':watchHint}</p>
     <label class="hn-request-name">观战昵称 <small>选填，仅房主可见</small>
       <input type="text" id="hn-name" autocomplete="off" maxlength="12" placeholder="留空将自动编号">
     </label><div class="heart-buttons">${button('发送申请','apply','primary')}${button(preview.watchOnly?'返回大厅':'返回',preview.watchOnly?'home':'back','quiet')}</div>
@@ -94,7 +99,8 @@ function showApplication(){
 function choice(){
   if(!preview)return;
   if(preview.watchOnly)return showApplication();
-  const actions=button('加入房间','join','primary')+(preview.version===2?button('申请观战','watch'):'');
+  const actions=button('加入房间','join','primary')+(preview.version>=2?button('申请观战','watch'):'');
+  if(preview.mode){paint(panel('朋友邀你玩'+roomTitle(),'按加入顺序入座。也可以申请观战，房主同意后就能一起看牌和聊天。',actions));return}
   paint(panel('朋友邀你玩倾心夜','各看自己的四张手牌。你先执黑，下一轮交换红黑。'+
     (preview.version===2?'也可以申请坐在一旁看牌。':''),actions));
   info(preview.version===2?privacy:'此邀请来自旧版房间，请让房主保持页面在线。');
@@ -115,7 +121,7 @@ function audience(data){
   const count=Number(data.count)||0;
   if(room.seat!==0){
     box.hidden=!count||data.role==='waiting';
-    box.innerHTML=`<div class="hn-spectators">${count} 人观战 · 仅公开轮次、比分和亮牌</div>`;
+    box.innerHTML=`<div class="hn-spectators">${count} 人观战 · 仅公开桌面和房间聊天</div>`;
     return;
   }
   const queue=data.people.filter(p=>p.status==='waiting');
@@ -147,6 +153,7 @@ function watchTable(v){
     paint(panel('申请已送达','等房主同意后，会自动进入观战席。',button('撤回申请','exit')));
     info('等待期间看不到牌局，也不会占用玩家席位。');return;
   }
+  if(v.mode)return receiveShared(v);
   tag.textContent='观战席';
   info('退出观战不会打断玩家对局。');
   if(v.phase==='waiting'){
@@ -184,19 +191,53 @@ function warning(code){
   if(code==='illegal'){submitting=false;stamp='';lockButtons()}
   info(errors[code]||'请稍后重试。');
 }
-function waitingRoom(){
+function receiveShared(v){
+  const before=model;model=v;submitting=false;
+  const watch=net.spectator(room);
+  if(v.phase==='waiting'){
+    id('hn-round').textContent=`${v.joined} / ${v.humans} 人已入座`;
+    if(watch){paint(panel('已获准观战','玩家还没到齐，可以先在房间聊天。'));return}
+    if(room.seat>0){
+      paint(panel('你在 '+(room.seat+1)+' 号席',`等其他人入座，当前 ${v.joined} / ${v.humans} 人。<br>手机请保留此页面，也可以先聊两句。`));
+      info();return;
+    }
+    waitingRoom(v);info('好友按入座顺序获得席号。观众请使用上方单独的观战链接。');
+    return;
+  }
+  if(location.hash.startsWith('#play='))linkTo('#table='+room.id);
+  RoomView.draw(room,v,before);lockButtons();
+  info(watch?'你正在观战。只有公开信息和房间聊天可见。':room.mode==='mirror'?'题目、立场和反思手记仅保留在本机，结束房间前可导出。':!link?.persistent?'刷新后可能无法恢复，请保留此页面。':'');
+}
+function submitShared(a,v){
+  if(!model||!room||!link||net.spectator(room)||submitting)return;
+  if(a==='talk')return TableChat.open();
+  if(a==='!previous')return RoomView.flip(model);
+  if(a==='download'){
+    const book=id('hn-body').querySelector('textarea[readonly]');
+    if(book)downloadText('对议牌-反思手记.txt',book.value);
+    return;
+  }
+  if(a==='!nextRound')a='next';else if(a==='!rematch')a='again';
+  if(model.aim&&RoomView.elapsed<125)return;
+  if(netState!=='connected'||!link.submit({a,v,match:model.match,step:model.step,elapsed:model.aim?RoomView.elapsed:undefined})){
+    info('正在同步，请稍后再试。');return;
+  }
+  submitting=true;lockButtons();
+}
+function waitingRoom(view){
   const url=net.invite(room);
   // 等好友时，手机浏览器自带的分享按钮也能传递可加入的邀请。
   linkTo(new URL(url).hash);
   paint(`<section class="heart-game hn-panel hn-lobby">
     ${cardsIcon}
-    <h2>为朋友留了一席</h2>
-    <p>你先执红，朋友先执黑。<br>把下面的链接发给一个人，对方入座就开局。</p>
-    <b class="hn-chips">${words(room.cfg)}</b>
+    <h2>${view?'等 '+(view.humans-view.joined)+' 位朋友入座':'为朋友留了一席'}</h2>
+    <p>${view?`你在 1 号席。把同一条链接发给朋友，<br>真人坐满 ${view.humans} 席就开局。`:'你先执红，朋友先执黑。<br>把下面的链接发给一个人，对方入座就开局。'}</p>
+    <b class="hn-chips">${view?roomTitle()+' · '+view.humans+' 人'+(view.n>view.humans?' + '+(view.n-view.humans)+' 位电脑':''):words(room.cfg)}</b>
     <div class="hn-invite">
       <label for="hn-url">专属邀请链接</label>
       <input id="hn-url" readonly value="${esc(url)}" aria-label="专属邀请链接">
       <div class="heart-buttons">${button('复制邀请链接','copy','primary')}${navigator.share?button('分享给朋友','share'):''}</div>
+      ${view?.joined>=2?button('先开局 · 电脑补剩余席位','fill','small'):''}
       <div id="hn-copy-info" role="status"></div>
     </div>
     <small>只给好友发送这条链接。房间最多保留 2 小时，<br>分享后记得切回此页面。</small>
@@ -224,32 +265,36 @@ function stateMessage(value){
 }
 function lockButtons(){
   if(!id('hn-body'))return;
+  if(room?.mode&&model?.phase==='waiting')return;
   const disabled=submitting||netState!=='connected';
+  if(room?.mode&&id('hn-cards'))id('hn-cards').setAttribute('aria-busy',submitting?'true':'false');
   for(const b of id('hn-body').querySelectorAll('[data-a]')){
-    if(!['ask','passQuestion','passSwap','pledge','next','swap','!answer','!again'].includes(b.dataset.a))continue;
+    if(!room?.mode&&![ 'ask','passQuestion','passSwap','pledge','next','swap','!answer','!again'].includes(b.dataset.a))continue;
     if(b.dataset.base==null)b.dataset.base=b.disabled?'1':'0';
     b.disabled=disabled||b.dataset.base==='1';
   }
 }
 function fail(code){
+  TableChat.reset();RoomView.stop();
   if(!isOpen())openPage();
   const exit=root.querySelector('.hn-exit');if(exit)exit.textContent='离开';
-  id('hn-round').textContent='双人联机';
+  id('hn-round').textContent=room?.mode?'好友房间':'双人联机';
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   id('hn-status').textContent='';id('hn-note').hidden=true;
   info();netState='';model=null;preview=null;
   id('hn-audience').replaceChildren();id('hn-audience').hidden=true;
-  if(code==='full'&&room?.version===2){
-    preview={id:room.id,version:2,watchOnly:true};room=null;
-    linkTo('#watch=2.'+preview.id);
+  if(code==='full'&&room?.version>=2){
+    preview={id:room.id,mode:room.mode,version:room.version,watchOnly:true};room=null;
+    linkTo(new URL(net.watchInvite(preview)).hash);
     paint(panel('玩家席已满',errors.full,button('申请观战','watch','primary')+button('回到大厅','home','quiet')));
     return;
   }
   const retry=code==='network'&&room?button('重试','restart','primary'):'';
-  paint(panel('倾心夜',errors[code]||errors.network,retry+button('回到大厅','home',retry?'':'primary')));
+  paint(panel(roomTitle(),errors[code]||errors.network,retry+button('回到大厅','home',retry?'':'primary')));
   if(!retry)room=null;
 }
 function finish(){
+  RoomView.stop();TableChat.reset();
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   linkTo('');room=null;preview=null;model=null;netState='';confirming=false;submitting=false;
   selection=[];picked=[];answers=[];letters=[];stamp='';
@@ -259,10 +304,12 @@ function launch(s){
   const token=++epoch;
   link?.stop();room=s;preview=null;model=null;stamp='';netState='';submitting=false;
   openPage();linkTo('#table='+room.id);
-  paint(panel(s.seat===0?'正在准备牌桌':s.seat===2?'正在连接观战席':'正在加入房间',s.seat===0?'连上后就可以复制邀请链接。':'正在确认房间和席位。',button('取消','exit','quiet')));
+  paint(panel(s.seat===0?'正在准备牌桌':net.spectator(s)?'正在连接观战席':'正在加入房间',s.seat===0?'连上后就可以复制邀请链接。':'正在确认房间和席位。',button('取消','exit','quiet')));
   link=net.connect(s,{
     status:value=>{if(token===epoch)stateMessage(value)},
-    data:v=>{if(token===epoch)receive(v,token)},
+    data:v=>{if(token===epoch)s.mode?receiveShared(v):receive(v,token)},
+    chat:(list,viewer)=>{if(token===epoch)TableChat.room(s,list,viewer,(text,code)=>link?.chat(text,code))},
+    sent:error=>{if(token===epoch)TableChat.sent(error)},
     watch:v=>{if(token===epoch)watchTable(v)},
     audience:v=>{if(token===epoch)audience(v)},
     warning:code=>{if(token===epoch)warning(code)},
@@ -276,6 +323,11 @@ async function start(create){
     if(create){
       const form=id('config');
       if(!form?.reportValidity())return;
+      if(chosen!=='heart'){
+        const session=await RoomView.create(chosen,gameConfig());
+        if(token===epoch)launch(session);
+        return;
+      }
       const {rounds,opt:{sea,returned}}=gameConfig();
       openPage();
       const session=await net.create({rounds,sea,returned});
@@ -287,13 +339,15 @@ async function start(create){
   }catch{if(token===epoch)fail('invalid')}
 }
 function handleHash(){
-  if(location.hash==='#open-heart'){
+  const target=/^#open-([a-z]+)$/.exec(location.hash)?.[1];
+  if(location.hash==='#court'||target&&Object.hasOwn(MODES,target)){
     id('opening-curtain')?.click();
     linkTo('');
-    DeepseaApp.route('@setup','heart');
+    if(target)DeepseaApp.route('@setup',target);
+    else DeepseaApp.route('@court',12);
     return;
   }
-  if(!/^#(?:heart|table|watch)=/.test(location.hash))return;
+  if(!/^#(?:heart|play|table|watch)=/.test(location.hash))return;
   const raw=location.hash;
   if(!net.available())return fail('unsupported');
   if(raw.startsWith('#table=')){
@@ -305,7 +359,7 @@ function handleHash(){
   if(!preview)return fail('invalid');
   const previous=net.load(preview.id);
   if(previous){
-    if(previous.version!==preview.version||previous.host!==preview.host)return fail('invalid');
+    if(previous.version!==preview.version||previous.mode!==preview.mode||previous.host!==preview.host)return fail('invalid');
     return launch(previous);
   }
   openPage();choice();
@@ -429,7 +483,7 @@ async function act(kind){
 async function share(native,watch=false){
   const url=watch?net.watchInvite(room):net.invite(room);
   if(native&&navigator.share){
-    try{await navigator.share({title:'倾心夜 · 好友邀请',text:watch?'来看看这局倾心夜吧。':'来和我玩一局倾心夜吧。',url});return}
+    try{await navigator.share({title:roomTitle()+' · 好友邀请',text:watch?'来看看这局'+roomTitle()+'吧。':'来和我玩一局'+roomTitle()+'吧。',url});return}
     catch(e){if(e.name==='AbortError')return}
   }
   const notice=id(watch?'hn-watch-notice':'hn-copy-info');
@@ -443,7 +497,7 @@ async function share(native,watch=false){
 }
 function askExit(){
   if(!room||!link)return finish();
-  if(room.seat===2)return leave();
+  if(net.spectator(room))return leave();
   const dialog=id('hn-confirm');
   if(!dialog?.showModal){if(confirm('确认结束这个房间？'))leave();return}
   confirming=true;returnFocus=document.activeElement;dialog.showModal();
@@ -457,6 +511,11 @@ async function leave(){
 function handle(action,value){
   switch(action){
     case '!create':return start(true);
+    case '!fill':
+      if(room?.seat===0&&model?.phase==='waiting'&&confirm('让电脑补齐空位并立即开局？开局后朋友仍可以申请观战。')){
+        if(!link?.manage({op:'fill'}))info('正在同步，请稍后重试。');
+      }
+      return;
     case '!resume':{const s=net.load();return s?launch(s):fail('missing')}
     case '!join':return start(false);
     case '!watch':return showApplication();
@@ -480,13 +539,30 @@ function handle(action,value){
     case 'ask':case 'passQuestion':case 'next':case 'swap':case 'passSwap':case 'pledge':return act(action);
   }
 }
+async function openArcadeRoom(mode){
+  if(!Object.hasOwn(INN_GAMES,mode))return;
+  if(!net.available())return fail('unsupported');
+  const token=++epoch;
+  const session=await net.create({mode,n:1,humans:1,rounds:0,level:1,cast:host,opt:{}});
+  if(token===epoch)launch(session);
+}
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('button[data-a]');
+  if(b&&!b.disabled&&overlay.contains(b)&&b.dataset.a==='!miniOffer'){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(confirm('为「'+net.definition(b.dataset.v).title+'」新开一局，邀请好友旁观和聊天？本轮尚未完成的进度会结束。'))openArcadeRoom(b.dataset.v);
+    return;
+  }
   if(!b||b.disabled||!root.contains(b)||(!isOpen()&&!b.dataset.a.startsWith('!')))return;
-  e.preventDefault();e.stopImmediatePropagation();handle(b.dataset.a,b.dataset.v);
+  e.preventDefault();e.stopImmediatePropagation();if(room?.mode&&b.closest('#hn-body')&&(!b.dataset.a.startsWith('!')||['!rematch','!nextRound','!previous'].includes(b.dataset.a)))return submitShared(b.dataset.a,b.dataset.v);
+  handle(b.dataset.a,b.dataset.v);
 },true);
 document.addEventListener('keydown',e=>{
   if(!isOpen())return;
+  if(TableChat.visible)return;
+  if(e.code==='Space'&&model?.aim&&room?.seat===0&&!confirming&&!e.target.closest('button,input,textarea')){
+    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)submitShared('arcade','aim');return;
+  }
   if(e.key==='Escape'){
     e.stopImmediatePropagation();
     if(!confirming){e.preventDefault();askExit()}
@@ -495,8 +571,8 @@ document.addEventListener('keydown',e=>{
   }
 },true);
 window.addEventListener('hashchange',()=>{
-  if(isOpen()){
-    if(room)linkTo('#table='+room.id);
+  if(isOpen()&&room&&link){
+    linkTo('#table='+room.id);
     return;
   }
   handleHash();

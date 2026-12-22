@@ -3,6 +3,40 @@
  display:grid;grid-template-columns:1fr auto;gap:12px 16px;padding:16px 18px;align-items:center;
  border:1px solid #ffbaa16b;border-radius:17px;background:radial-gradient(ellipse at 0 20%,#cc627143,transparent 68%),#281f39a8
 }
+#stage #config .hn-human:not([hidden]){grid-column:1/-1;display:flex;flex-flow:row;align-items:center;gap:12px}
+#stage #config .hn-human[hidden]{display:none}
+#stage #config .hn-human select{width:auto;min-width:104px;flex:1;max-width:175px;font-size:16px}
+#stage .hn-entry.hn-multi{background:linear-gradient(132deg,#183f4c,#27223d);border-color:#96dbca5c}
+#stage .hn-multi .hn-icon i:first-child{color:#196357}
+#stage .hn-multi .hn-icon i:last-child{color:#213452}
+#stage.hn-shared .hn-board,#stage.hn-shared .play{min-width:0;padding:0}
+#stage.hn-shared .hn-board .panel{min-width:0;margin:0}
+#stage.hn-shared .hn-nav b{letter-spacing:.04em}
+.hn-confirm-row,.hn-round-label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hn-confirm-row{justify-content:center;background:#102b3be6;border:1px solid #cad6d933;border-radius:15px;padding:11px}
+.hn-round-label{border-bottom:1px solid #f4d4993b;padding:4px 0 12px}
+.hn-round-label b{color:#85e7d6}.hn-round-label small,.hn-confirm-row small{font-size:13px;color:#c3dbe3}
+.hn-result{text-align:center;overflow-wrap:anywhere}
+.hn-result h2{color:#ffe3ad;font-size:22px;margin:4px}
+#stage.hn-shared #hn-cards{overflow-wrap:anywhere}
+#stage #hn-body .hn-board [disabled]{cursor:default}
+#stage.hn-shared #hn-cards[aria-busy=true]{opacity:.82;cursor:wait}
+#stage.hn-shared .oc[disabled]{opacity:1}
+#stage.hn-shared .oc[disabled] .red{color:#ffa7af}
+#stage.hn-shared .oc[disabled] .black{color:#8cdeff}
+@media(max-width:570px){
+ #stage.heart-online .hn-nav{gap:6px;flex-wrap:wrap}
+ #stage.heart-online .hn-nav>div{margin-right:auto;gap:3px}
+ #stage.heart-online .hn-nav .hn-icon{display:none}
+ #stage.heart-online .hn-nav b{font-size:16px}
+ #stage.heart-online .hn-nav small{font-size:11px}
+ #stage.heart-online .hn-nav .btn.small{padding:7px 9px;min-height:37px;font-size:13px}
+ #stage.heart-online .hn-nav #hn-status{font-size:11px;letter-spacing:0}
+ #stage.hn-shared .hn-board .panel{padding:14px 10px}
+ #stage.hn-shared .scores{gap:7px}
+ #stage.hn-shared .scores .score{padding:10px 6px;font-size:14px}
+ #stage.hn-shared .hn-board .hand{gap:7px}
+}
 .hn-entry>div,.hn-nav>div{display:flex;align-items:center;gap:15px;min-width:0}
 .hn-icon{display:inline-flex;align-items:center;isolation:isolate;position:relative;flex-shrink:0;width:42px;height:41px}
 .hn-icon i{

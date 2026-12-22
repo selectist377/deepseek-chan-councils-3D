@@ -11,6 +11,9 @@ const HeartChannel=(()=>{
   const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   const valid=(x,n)=>typeof x==='string'&&x.length===n&&/^[A-Za-z0-9_-]+$/.test(x);
   const available=()=>!!window.isSecureContext&&!!globalThis.crypto?.subtle&&!!globalThis.fetch;
+  const definition=k=>MODES[k]||(Object.hasOwn(INN_GAMES,k)?{...INN_GAMES[k],max:1,help:'<p>'+INN_GAMES[k].goal+'</p>'}:null);
+  const isMode=k=>typeof k==='string'&&k!=='heart'&&!!definition(k);
+  const spectator=s=>s.version===3?s.seat===-1:s.seat===2;
   const cache=new Map();
   function forget(id){
     if(!valid(id,22))return;
@@ -33,21 +36,29 @@ const HeartChannel=(()=>{
     if(valid(key,22)){
       let s=cache.get(key);
       try{s=JSON.parse(localStorage.getItem(prefix+key))||s}catch{}
-      if(s?.version===2&&s.id===key&&s.until>Date.now()&&valid(s.token,43)&&
-        [0,1,2].includes(s.seat)&&(s.seat===2||valid(s.secret,43)))return s;
+      if(s&&s.id===key&&s.until>Date.now()&&valid(s.token,43)&&
+        (s.version===2&&[0,1,2].includes(s.seat)||
+          s.version===3&&isMode(s.mode)&&Number.isInteger(s.seat)&&s.seat>=-1&&s.seat<definition(s.mode).max)
+        &&(spectator(s)||valid(s.secret,43)))return s;
       forget(key);
     }
     return legacy.load(id);
   }
   try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&valid(k.slice(prefix.length),22))load(k.slice(prefix.length))}catch{}
   function invite(s){
+    if(s.version===3)return location.origin+location.pathname+'#play=3.'+s.mode+'.'+s.id+'.'+s.secret;
     if(s.version!==2)return legacy.invite(s);
     return location.origin+location.pathname+'#heart=2.'+s.id+'.'+s.secret;
   }
-  const watchInvite=s=>location.origin+location.pathname+'#watch=2.'+s.id;
+  const watchInvite=s=>location.origin+location.pathname+(s.version===3?'#watch=3.'+s.mode+'.':'#watch=2.')+s.id;
   function invitation(hash){
     const fields=hash.slice(1).split('.');
     if(fields[0]==='heart=1')return legacy.invitation(hash);
+    if(isMode(fields[1])&&valid(fields[2],22)){
+      const next={version:3,mode:fields[1],id:fields[2]};
+      if(fields[0]==='watch=3'&&fields.length===3)return {...next,watchOnly:true};
+      if(fields[0]==='play=3'&&fields.length===4&&valid(fields[3],43))return {...next,secret:fields[3]};
+    }
     if(!valid(fields[1],22))return null;
     if(fields[0]==='watch=2'&&fields.length===2)return {version:2,id:fields[1],watchOnly:true};
     if(fields[0]==='heart=2'&&fields.length===3&&valid(fields[2],43))return {version:2,id:fields[1],secret:fields[2]};
@@ -55,19 +66,22 @@ const HeartChannel=(()=>{
   }
   const identity=(id,seat)=>({version:2,id,seat,token:encode(random(32)),until:Date.now()+7200000,started:false});
   async function create(cfg){
-    return {...identity(encode(random(16)),0),secret:encode(random(32)),cfg};
+    return {...identity(encode(random(16)),0),secret:encode(random(32)),cfg,
+      ...(isMode(cfg.mode)?{version:3,mode:cfg.mode}:{})};
   }
   async function join(info){
-    if(info.version!==2)return legacy.join(info);
+    if(![2,3].includes(info.version))return legacy.join(info);
     if(info.watchOnly||!valid(info.secret,43))throw Error('需要玩家邀请链接');
-    return load(info.id)||{...identity(info.id,1),secret:info.secret};
+    return load(info.id)||{...identity(info.id,1),version:info.version,mode:info.mode,secret:info.secret};
   }
   async function watch(info,label){
-    if(info.version!==2||!valid(info.id,22))throw Error('需要有效观战链接');
-    return load(info.id)||{...identity(info.id,2),label};
+    if(![2,3].includes(info.version)||!valid(info.id,22))throw Error('需要有效观战链接');
+    return load(info.id)||{...identity(info.id,info.version===3?-1:2),version:info.version,mode:info.mode,label};
   }
   function connect(s,events){
-    if(s.version!==2)return legacy.connect(s,events);
+    if(![2,3].includes(s.version))return legacy.connect(s,events);
+    const observer=spectator(s);
+    let since=-1;
     let active=true,busy=false,connected=false,networkOK=false,lockRelease,key,initial;
     let seq=0,job=null,ctl,timer,failures=0,oldView='',lastPublic='',currentView=null;
     let persistent=true,watching=false,leaving=false;
@@ -103,12 +117,21 @@ const HeartChannel=(()=>{
         if(!res.ok)throw Error('暂时无法连接');
         const r=await res.json();
         if(!r||r.error==='retry'||r.error==='unavailable')throw Error('稍后重试');
+        // 发布切换期间偶尔会收到旧接口的空桌面。保留席位和待确认的操作，按原步号重试。
+        if(s.version===3&&['player','spectator'].includes(r.role)&&!r.view?.mode&&!r.messages)throw Error('等待房间同步');
         return r;
       }finally{clearTimeout(timeout)}
     }
-    function use(data){
-      const spectator=s.seat===2;
-      if(spectator){
+    function use(data,force=false){
+      const status=()=>notice(observer?(watching?'watching':'pending'):currentView&&currentView.phase!=='waiting'?'connected':'waiting');
+      if(data.unchanged&&since>=0&&since===data.rev){
+        networkOK=true;connected=true;status();return;
+      }
+      if(s.version===3){
+        if(!s.started&&s.seat===1&&Number.isInteger(data.seat)&&data.seat>=1&&data.seat<definition(s.mode).max)s.seat=data.seat;
+        if(observer?!['spectator','waiting'].includes(data.role):data.role!=='player'||s.seat!==data.seat)return fatal('invalid');
+        if(data.role!=='waiting'&&(data.view?.mode!==s.mode||!['waiting','play','result','finish','observe'].includes(data.view?.phase)))return fatal('invalid');
+      }else if(observer){
         if(!['spectator','waiting'].includes(data.role)||
           (data.role==='spectator'&&!rules.validPublic(data.view)))return fatal('invalid');
       }else if(data.role!=='player'||s.seat!==data.seat||data.view&&!rules.validView(data.view,s.seat)){
@@ -121,16 +144,18 @@ const HeartChannel=(()=>{
         delete s.label;persist();
       }
       networkOK=true;connected=true;watching=data.role==='spectator';currentView=data.view;
-      notice(spectator?(watching?'watching':'pending'):data.view?'connected':'waiting');
+      status();
+      if(data.role!=='waiting')events.chat?.(data.messages||[],data.viewer);
       const meta={role:data.role,people:data.people||[],open:data.open,count:data.count||0};
       const metaJSON=JSON.stringify(meta);
       if(metaJSON!==lastPublic){lastPublic=metaJSON;events.audience(meta)}
       const viewJSON=JSON.stringify([data.role,data.view]);
-      if(viewJSON!==oldView){
+      if(force||viewJSON!==oldView){
         oldView=viewJSON;
-        if(spectator)events.watch(data.view||null);
+        if(observer)events.watch(data.view||null);
         else events.data(data.view||null);
       }
+      since=Number.isInteger(data.rev)?data.rev:-1;
     }
     function schedule(delay){
       clearTimeout(timer);
@@ -143,7 +168,7 @@ const HeartChannel=(()=>{
       if(!navigator.onLine){networkOK=false;notice('offline');schedule(4000);return}
       busy=true;
       const num=++seq;
-      const task=job||(!s.started?initial:{op:'sync'});
+      const task=job||(!s.started?initial:{op:'sync',since});
       ctl=new AbortController();
       let delay=1650;
       try{
@@ -152,12 +177,15 @@ const HeartChannel=(()=>{
         if(task===job)job=null;
         failures=0;
         if(data.error){
-          if(s.started&&['illegal','gone','watchFull'].includes(data.error)){
-            events.warning(data.error);oldView='';lastPublic='';delay=50;return;
+          if(s.started&&['illegal','gone','watchFull','slow','chatInvalid'].includes(data.error)){
+            if(task.op==='chat')events.sent?.(data.error);
+            else{events.warning(data.error);oldView='';lastPublic='';since=-1}
+            delay=50;return;
           }
           return fatal(data.error);
         }
-        use(data);
+        use(data,task.op==='move');
+        if(task.op==='chat')events.sent?.();
         if(currentView?.phase==='done')delay=2400;
         else if(currentView?.active&&currentView.phase!=='meet')delay=2300;
         else if(watching)delay=1850;
@@ -181,7 +209,7 @@ const HeartChannel=(()=>{
       if(!busy)schedule(0);
     }
     function enqueue(data){
-      if(!active||!s.started||!networkOK||job||leaving||s.seat===2)return false;
+      if(!active||!s.started||!networkOK||job||leaving||observer&&(!watching||data.op!=='chat'))return false;
       if(busy){seq++;ctl?.abort();busy=false}
       job=data;schedule(0);return true;
     }
@@ -199,8 +227,8 @@ const HeartChannel=(()=>{
       }
       if(!active)return;
       persist();
-      if(s.seat!==2){
-        key=await crypto.subtle.importKey('raw',decode(s.secret),'AES-GCM',false,['encrypt','decrypt']);
+      if(!observer){
+        if(s.version===2)key=await crypto.subtle.importKey('raw',decode(s.secret),'AES-GCM',false,['encrypt','decrypt']);
         // 服务仅收到入场凭证，问答解密密钥留在两个玩家的浏览器。
         const access=encode(await crypto.subtle.digest('SHA-256',purpose('play/'+s.secret)));
         initial=s.seat===0?{op:'create',access,cfg:s.cfg}:{op:'join',access};
@@ -228,7 +256,8 @@ const HeartChannel=(()=>{
     }
     start().catch(()=>fatal('network'));
     return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:wake,read,write,
+      chat:(text,stamp)=>enqueue({op:'chat',text,stamp,nonce:encode(random(16))}),
       get persistent(){return persistent},get connected(){return connected}};
   }
-  return {available,load,forget,invite,watchInvite,invitation,create,join,watch,connect};
+  return {available,load,save,forget,invite,watchInvite,invitation,create,join,watch,connect,spectator,definition};
 })();

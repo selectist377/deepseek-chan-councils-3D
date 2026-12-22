@@ -87,7 +87,7 @@ async function page(b,w,h){
     await balanced(a,'look');await balanced(b,'look');
     c=await page(browser,320,640);
     await c.goto(link,{waitUntil:'domcontentloaded'});await click(c,'!join');
-    await see(c,'text=两位玩家已经入座');assert.equal(await c.locator('.pc').count(),0);
+    await see(c,'text=玩家席已满');assert.equal(await c.locator('.pc').count(),0);
     await snap(c,'06-full');
     await click(c,'!watch');await click(c,'!apply');await see(c,'text=申请已送达');
     await see(a,'[data-a="!deny"]');await click(a,'!deny');
@@ -109,6 +109,14 @@ async function page(b,w,h){
     assert.equal(await visitor.locator('.heart-score,.pc').count(),0);
     await snap(a,'12-review');await click(a,'!allow');await see(visitor,'.hn-watching');
     await balanced(visitor,'观众看牌');await snap(visitor,'13-watching');warn('观战申请、审批和隔离通过');
+    await visitor.click('.tc-toggle');await visitor.click('[data-chat=tray]');
+    await visitor.click('[data-index="6"]');await visitor.click('[data-code="grok:1"]');
+    await see(visitor,'#tc-feed .tc-stamp');
+    await see(a,'#tc-badge');await a.click('.tc-toggle');
+    await see(a,'#tc-feed .tc-stamp');await a.fill('#tc-input','欢迎来观战');
+    await a.click('#tc-send');await see(visitor,'text=欢迎来观战');
+    for(const p of [a,visitor])await p.click('[data-chat=close]');
+    warn('倾心夜房间的玩家与观众可以互发文字和表情');
     const q='今晚想听什么歌？ <b>冰海</b>',ans='鲸灯夜曲 ♥';
     await b.fill('#heart-question',q);await click(a,'passQuestion');await see(a,'.hn-waiting');
     await b.waitForFunction(()=>document.getElementById('hn-info').textContent.includes('已看完牌'));
