@@ -114,7 +114,7 @@ const Deepsea=(()=>{
     <div class="home-status"><span class="eyebrow" title="${esc(p.name)}">存档 ${slotN}</span><span>Lv.${prog.level}　${prog.stats.wins} 胜 / ${prog.stats.games} 局</span><span>${persistent?'自动保存已开启':'仅本页暂存，请导出存档'}</span></div>
    </div>
    <div id="hero">${hero()}</div></div>
-   <section id="modes"><div class="section-head"><h2>选择玩法</h2>${btn('查看场景','@rooms','','small')}</div><div class="mode-grid">${modeList.map((id,i)=>{const m=MODES[id];return `<button type="button" data-a="@setup" data-v="${id}" class="mode-tile tone${i%4}"><span class="tile-head"><i>${symbols[i]||'✦'}</i>${themes[i]}<small>${seatCount(m)}</small></span><b>${m.title} <span>↗</span></b><span>${m.tagline}</span></button>`}).join('')}</div></section><footer><span>对议牌 · 鲸灯酒馆 · 立绘版 · 离线试玩</span>${btn('航海手记','@journal','','quiet small')}${btn('图示手册','@manual','','quiet small')}${btn('制作与原作署名','@help','credit','quiet small')}</footer>${persistent?'':'<p class="warn">当前环境不支持本地保存；可用存档导出保留进度。</p>'}`;
+   <section id="modes"><div class="section-head"><h2>选择玩法</h2>${btn('查看场景','@rooms','','small')}</div><div class="mode-grid">${modeList.map((id,i)=>{const m=MODES[id];return `<button type="button" data-a="@setup" data-v="${id}" class="mode-tile tone${i%4}"><span class="tile-head"><i>${symbols[i]||'✦'}</i>${themes[i]}<small>${seatCount(m)}</small></span><b>${m.title} <span>↗</span></b><span>${m.tagline}</span></button>`}).join('')}</div></section><footer><span>对议牌 · 鲸灯酒馆 · 立绘版 · ${window.DEEPSEA_MEDIA?'网页试玩':'离线试玩'}</span>${btn('航海手记','@journal','','quiet small')}${btn('图示手册','@manual','','quiet small')}${btn('制作与原作署名','@help','credit','quiet small')}</footer>${persistent?'':'<p class="warn">当前环境不支持本地保存；可用存档导出保留进度。</p>'}`;
  };
 
  const corners=[

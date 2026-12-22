@@ -83,7 +83,15 @@ function fallback(i){
 }
 async function decode(i, ticket){
   try{
-    const buffer=await ctx.decodeAudioData(bytes(i).buffer);
+    const path=window.DEEPSEA_MEDIA?.music[tracks()[i].id];
+    let raw;
+    if(path){
+      const response=await fetch(path);
+      if(!response.ok)throw Error('暂时无法读取这首曲子');
+      raw=await response.arrayBuffer();
+    }else raw=bytes(i).buffer;
+    if(ticket!==pending||!playing)return;
+    const buffer=await ctx.decodeAudioData(raw);
     if(ticket!==pending||!playing)return;
     const lane=channel('audio'), source=ctx.createBufferSource();
     source.buffer=buffer;
@@ -107,6 +115,11 @@ function play(i=index){
 }
 function stop(){pending++;playing=false;mode='off';fadeOut(.19)}
 function download(i=index){
+  const path=window.DEEPSEA_MEDIA?.music[tracks()[i]?.id];
+  if(path){
+    const a=document.createElement('a');
+    a.href=path;a.download=tracks()[i].title+'.ogg';a.click();return;
+  }
   const file=new Blob([bytes(i)],{type:'audio/ogg'});
   const url=URL.createObjectURL(file), a=document.createElement('a');
   a.href=url;a.download=tracks()[i].title+'.ogg';a.click();

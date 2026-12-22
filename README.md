@@ -2,6 +2,12 @@
 
 2026-12-22 离线试玩版。基于 [selectist377/councils-deepseek](https://github.com/selectist377/councils-deepseek/tree/67484d2470d51821dd99eccf419c74aed70ba400) 与本地 B、B+ 版继续开发。七位角色沿用项目原画，酒馆、家具、互动与两侧游艺区保留 3D。人物及素材来源详见 [署名与依赖](ATTRIBUTION.md)。
 
+## 网页试玩
+
+从 GitHub Pages 打开网站首页，或在项目目录使用本机静态服务器预览。首次访问会加载七位人物的原图，图解和配乐按需加载。存档留在当前浏览器，可通过 JSON 在网页和离线版之间转移。
+
+仓库维护者在 Settings → Pages 选择 Deploy from a branch → `b2-paper` → `/(root)`。更新源码后运行 `node build.js` 并一同提交 `index.html` 和修改的资源。双击本地文件游玩请使用构建出的 `对议牌.html`。
+
 ## 第一次玩
 
 1. 用桌面版 Chrome 或 Edge 打开配套 HTML 文件。无需联网、安装或配置密钥。转发时只发这个文件即可。

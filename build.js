@@ -12,7 +12,7 @@ const read=n=>fs.readFileSync(path.join(ROOT,n));
 const readText=n=>read(n).toString('utf8');
 const digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 
-function buildHtml(){
+function buildHtml(web=false){
  const notes=readText('input/notes.md');
  const parts=notes.split(/^## (.+)\r?\n/m);
  const drafts=[];
@@ -23,13 +23,13 @@ function buildHtml(){
  css=css.replace(/__HARBOR__/g,'data:image/svg+xml;base64,'+scene);
  const icon=read('native/icons/councils.png').toString('base64');
  const favicon='<link rel="icon" type="image/png" href="data:image/png;base64,'+icon+'">';
- const payloads=ART.map(name=>'<script type="application/octet-stream" id="art-'+name+'">'+read('characters/'+name+'.png').toString('base64')+'</script>').join('\n');
+ const payloads=web?'':ART.map(name=>'<script type="application/octet-stream" id="art-'+name+'">'+read('characters/'+name+'.png').toString('base64')+'</script>').join('\n');
  const payload=(id,source)=>'<script type="'+(source.endsWith('.ogg')?'audio/ogg':'image/jpeg')+'" id="'+id+'">'+read(source).toString('base64')+'</script>';
  const tracks=fs.readdirSync(path.join(ROOT,'src/audio')).filter(n=>n.endsWith('.ogg')).sort();
  if(tracks.length!==6)throw new Error('Expected 6 pieces of music');
- const audio=tracks.map(f=>payload('music-'+f.slice(0,-4),'src/audio/'+f)).join('\n');
+ const audio=web?'':tracks.map(f=>payload('music-'+f.slice(0,-4),'src/audio/'+f)).join('\n');
  const shotNames=fs.readdirSync(path.join(ROOT,'src/plates')).filter(n=>n.endsWith('.jpg')).sort().map(n=>n.slice(0,-4));
- const plates=shotNames.map(n=>payload('shot-'+n,'src/plates/'+n+'.jpg')).join('\n');
+ const plates=web?'':shotNames.map(n=>payload('shot-'+n,'src/plates/'+n+'.jpg')).join('\n');
   const rulePlans=[...require('./qa/manual-plan-modes.cjs'),...require('./qa/manual-plan-specials.cjs')];
  const guidePlans=require('./qa/manual-plan-tour.cjs');
  const planEntry=({file,title,caption,ann})=>({file,title,caption,notes:ann.map(x=>x.label)});
@@ -38,13 +38,20 @@ function buildHtml(){
  const expected=[...rulePlans,...guidePlans].flatMap(p=>p.shots.map(s=>s.file.slice(0,-4))).sort();
  if(new Set(expected).size!==expected.length||expected.join('|')!==shotNames.join('|'))throw new Error('手册拍摄清单与 src/plates 文件不一致');
  const emit=obj=>JSON.stringify(obj).replace(/</g,'\\u003c');
+ const media=web?{
+   art:Object.fromEntries(ART.map(n=>[n,'characters/'+n+'.png'])),
+   music:Object.fromEntries(tracks.map(f=>[f.slice(0,-4),'src/audio/'+f])),
+   shots:Object.fromEntries(shotNames.map(n=>[n,'src/plates/'+n+'.jpg?v='+digest(path.join(ROOT,'src/plates/'+n+'.jpg')).slice(0,10)]))
+ }:null;
  const data=`const DRAFTS=${emit(drafts)};
+ window.DEEPSEA_MEDIA=${emit(media)};
  window.DEEPSEA_TOUR=${emit(tours)};
  window.DEEPSEA_MANUAL_RULES=${emit(ruleShots)};
  window.DEEPSEA_SHOTS=Object.create(null);
  for(const name of ${emit(shotNames)}){
   let url;
   Object.defineProperty(window.DEEPSEA_SHOTS,name,{enumerable:true,get(){
+   if(window.DEEPSEA_MEDIA)return window.DEEPSEA_MEDIA.shots[name];
    if(url)return url;
    const raw=document.getElementById('shot-'+name).textContent;
    if(typeof URL.createObjectURL!=='function')return 'data:image/jpeg;base64,'+raw;
@@ -55,10 +62,16 @@ function buildHtml(){
   }});
  }
  `;
- const third=readText('vendor/three.min.js');
+ const third=web?'':readText('vendor/three.min.js');
+ const engine=web?'<script src="vendor/three.min.js"></script>':'<script>\n'+third+'\n</script>';
  const js="'use strict';\n"+data+SCRIPTS.map(n=>readText('src/'+n+'.js')).join('\n');
  if((js+third).toLowerCase().includes('</script'))throw new Error('Unsafe embedded script close tag');
- const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位立绘角色，十一种牌局，四款小游戏，十二间可探索的厅室。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n<script>\n'+third+'\n</script>\n<script>\n'+js+'\n</script></body></html>\n';
+ const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位立绘角色，十一种牌局，四款小游戏，十二间可探索的厅室。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><main id="stage"></main><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
+ if(web){
+  const index=path.join(ROOT,'index.html');
+  fs.writeFileSync(index,html,'utf8');
+  return index;
+ }
  fs.writeFileSync(HTML,html,{encoding:'utf8'});
  fs.mkdirSync(path.join(ROOT,'dist'),{recursive:true});
  fs.writeFileSync(path.join(ROOT,'dist/game.html'),html,{encoding:'utf8'});
@@ -115,6 +128,6 @@ function buildPlayable(){
  zipWrite(target,entries);return target;
 }
 if(require.main===module){
- for(const p of [buildHtml(),buildSource(),buildPlayable()])console.log(`${path.basename(p)}: ${fs.statSync(p).size.toLocaleString()} bytes · SHA256 ${digest(p)}`);
+ for(const p of [buildHtml(),buildHtml(true),buildSource(),buildPlayable()])console.log(`${path.basename(p)}: ${fs.statSync(p).size.toLocaleString()} bytes · SHA256 ${digest(p)}`);
 }
-module.exports={buildHtml,buildSource,buildPlayable,sourceFiles};
+module.exports={buildHtml,buildPages:()=>buildHtml(true),buildSource,buildPlayable,sourceFiles};
