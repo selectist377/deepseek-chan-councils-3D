@@ -2050,6 +2050,7 @@ body.rt-live.rt-expanded .rt-commands{display:block}
 .rt-frame[data-heads="8"] .rt-tag,.rt-frame[data-heads="9"] .rt-tag{padding-inline:2px;font-size:clamp(10px,1.86cqw,13px)}
 .rt-frame:is([data-heads="10"],[data-heads="11"],[data-heads="12"]) .rt-tag{padding-inline:2px;font-size:clamp(10px,1.8cqw,13px)}
 .rt-frame .rt-tag.rt-index{padding-inline:2px;min-width:22px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.rt-frame[data-heads] .rt-tag.rt-compact{padding-inline:2px;letter-spacing:0;font-size:clamp(10px,1.8cqw,13px)}
 @media(max-width:580px){
   .rt-dock .rt-frame[data-camera=board]{aspect-ratio:1}
   .rt-dock .rt-frame[data-camera=board] button[data-rt=back]{display:none}
@@ -2116,7 +2117,8 @@ body.rt-live.rt-expanded .rt-commands{display:block}
 #stage .hy-switch .btn,.hy-plans .btn{border-radius:12px}
 #stage .hy-table details{background:#0515274d;border:1px solid #adc7df36;padding:0;border-radius:13px}
 #stage .hy-table details>summary{color:var(--hyTitle);font-weight:650;min-height:44px;line-height:1.5;padding:11px 13px;cursor:pointer}
-#stage .hy-plans summary small{float:right}
+#stage .hy-plans summary small{display:inline-block;float:right}
+#stage .hy-plans summary::after{content:"";display:block;clear:both}
 .hy-plans>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:7px;padding:0 9px 10px}
 #stage .hy-plans .btn{display:flex;text-align:left;align-items:flex-start;flex-direction:column;gap:3px;white-space:normal}
 #stage .hy-plans .btn b{font-size:1.04em}
@@ -12280,8 +12282,20 @@ window.RoundScene = (() => {
         if(s.label.hidden!==hidden)s.label.hidden=hidden;
         if(hidden)continue;
         const tag=temp.set(s.x,s.self?-.13:n>=6?-.283:n>=4?-.131:-.01,s.z).project(camera);
-        s.tagX=(1+tag.x)*W*.5;s.tagY=clamp((1-tag.y)*H*.5+(n>=10&&!s.self&&shown.length%2?28:0),18,H-15);
+        s.tagX=(1+tag.x)*W*.5;s.tagY=clamp((1-tag.y)*H*.5,18,H-15);
+        s.above=false;
         shown.push(s);
+      }
+      // 主视角的后排按透视缩得更紧。按画面中的左右次序错开，避免换手后相邻名牌重叠。
+      // 向上让位，把桌面留给玩家的手牌。只读取已有投影，不触发 DOM 测量。
+      const row=shown.filter(s=>!s.self).sort((a,b)=>a.tagX-b.tagX);
+      let gap=Infinity;
+      for(let i=1;i<row.length;i++)gap=Math.min(gap,row[i].tagX-row[i-1].tagX);
+      const crowded=gap<(W<470?34:46),numbers=gap<19||n>=9&&W/n<38;
+      if(crowded)for(let i=1;i<row.length;i+=2){
+        const s=row[i],head=temp.set(s.x,s.size*1.06,s.z).project(camera);
+        s.tagY=clamp((1-head.y)*H*.5-14,16,H-15);
+        s.above=true;
       }
       for(const s of shown){
         let width=clamp(W/(n+.1)-4,33,106);
@@ -12291,10 +12305,11 @@ window.RoundScene = (() => {
         }
         width=Math.max(24,Math.floor(width));
         const short=s.short||(s.self?'你':(s.seat+1)+'席');
-        const indexed=!s.self&&(width<29||n>=10&&width<48);
+        const indexed=!s.self&&(numbers||width<(W<470?28:35));
         s.label.classList.toggle('rt-index',indexed);
-        const content=indexed?String(s.seat+1):width<48?short.slice(0,2):
-          width<76||width<89&&s.name.length>=7?short:s.name;
+        s.label.classList.toggle('rt-compact',width<63);
+        const content=indexed?String(s.seat+1):width<50?short.slice(0,2):
+          width<76||width<93&&s.name.length>=7||width<100&&s.name.length>=9?short:s.name;
         if(s.label.textContent!==content)s.label.textContent=content;
         s.label.style.maxWidth=width+'px';
         s.label.style.left=Math.round(clamp(s.tagX,width*.5+2,W-width*.5-2))+'px';
@@ -12341,7 +12356,7 @@ window.RoundScene = (() => {
         const x=eye?W*.5:(hit.x+1)*W*.5,y=eye?H*.87:(1-hit.y)*H*.5;
         if(s.until){
           s.bubble.style.left=Math.round(clamp(x,68,W-68))+'px';
-          s.bubble.style.top=Math.round(clamp(y-4,37,H-6))+'px';
+          s.bubble.style.top=Math.round(clamp(s.above?s.tagY-16:y-4,37,H-6))+'px';
         }
         if(s.sticker&&!s.sticker.hidden){
           s.sticker.style.left=Math.round(clamp(x+(s.self?53:34),32,W-34))+'px';

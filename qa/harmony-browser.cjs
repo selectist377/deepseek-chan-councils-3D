@@ -48,6 +48,35 @@ async function run(browser){
    await p.waitForFunction(()=>!document.getElementById('tc-input')?.value&&!document.getElementById('tc-send')?.disabled);
  };
  const closeChat=async p=>p.tap('.tc-dialog [data-chat="close"]');
+ // 直接测量两个视角中实际显示的名牌，避免只检查牌桌总宽而漏掉局部截字。
+ async function seatLabels(){
+   for(const n of [8,10,12]){
+     const p=await phone(320,696);
+     await p.emulateMedia({reducedMotion:'reduce'});
+     await open(p,(live||site)+'#open-harmony');await shown(p,'#config');
+     await p.selectOption('[name=n]',String(n));
+     await rt(p,'three').tap();await rt(p,'start').tap();
+     await p.evaluate(()=>{for(let i=0;i<10&&DeepseaApp.state.tutorial;i++)DeepseaApp.route('@tourskip')});
+     await p.waitForFunction(n=>window.RoundTable?.state?.seats===n&&RoundTable.state.visibleCards===2,n);
+     for(const eye of [false,true]){
+       if(eye){await rt(p,'camera').tap();await sleep(520)}
+       for(const width of [320,360,390]){
+         await p.setViewportSize({width,height:770});await sleep(170);
+         const metrics=await p.evaluate(()=>{
+           const tags=[...document.querySelectorAll('.rt-tag:not([hidden])')],rects=tags.map(t=>t.getBoundingClientRect());
+           return {
+             count:tags.length,cut:tags.filter(t=>t.scrollWidth>t.clientWidth).map(t=>t.title),
+             overlap:rects.some((a,i)=>rects.slice(i+1).some(b=>
+               a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
+           };
+         });
+         assert.deepEqual(metrics,{count:n-Number(eye),cut:[],overlap:false},n+' 席 / '+width+' px / '+(eye?'主视角':'围桌'));
+       }
+     }
+     await p.close();phones.pop();
+   }
+   console.log('八、十、十二席通过 · 320、360、390 像素两种视角的名牌完整、互不遮挡');
+ }
  // 同屏交接时，二维手牌、三维桌面和私信都要一起收起。做一次完整的穿插扣牌测试。
  async function passDevice(){
    const p=await phone(320,696);
@@ -113,7 +142,7 @@ async function run(browser){
    await shown(host,'.hy-home');opened=false;
  }
  try{
-   if(!publicRoom)await passDevice();
+   if(!publicRoom){await seatLabels();await passDevice()}
    host=await phone(390,844);
    const friend=await phone(360,800),watcher=await phone(412,880),players=[host,friend];
    await open(host,(live||site)+'#open-harmony');

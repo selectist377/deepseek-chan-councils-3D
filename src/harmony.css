@@ -54,7 +54,8 @@
 #stage .hy-switch .btn,.hy-plans .btn{border-radius:12px}
 #stage .hy-table details{background:#0515274d;border:1px solid #adc7df36;padding:0;border-radius:13px}
 #stage .hy-table details>summary{color:var(--hyTitle);font-weight:650;min-height:44px;line-height:1.5;padding:11px 13px;cursor:pointer}
-#stage .hy-plans summary small{float:right}
+#stage .hy-plans summary small{display:inline-block;float:right}
+#stage .hy-plans summary::after{content:"";display:block;clear:both}
 .hy-plans>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:7px;padding:0 9px 10px}
 #stage .hy-plans .btn{display:flex;text-align:left;align-items:flex-start;flex-direction:column;gap:3px;white-space:normal}
 #stage .hy-plans .btn b{font-size:1.04em}

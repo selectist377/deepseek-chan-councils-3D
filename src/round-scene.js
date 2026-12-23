@@ -333,8 +333,20 @@ window.RoundScene = (() => {
         if(s.label.hidden!==hidden)s.label.hidden=hidden;
         if(hidden)continue;
         const tag=temp.set(s.x,s.self?-.13:n>=6?-.283:n>=4?-.131:-.01,s.z).project(camera);
-        s.tagX=(1+tag.x)*W*.5;s.tagY=clamp((1-tag.y)*H*.5+(n>=10&&!s.self&&shown.length%2?28:0),18,H-15);
+        s.tagX=(1+tag.x)*W*.5;s.tagY=clamp((1-tag.y)*H*.5,18,H-15);
+        s.above=false;
         shown.push(s);
+      }
+      // 主视角的后排按透视缩得更紧。按画面中的左右次序错开，避免换手后相邻名牌重叠。
+      // 向上让位，把桌面留给玩家的手牌。只读取已有投影，不触发 DOM 测量。
+      const row=shown.filter(s=>!s.self).sort((a,b)=>a.tagX-b.tagX);
+      let gap=Infinity;
+      for(let i=1;i<row.length;i++)gap=Math.min(gap,row[i].tagX-row[i-1].tagX);
+      const crowded=gap<(W<470?34:46),numbers=gap<19||n>=9&&W/n<38;
+      if(crowded)for(let i=1;i<row.length;i+=2){
+        const s=row[i],head=temp.set(s.x,s.size*1.06,s.z).project(camera);
+        s.tagY=clamp((1-head.y)*H*.5-14,16,H-15);
+        s.above=true;
       }
       for(const s of shown){
         let width=clamp(W/(n+.1)-4,33,106);
@@ -344,10 +356,11 @@ window.RoundScene = (() => {
         }
         width=Math.max(24,Math.floor(width));
         const short=s.short||(s.self?'你':(s.seat+1)+'席');
-        const indexed=!s.self&&(width<29||n>=10&&width<48);
+        const indexed=!s.self&&(numbers||width<(W<470?28:35));
         s.label.classList.toggle('rt-index',indexed);
-        const content=indexed?String(s.seat+1):width<48?short.slice(0,2):
-          width<76||width<89&&s.name.length>=7?short:s.name;
+        s.label.classList.toggle('rt-compact',width<63);
+        const content=indexed?String(s.seat+1):width<50?short.slice(0,2):
+          width<76||width<93&&s.name.length>=7||width<100&&s.name.length>=9?short:s.name;
         if(s.label.textContent!==content)s.label.textContent=content;
         s.label.style.maxWidth=width+'px';
         s.label.style.left=Math.round(clamp(s.tagX,width*.5+2,W-width*.5-2))+'px';
@@ -394,7 +407,7 @@ window.RoundScene = (() => {
         const x=eye?W*.5:(hit.x+1)*W*.5,y=eye?H*.87:(1-hit.y)*H*.5;
         if(s.until){
           s.bubble.style.left=Math.round(clamp(x,68,W-68))+'px';
-          s.bubble.style.top=Math.round(clamp(y-4,37,H-6))+'px';
+          s.bubble.style.top=Math.round(clamp(s.above?s.tagY-16:y-4,37,H-6))+'px';
         }
         if(s.sticker&&!s.sticker.hidden){
           s.sticker.style.left=Math.round(clamp(x+(s.self?53:34),32,W-34))+'px';
