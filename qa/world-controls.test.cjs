@@ -84,4 +84,4 @@ const walkAt=eco=>{
 const full=walkAt(false),compact=walkAt(true);
 console.log('WALK',full,compact);
 assert(Math.abs(full-compact)<.0001&&full>3.25);
-W.dispose();dom.window.close();console.log('WORLD CONTROLS: 14 scenes, Claude placement/feet, real sit/stand height, facing, distance guards, 85 prop visits, 98 character visits, 56 machine projections, 10080 plant recoveries and movement passed. Renderer mocked; no GPU claim.');
+W.dispose();dom.window.close();console.log('WORLD CONTROLS: 15 scenes, Claude placement/feet, real sit/stand height, facing, distance guards, 91 prop visits, 105 character visits, 60 machine projections, 10800 plant recoveries and movement passed. Renderer mocked; no GPU claim.');

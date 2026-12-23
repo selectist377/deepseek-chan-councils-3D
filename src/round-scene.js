@@ -224,6 +224,7 @@ window.RoundScene = (() => {
     function say(s,text,time=2050){
       if(!s||!text)return;
       s.bubble.textContent=text;s.bubble.hidden=false;s.until=elapsed+time;
+      s.tall=s.bubble.offsetHeight;
       s.bubble.classList.remove('rt-pop');if(!calm())s.bubble.classList.add('rt-pop');
       dirty=true;
     }
@@ -407,7 +408,7 @@ window.RoundScene = (() => {
         const x=eye?W*.5:(hit.x+1)*W*.5,y=eye?H*.87:(1-hit.y)*H*.5;
         if(s.until){
           s.bubble.style.left=Math.round(clamp(x,68,W-68))+'px';
-          s.bubble.style.top=Math.round(clamp(s.above?s.tagY-16:y-4,37,H-6))+'px';
+          s.bubble.style.top=Math.round(clamp(s.above?s.tagY-16:y-4,Math.max(37,(s.tall||0)+6),H-6))+'px';
         }
         if(s.sticker&&!s.sticker.hidden){
           s.sticker.style.left=Math.round(clamp(x+(s.self?53:34),32,W-34))+'px';

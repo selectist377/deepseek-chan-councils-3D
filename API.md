@@ -2,6 +2,15 @@
 
 沿用上游全局对象，以下调用用于本地调试。可在进入酒馆后使用。
 
+## 新增模块
+
+- `InnClock` 换算挂钟的时刻、角度与画面主题，`DeepseaWorld.setClock(分钟, 昼夜)` 更新大厅里的指针。
+- `InnPiano.mount(root, voice)` 接管琴键，`voice(频率)` 负责发声。`InnComics.books` 是漫游集脚本。
+- `DeepseaMusic` 增加 `seek(秒)`、`pause()`、`addLocal(files)`、`removeLocal(id)` 和 `library`。
+- `HarmonyTalk.answer(输入, 文字, 往来)` 生成合韵私信回复，输入只含该席自己和公开的信息。
+- `InnBrain` 是可选的 API 接入。`play(s, finish)` 在轮到电脑席时接管推进，返回假表示仍用同步的 `bot`。出牌先在牌局副本上逐键核对，每一键都须出现在该席当时的 `view` 里。新玩法只要遵守 `view` 不泄露别席手牌的约定，就能直接使用。
+- `RoundTable.speak(席位, 文字)`、`mood(席位, 表情)`、`toss(席位, 目标, 道具)` 让角色在 3D 牌桌上表演，没有 3D 牌桌时返回 `false`。
+
 ## 围桌画面
 
 - 入口 `?view=3d#open-salon` 或开局面板内的「3D 对战」。`RoundTable.state` 为当前画布的诊断快照，包含厅室、席位数、取景、可见手牌数量、动图缓存、特写帧图大小和渲染统计。没有 3D 桌面时返回 `null`。

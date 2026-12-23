@@ -2,7 +2,7 @@
 // 社交动作走已鉴别席位的房间聊天。内容是普通玩家也能读懂的短句，没有牌值、积分或操作指令。
 window.RoundSocial = (() => {
   const items={tomato:'番茄',egg:'鸡蛋',cake:'蛋糕',glass:'酒杯',duck:'小黄鸭'};
-  const moods={smile:'笑眼',guess:'猜牌',love:'比心',bravo:'喝彩',angry:'气鼓鼓'};
+  const moods={smile:'笑眼',guess:'猜牌',love:'比心',bravo:'喝彩',angry:'气鼓鼓',hello:'打招呼',shy:'害羞',idea:'灵光',nap:'打盹',dance:'转圈'};
   const words=['嘿嘿哈哈！','干得漂亮！','我先想想…','这手有点东西！','该你啦！','再来一局？'];
   const replies=[
     ['鲸鱼收到信号啦！','别闹，浪花都溅上来了。','听，潮水要转向了。'],
@@ -44,7 +44,7 @@ window.RoundSocial = (() => {
       const t=setTimeout(()=>{timers.delete(t);if(live&&!document.hidden)fn()},ms);
       timers.add(t);
     }
-    function perform(from,target,kind,arg,automatic=false,seq=0){
+    function perform(from,target,kind,arg,automatic=false,seq=0,silent=false){
       const a=seats.get(from),b=seats.get(target);
       if(!live||!a||!b||a===b||automatic&&quiet())return false;
       if(!automatic&&(a.actor!=='user'||from>=session.humans))return false;
@@ -52,7 +52,7 @@ window.RoundSocial = (() => {
       const now=performance.now();
       if(now-(since.get(from)??-Infinity)<(automatic?2750:1150))return false;
       since.set(from,now);
-      const answer=b.actor!=='user';
+      const answer=b.actor!=='user'&&!silent;
       if(kind==='item'){
         const name=items[arg];
         if(!name)return false;
@@ -75,7 +75,7 @@ window.RoundSocial = (() => {
         if(answer&&!automatic&&!quiet())later(950,()=>{
           if(quiet())return;
           scene.talk(target,line(b,kind==='word'&&arg===2?2:0));
-          scene.react(target,mood==='angry'?'guess':mood==='love'?'love':'smile',1730);
+          scene.react(target,({angry:'guess',love:'love',hello:'hello',shy:'shy',dance:'bravo',nap:'idea'})[mood]||'smile',1730);
         });
       }
       return true;
@@ -86,7 +86,7 @@ window.RoundSocial = (() => {
       const actor=ai[i],target=ai.length>1&&variant%3!==0?ai[(i+1)%ai.length]:session.seats.find(s=>s.actor==='user');
       if(!target||target===actor)return;
       if(variant%3===1)perform(actor.seat,target.seat,'item',Object.keys(items)[(round+variant+actor.index)%5],true);
-      else if(variant%3===2)perform(actor.seat,target.seat,'mood',Object.keys(moods)[(variant+actor.index)%5],true);
+      else if(variant%3===2)perform(actor.seat,target.seat,'mood',Object.keys(moods)[(variant+actor.index)%Object.keys(moods).length],true);
       else{
         scene.talk(actor.seat,line(actor,2));scene.react(actor.seat,'guess');
         if(target.actor!=='user')later(1370,()=>{if(!quiet())scene.talk(target.seat,line(target,0))});

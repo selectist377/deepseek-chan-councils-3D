@@ -122,6 +122,10 @@ window.RoundArt = (() => {
         c.fillRect(x+24,y-114,10,114);
       }
       c.fill(new Path2D('M-42 -70 L71 -99 L71 -69 L-42 -40Z'));
+    }else if(id==='pursuit'){
+      c.fillStyle='#ffd38a';
+      c.fill(new Path2D('M-104 58 L-126 -58 L-62 -8 L0 -98 L62 -8 L126 -58 L104 58 Z M-104 72 H104 V94 H-104 Z'));
+      for(const [x,y] of [[-126,-70],[0,-112],[126,-70]]){c.beginPath();c.arc(x,y,11,0,tau);c.fill()}
     }else{
       const mark=({heart:0,duel:1,night:2,salon:3})[id]??4;
       c.scale(2.7,2.7);c.fillStyle='#ffebad';c.fill(new Path2D(CourtArt.pips[mark]));

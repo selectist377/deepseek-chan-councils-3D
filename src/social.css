@@ -126,3 +126,8 @@ body #stage .felt .pc.illustrated.select:after{z-index:1}
 #hn-cards .dart-board{max-height:44dvh;max-width:44dvh;width:90%;margin-inline:auto}
 #hn-cards .dart-face [hidden]{display:none}
 #hn-cards .parlor .match-tile img{object-position:center 8%;object-fit:cover}
+#tc-topics{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;flex:none}
+#tc-topics[hidden]{display:none}
+#tc-topics .btn{flex:none;min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}
+#tc-topics select{flex:none;width:auto;min-height:36px;font-size:13px;padding:4px 8px}
+.tc-toggle.has-mail{border-color:#ffd88d;box-shadow:0 0 0 2px #ffd88d55}

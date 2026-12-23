@@ -53,7 +53,7 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
    await layout(key);
   }
   assert.equal(names.size,123);
-  await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),42);
+  await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),43);
   await click('help','mode:guess');await p.locator('#chapter').selectOption('classic');await click('close');
   for(const [width,height] of [[320,660],[390,844],[768,1024],[844,390],[1366,880]]){
    await p.setViewportSize({width,height});await layout('首页'+width);

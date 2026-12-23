@@ -25,7 +25,7 @@ for (const name of ['round-scene', 'round-social', 'table-cards']) {
 const {RoundScene, RoundSocial, InnCards} = window;
 const actors = ['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','user'];
 const moods = ['idle', 'play', ...Object.keys(RoundSocial.moods), ...Object.keys(RoundSocial.items)];
-assert.equal(moods.length, 12);
+assert.equal(moods.length, 17);
 for (const actor of actors) {
   const seen = new Map();
   for (const pose of moods) {
@@ -114,7 +114,7 @@ function boxes(x,y,z,a,card) {
 function separated(a,b) {
   return Math.abs(a.x-b.x) > a.w+b.w || Math.abs(a.z-b.z) > a.d+b.d;
 }
-assert.equal(Object.keys(rooms).length,14);
+assert.equal(Object.keys(rooms).length,15);
 for (const [id,room] of Object.entries(rooms)) {
   const cards=[], solids=[], chairs=[];
   const add = (x,z,r) => solids.push({x,z,r});
@@ -149,7 +149,7 @@ for (const [id,room] of Object.entries(rooms)) {
     assert(Math.hypot(a.x-b.x,a.z-b.z)>a.r+b.r,id+' 道具相交');
   }
   const top=scope.collisions[0];
-  if(id==='harmony')assert.equal(chairs.length,8);
+  if(['harmony','pursuit'].includes(id))assert.equal(chairs.length,8);
   for(const {x,z} of chairs) {
     if(top.w===5.46) assert(Math.hypot(x,z)>2.71+.45);
     else assert(Math.abs(x)>top.w/2+.4||Math.abs(z)>top.d/2+.4);
@@ -164,4 +164,4 @@ for (const a of pairs) {
   assert(a.bottom>1.3225&&Math.abs(a.x)+a.w<1.209&&Math.abs(a.z)+a.d<.75);
   for(const b of pairs)if(a!==b)assert(separated(a,b));
 }
-console.log('围桌检查通过 · 14 厅与翻牌台，2–12 席，54 个牌面与统一牌背，96 张独立动图及互动范围');
+console.log('围桌检查通过 · 15 厅与翻牌台，2–12 席，54 个牌面与统一牌背，136 张独立动图及互动范围');

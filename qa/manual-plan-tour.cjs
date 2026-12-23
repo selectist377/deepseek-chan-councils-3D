@@ -15,7 +15,7 @@ module.exports=[
   page('cast','让七席换个表情','点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。',H=>{H.home();DeepseaApp.route('@gallery',3);DeepseaApp.route('@pose','smile')},[
    mark('.cast-tabs','切换动作或查看原画'),mark('.gallery .roster','切换七位议席'),mark('.gallery [data-a="@choose"]','选作本局对手')
   ],{height:940,wait:220}),
-  page('select','从十三种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
+  page('select','从十四种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
    mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜'),mark('#modes [data-v="harmony"]','风华合韵')
   ],{fixed:true,height:1230,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
   page('tutorial','跟着教学先认牌','互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。',H=>{H.home();DeepseaApp.route('@tutorialplay')},[
@@ -88,14 +88,14 @@ module.exports=[
    mark('.dialogue-portrait','正在交谈的角色'),mark('.dialogue-text','当前剧情'),mark('.dialogue-choices','点击回应继续')
   ]),
   page('journal','在手记里查看收集进度','物品、约定和结局随航程保存，等级和成就由八份航程共享。厅室巡礼含大厅和全部玩法厅，百戏通览统计实际完成的主玩法。旧版成就保留。',H=>{H.home();DeepseaApp.route('@journal')},[
-   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :nth-child(9)','完成 13 种主玩法'),mark('.ach-grid > :nth-child(12)','走遍 14 间厅室')
+   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :nth-child(9)','完成 14 种主玩法'),mark('.ach-grid > :nth-child(12)','走遍 15 间厅室')
   ],{fixed:true,height:1160})
  ]},
  {key:'tour:settings',heading:'音乐和存档',shots:[
-  page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。',H=>{H.home();DeepseaApp.route('@music')},[
-   mark('.record-tabs','切换两个歌单'),mark('.track-grid','点曲名循环播放'),mark('#music-volume','调整配乐音量'),action('stopmusic','停止播放'),action('musicexport','保存当前曲目')
+  page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首，「本机音乐」可以放自己的歌。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。',H=>{H.home();DeepseaApp.route('@music')},[
+   mark('.record-tabs','切换歌单，或放自己的歌'),mark('#music-seek','拖动播放进度'),mark('.track-grid','点曲名循环播放'),mark('#music-volume','调整配乐音量'),action('stopmusic','停止播放'),action('musicexport','保存当前曲目')
   ]),
-  page('settings','调整阅读和动效','「自动」会为手机加载小图。「轻量」还会暂停酒馆场景里的角色动画。「静态」保留立绘和表情静帧。这里还能改牌面样式和摇杆位置。',H=>{H.home();DeepseaApp.route('@settings')},[
+  page('settings','调整阅读和动效','「自动」会为手机加载小图。「轻量」还会暂停酒馆场景里的角色动画。「静态」保留立绘和表情静帧。这里还能改牌面样式和摇杆位置，翻看「漫游集」漫画，或接入「API 角色」。',H=>{H.home();DeepseaApp.route('@settings')},[
    mark('.setting-card:has([data-a="@settheme"])','画面主题'),mark('.setting-card:has([data-a="@settext"])','文字大小'),mark('.setting-card:has([data-a="@setmotion"])','减少动效'),mark('.cast-setting .seg','选择自动、轻量或静态'),action('adjustPad','拖动摇杆并保存位置')
   ]),
   page('saves','八份航程各自保存','首页点「读取存档」或右上角「我的存档」。开始新牌局前可以切到一个空位，保留原来的进度。',H=>{H.home();DeepseaApp.route('@saves')},[

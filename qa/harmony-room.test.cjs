@@ -50,24 +50,26 @@ async function exercise(handler,n,humans){
     assert(initial.every(x=>x.phase==='play'));
     assert.equal(new Set(initial.map(x=>x.step)).size,humans);
     assert.equal((await send(observer,'chat',{nonce:newToken(16),to:0,text:'试投'})).error,'chatInvalid');
+    // 电脑席会主动来信，这里只数真人之间的信，并确认每个信箱都只有本人收发的内容。
+    const human=(m,i)=>{assert(m.mail.every(x=>x.from===i||x.to===i),'信箱混入了别人的私信');return m.mail.filter(x=>x.from<humans&&x.to<humans)};
     const letter={to:1,text:'一对一密信',nonce:newToken(16)};
-    assert.equal((await send(0,'chat',letter)).mail.length,1);
-    assert.equal((await send(0,'chat',letter)).mail.length,1);
+    assert.equal(human(await send(0,'chat',letter),0).length,1);
+    assert.equal(human(await send(0,'chat',letter),0).length,1);
     const received=await sync(1);
-    assert.equal(received.mail[0].text,letter.text);
+    assert.equal(human(received,1)[0].text,letter.text);
     assert.deepEqual(received.messages,[]);
     assert(!JSON.stringify(await sync(observer)).includes(letter.text));
     if(humans>2){
       assert(!JSON.stringify(await sync(last)).includes(letter.text));
       const secret={to:last,stamp:'gemini:1',nonce:newToken(16)};
       await send(1,'chat',secret);
-      assert.equal((await sync(last)).mail[0].stamp,'gemini:1');
-      assert.equal((await sync(0)).mail.length,1);
+      assert(human(await sync(last),last).some(x=>x.stamp==='gemini:1'));
+      assert.equal(human(await sync(0),0).length,1);
     }
     if(n>humans){
       const reply=await send(1,'chat',{to:humans,text:'提案',nonce:newToken(16)});
       assert.equal(reply.mail.at(-1).from,humans);assert.equal(reply.mail.at(-1).to,1);
-      assert.equal((await sync(0)).mail.length,1);
+      assert.equal(human(await sync(0),0).length,1);
     }
     const before=await spectator('observe');
     assert.equal((await act(observer,'seal','',initial[last])).error,'unauthorized');
@@ -118,7 +120,9 @@ async function exercise(handler,n,humans){
     await together('again');
     const restart=await sync(0);
     assert.equal(restart.view.match,2);
-    assert.deepEqual(restart.mail,[]);
+    // 上一局的私信要清空。新局开场只可能有电脑席刚寄来的一封。
+    assert.deepEqual(human(restart,0),[]);
+    assert(restart.mail.length<=1&&restart.mail.every(x=>x.round===1&&x.from>=humans));
     await act(0,'plan','switch',initial[0]);
     assert.deepEqual((await sync(0)).view,restart.view);
     await send(0,'leave');

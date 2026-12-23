@@ -1,7 +1,7 @@
 /* 鲸灯画廊。每间厅的三联画按需绘制，只在换厅或切换明暗时刷新贴图。 */
 'use strict';
 window.InnGallery=(()=>{
-  const rooms=['hall','night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','heart','banquet','harmony'];
+  const rooms=['hall','night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','heart','banquet','harmony','pursuit'];
   const wings=['main','west','east'];
   const titles={
     hall:['鲸落星港','屋檐上的夜航员','风沿杯口转弯','第一次点灯的晚上，鲸鱼游进了酒馆。它把海留在窗外，只带走了屋里的一点光。'],
@@ -17,7 +17,8 @@ window.InnGallery=(()=>{
     mirror:['候鸟与倒影','另一边的爪印','对坐的空杯','鸟儿问水里的自己该往哪边飞。水面晃了一下，两双翅膀同时指向了故乡。'],
     heart:['蔷薇的回信','屋脊上的邮差','第二颗方糖','她在信封里放了两片花瓣。一片替她说想见你，另一片留给你写回信。'],
     banquet:['灯火不散场','散席后的独奏','留到最后的花','宴会散了，长桌上还留着一小盏灯。替你留座的人把它拨得亮了一点。'],
-    harmony:['星河落在琴弦上','猫的休止符','一盏春声','河面上飘来一张谱子，正好缺最后一个音。你将牌扣在桌上，隔岸的琴师听见了，朝你鞠了一躬。']
+    harmony:['星河落在琴弦上','猫的休止符','一盏春声','河面上飘来一张谱子，正好缺最后一个音。你将牌扣在桌上，隔岸的琴师听见了，朝你鞠了一躬。'],
+    pursuit:['八盏灯上山','猫坐了王座','留给输家的茶','山顶的人说，账要一代一代讨。八盏灯排着队往上走，走到一半，最前面那盏停下来，等最后一盏跟上。']
   };
   const colors=[
     ['#132943','#208193','#ffc080','#f47c61'],['#10213e','#195174','#9ad9ce','#ff9c59'],
@@ -26,7 +27,8 @@ window.InnGallery=(()=>{
     ['#24244e','#556b8b','#ffc585','#c66870'],['#123a55','#438a91','#fdd294','#ed7761'],
     ['#132846','#3977a6','#abd8e1','#f39e4d'],['#44213e','#905557','#f6ca77','#b96f46'],
     ['#161f47','#516797','#e7baca','#5cc1cd'],['#4d2042','#964965','#ffb493','#d83b61'],
-    ['#23213d','#774462','#ffc06f','#db5750'],['#231b42','#753960','#ffc692','#f07577']
+    ['#23213d','#774462','#ffc06f','#db5750'],['#231b42','#753960','#ffc692','#f07577'],
+    ['#2a1738','#8a3350','#ffbf7d','#f0654f']
   ];
   // 三幅画共用一个主题。从牌桌走到侧厅，会读到同一晚的另外两段见闻。
   const sideNotes=[
@@ -43,7 +45,8 @@ window.InnGallery=(()=>{
     ['小船驶过时，猫隔着水朝船尾挥爪。倒影也朝它挥了一下，慢了半拍。','气球一只接一只升空。她给对面的空杯里也添了茶，说等落地就有人来。'],
     ['猫叼着回信翻过两座山。到你窗前时，它把信藏到身后，先讨了一声晚安。','她用望远镜找你说的那颗星。等她回过头，第二颗方糖已经在你的杯子里化开了。'],
     ['乐队收起了琴，猫却还在跟着星环打拍子。那首曲子只剩你听得见。','收桌的人把最后一朵花夹进书里。明天翻到这一页，还会闻到今晚的茶香。'],
-    ['指挥刚抬手，猫就按住了她的袖口。全场静了四拍，连雨也在等下一句。','花瓣落在杯沿，轻轻响了一下。她把小银匙递给你，让你为这首春天的曲子伴奏。']
+    ['指挥刚抬手，猫就按住了她的袖口。全场静了四拍，连雨也在等下一句。','花瓣落在杯沿，轻轻响了一下。她把小银匙递给你，让你为这首春天的曲子伴奏。'],
+    ['王座空了一夜，猫跳上去打了个盹。第二天讨债的人到了，没人敢叫醒它，只好先坐下喝茶。','她把最烫的那杯留给刚输掉的人。喝完再算账，她说，两百点的债，不差这一盏茶的工夫。']
   ];
   const record=(id,wing)=>{
     const i=rooms.indexOf(id),zone=wings.indexOf(wing);
@@ -339,7 +342,16 @@ window.InnGallery=(()=>{
       sail(497,455,.52,false);gull(325,162,1);gull(386,120,.8);
     }
     if(zone){c.save();c.translate(zone===1?151:42,zone===1?34:57);c.scale(.83,.83)}
-    if(picture.id==='harmony')nightMusic();else [whale,()=>tower(false),()=>{sail(414,430,1.05,false);sail(723,464,.49,true);gull(622,108,.87)},cape,planet,bridge,
+    function ascent(){
+      // 王座在山顶，八盏灯沿之字路往上走。
+      path('M96 470 L298 262 358 296 480 104 604 300 668 254 880 470Z',grad(0,120,0,470,accent,ink,black),gold,4);
+      path('M480 104 L428 190 468 178 486 214 520 176 540 198Z',sand);
+      group(480,96,1,()=>{path('M-34 0 L-42 -46 L-18 -24 L0 -62 L18 -24 L42 -46 L34 0Z',gold,black,2);dot(0,-70,5,ivory)});
+      const way=[[262,452],[352,424],[446,398],[540,372],[470,336],[404,300],[456,258],[500,214]];
+      c.beginPath();way.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle='#ffe0a066';c.lineWidth=7;c.stroke();
+      way.forEach(([x,y],i)=>{const s=1-i*.075;line(x,y,x,y-34*s,gold,3);dot(x,y-38*s,17*s,'#ffd98a44');dot(x,y-38*s,8*s,ivory)});
+    }
+    if(picture.id==='harmony')nightMusic();else if(picture.id==='pursuit')ascent();else [whale,()=>tower(false),()=>{sail(414,430,1.05,false);sail(723,464,.49,true);gull(622,108,.87)},cape,planet,bridge,
       ()=>tower(true),()=>{balloon(404,252,.91);balloon(672,342,.47);balloon(198,312,.31)},scope,book,
       ()=>{swan(385,373,.81,false);swan(575,373,.81,true)},()=>rose(436,294,1.09),carnival][style]();
     if(zone)c.restore();

@@ -1,0 +1,74 @@
+/* 永恒追讨：暗金王座配绯红帷幕。手机优先，行动区始终排在名册前面。 */
+#stage :is(.mode-tile,.room-card)[data-v="pursuit"]{border-color:#f0a87c9c;background:linear-gradient(120deg,#5d1f2f,#3a2245 57%,#1a2a45)}
+#stage .launchers .pu-home{
+ grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 20px;letter-spacing:.14em;
+ background:radial-gradient(ellipse at 83% 0%,#ff9a6d42,transparent 60%),linear-gradient(115deg,#64203a,#2a2350);
+ border:1px solid #f5b98099;color:#ffe4ac
+}
+#stage .launchers .pu-home small{margin-left:auto;font-size:12px;letter-spacing:.04em;color:#ffebce}
+#stage .launchers .pu-home span{font-size:21px;color:#ffb07d}
+#stage .pu-table{
+ --puLine:#eab07a4d;--puGold:#ffdda1;--puSoft:#d3dbe8;
+ min-width:0;gap:12px;padding:clamp(12px,2.4vw,22px);border-color:var(--puLine);color:#fbf2e6;font-size:16px;
+ background:radial-gradient(ellipse at 88% 0%,#8a2c4461,transparent 46%),linear-gradient(140deg,#2c1a2c,#1d2440 52%,#162a3a);
+ box-shadow:0 16px 28px #080d232e,inset 0 0 20px #ffe2b604
+}
+#stage .pu-table *{letter-spacing:normal}
+#stage .pu-table :is(h3,p){margin:0}
+#stage .pu-table p{line-height:1.58}
+#stage .pu-table small{color:var(--puSoft);font-size:.84em;line-height:1.5}
+#stage .pu-table h3{color:var(--puGold);font-size:1.18em}
+#stage .pu-table .btn{min-height:44px;padding:9px 12px;font-size:.96em;min-width:0}
+.pu-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.pu-head h3{margin-right:auto!important}
+#stage .pu-table .red{color:#ffb0a3}#stage .pu-table .black{color:#a9d8ff}
+.pu-policy,.pu-act,.pu-duel,.pu-open,.pu-log{border:1px solid var(--puLine);border-radius:14px;padding:10px 13px;min-width:0}
+.pu-policy{background:#5a3b2a66}.pu-policy b,.pu-open>b,.pu-list>b{color:var(--puGold)}
+.pu-act{display:grid;gap:10px;background:#12203680}
+.pu-wait{color:var(--puSoft)}
+#stage .pu-act .hand{margin:0;gap:clamp(5px,1.4vw,11px);justify-content:center;padding:6px 0}
+#stage .pu-hand .pc{width:clamp(58px,15vw,88px);height:auto;aspect-ratio:.7;margin:0}
+#stage .pu-act .smallpool{max-height:260px;overflow:auto}
+.pu-ops,.pu-aims{display:flex;flex-wrap:wrap;gap:8px}
+.pu-ops>.btn{flex:1 1 128px}
+.pu-quiz{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
+#stage .pu-aims .btn{flex:1 1 84px;display:grid;justify-items:center;gap:1px;padding:6px 8px;line-height:1.35}
+#stage .pu-aims .pu-picked{color:#2a1a2b;background:linear-gradient(128deg,#ffe5bc,#ffc47d);border-color:#ffdfaf}
+#stage .pu-aims .pu-picked small{color:#573c3f}
+.pu-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:7px}
+.pu-seat{display:flex;align-items:center;gap:9px;min-width:0;padding:7px 10px;border:1px solid #badfe83b;border-radius:13px;background:#16243c8c;position:relative}
+.pu-seat.pu-boss{grid-column:1/-1;background:linear-gradient(118deg,#772a40,#40203d 70%);border-color:#ffb59166;padding:10px 14px}
+.pu-seat.pu-self{border-color:#8ff0df}
+.pu-seat.pu-on{box-shadow:0 0 0 1px #ffd384 inset}
+.pu-seat.pu-down{opacity:.62;filter:saturate(.35)}
+#stage .pu-seat :is(.facepic,.chairno){flex:0 0 36px;width:36px;height:36px;margin:0}
+#stage .pu-boss :is(.facepic,.chairno){flex-basis:46px;width:46px;height:46px}
+.pu-info{flex:1;min-width:0;display:grid;gap:3px}
+.pu-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pu-info small{display:flex;flex-wrap:wrap;gap:0 9px}
+#stage .pu-info strong{color:#fff3d9}
+#stage .pu-guard{color:#92f2dc!important}
+.pu-bar{display:block;height:7px;border-radius:9px;background:#080c1c9e;overflow:hidden}
+.pu-bar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#46b69b,#a9f0c4);transition:width .45s}
+.pu-boss .pu-bar{height:10px}.pu-boss .pu-bar>i{background:linear-gradient(90deg,#d94657,#ffb277)}
+.pu-seat em{font-style:normal;font-size:12px;color:#ffdca4;white-space:nowrap}
+.pu-list{display:grid;gap:8px}
+.pu-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 10px;background:#0f1a3078}
+.pu-duel.pu-win0{border-color:#7fe0c39c}.pu-duel.pu-win1{border-color:#ff93839c}
+.pu-duel p{grid-column:1/-1;text-align:center;font-size:.9em}
+#stage .pu-duel .pu-deed{color:var(--puGold)}
+.pu-side{display:grid;gap:4px;justify-items:center;min-width:0}
+#stage .pu-side .hand{margin:0;padding:0;gap:4px;flex-wrap:nowrap}
+#stage .pu-side .pc{width:clamp(38px,10vw,54px);height:auto;aspect-ratio:.7;margin:0}
+.pu-mid{display:grid;justify-items:center;gap:2px;text-align:center}
+.pu-mid b{color:var(--puGold)}
+#stage .pu-brief .pc{width:clamp(32px,8vw,42px)}
+.pu-open{display:grid;gap:6px}
+.pu-open>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#stage .pu-open .hand{margin:0;padding:0;justify-content:flex-start}
+.pu-top{display:flex;align-items:center;justify-content:center;gap:10px}
+#stage .pu-log{padding:0}
+#stage .pu-log>summary{min-height:44px;padding:10px 13px;cursor:pointer;color:var(--puGold)}
+.pu-log p{padding:3px 13px;font-size:.92em}.pu-log p:last-child{padding-bottom:12px}
+@media(max-width:430px){.pu-roster{grid-template-columns:1fr 1fr}.pu-seat{padding:6px 7px;gap:6px}#stage .pu-seat:not(.pu-boss) :is(.facepic,.chairno){flex-basis:28px;width:28px;height:28px}.pu-seat:not(.pu-boss) em{position:absolute;top:4px;right:7px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.pu-bar>i{transition:none}}

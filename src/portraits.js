@@ -61,27 +61,51 @@ window.DeepseaPortraits=(()=>{
     return canvas;
   }
 
+  // 头像缩略图贴边裁切，待机图和半身图各有留白。直接拿头像垫底，正式图一到人物就会缩小下坠。
+  // 先把头像画进同样大小的画框，两张图里的人物落在同一处。
+  const roughs=new Map(),loaded=new Set(),tickets=new WeakMap();
+  const insets={deepseek:[502,899,72],chatgpt:[572,858,92]};
+  async function rough(id,mode){
+    const full=mode==='poster',key=id+(full?'/poster':'/table');
+    if(roughs.has(key))return roughs.get(key);
+    const thumb=new Image();
+    thumb.src=staticArt(id,'thumb');
+    await thumb.decode();
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    canvas.width=240;canvas.height=full?384:200;
+    if(full){
+      const [w,h,y]=insets[id]||[510,906,66];
+      ctx.scale(240/640,384/1024);ctx.drawImage(thumb,(640-w)/2,y,w,h);
+    }else{
+      ctx.scale(240/768,200/640);ctx.drawImage(thumb,17,32,734,734*thumb.naturalHeight/thumb.naturalWidth);
+    }
+    const url=canvas.toDataURL('image/png');
+    roughs.set(key,url);
+    return url;
+  }
+
   function setImage(img,mode){
-    const id=img.dataset.art,target=staticArt(id,mode);
+    const id=img.dataset.art,target=staticArt(id,mode),ticket={};
+    tickets.set(img,ticket);
     img.decoding='async';
     img.onerror=()=>{
       if(img.getAttribute('src')!==target)return;
       img.onerror=null;
       if(target!==art(id))img.src=art(id);
     };
-    // 浏览器换图时仍会绘制上一帧。透明立绘只能使用一个图源，不能在背后再铺缩略图。
-    // 新建的角色先显示头像，动作切换直接沿用当前图片，旧请求不能覆盖后选的动作。
-    if(window.DEEPSEA_MEDIA&&!img.hasAttribute('src')&&
+    // 透明立绘只能使用一个图源，不能在背后再铺缩略图。换人或换动作时，正式图没到就用同取景的草图顶上，
+    // 旧请求凭票据作废，不会盖掉后选的动作。
+    if(window.DEEPSEA_MEDIA&&!loaded.has(target)&&
         (mode==='poster'||img.parentElement?.matches('.gallery,.dialogue-portrait'))){
       const full=new Image();
       full.src=target;
-      if(!full.complete){
-        const thumb=staticArt(id,'thumb');
-        img.src=thumb;
-        full.onload=full.onerror=()=>{
-          if(!img.isConnected||img.getAttribute('src')!==thumb)return;
-          img.src=full.naturalWidth?target:art(id);
-        };
+      if(full.complete&&full.naturalWidth)loaded.add(target);
+      else{
+        const current=()=>tickets.get(img)===ticket;
+        full.onload=()=>{loaded.add(target);if(current())img.src=target};
+        full.onerror=()=>{if(current())img.src=art(id)};
+        if(mode==='original'){if(!img.hasAttribute('src'))img.src=staticArt(id,'thumb')}
+        else rough(id,mode).then(url=>{if(current()&&!loaded.has(target))img.src=url}).catch(()=>{});
         return;
       }
     }
@@ -133,7 +157,8 @@ window.DeepseaPortraits=(()=>{
     s.request.abort();
     if(s.img){
       s.img.remove();
-      s.img.removeAttribute('src');
+      if(s.strip){s.img.width=s.img.height=1;s.sheet?.removeAttribute('src')}
+      else s.img.removeAttribute('src');
       s.host?.removeAttribute('data-playing');
     }
     if(s.url)URL.revokeObjectURL(s.url);
@@ -161,9 +186,52 @@ window.DeepseaPortraits=(()=>{
     }
   }
 
-  async function showClip(s){
+  // 表情片段只编了一遍，牌桌上播完就收。立绘册是专门来看动图的，改成一直循环。
+  async function endless(blob){
+    const head=new Uint8Array(await blob.slice(0,44).arrayBuffer());
+    if(String.fromCharCode(...head.slice(30,34))!=='ANIM')return blob;
+    head[42]=head[43]=0;
+    return new Blob([head,blob.slice(44)],{type:'image/webp'});
+  }
+
+  // 其余动作取自牌桌特写的帧图，每行四帧。静态档只画最有代表性的一帧。
+  const strips={hello:[12,120],love:[12,130],shy:[12,130],angry:[12,130],bravo:[12,130],idea:[12,130],
+    nap:[12,210],dance:[12,100],play:[10,110],tomato:[10,140],egg:[10,140],cake:[10,140],glass:[10,140],duck:[10,140]};
+  async function showStrip(s){
     try{
-      const blob=await getClip(s.key,s.request.signal);
+      const sheet=s.sheet=new Image();
+      sheet.decoding='async';sheet.src=s.key;
+      await sheet.decode();
+      if(active!==s||!s.host.isConnected)return;
+      const [count,delay]=strips[s.action],canvas=s.img=document.createElement('canvas');
+      canvas.className='cast-live';canvas.width=408;canvas.height=340;canvas.setAttribute('aria-hidden','true');
+      const ctx=canvas.getContext('2d');
+      const draw=i=>{
+        ctx.clearRect(0,0,408,340);
+        ctx.drawImage(sheet,i%4*408,Math.floor(i/4)*340,408,340,0,0,408,340);
+      };
+      let frame=s.still?Math.floor(count*.55):0,next=performance.now();
+      draw(frame);
+      s.ready=true;bind(s,s.host);
+      if(s.still)return;
+      (function step(){
+        if(active!==s)return;
+        if(document.hidden||!s.host.isConnected)return stop();
+        const now=performance.now();
+        if(now>=next){
+          frame=(frame+1)%count;next=Math.max(next+delay,now+delay*.5);draw(frame);
+        }
+        s.timer=setTimeout(step,Math.max(16,next-now));
+      })();
+    }catch(_){if(active===s)stop()}
+  }
+
+  async function showClip(s){
+    if(s.strip)return showStrip(s);
+    try{
+      const gallery=s.host.matches('.gallery');
+      let blob=await getClip(s.key,s.request.signal);
+      if(gallery&&s.action!=='idle')blob=await endless(blob);
       if(active!==s)return;
       const img=s.img=new Image();
       img.alt='';img.draggable=false;img.className='cast-live';
@@ -175,7 +243,7 @@ window.DeepseaPortraits=(()=>{
       s.ready=true;
       bind(s,s.host);
       if(s.table)played.set(s.table,s.cue);
-      if(s.action!=='idle'){
+      if(s.action!=='idle'&&!gallery){
         // 两段表情均自行回到原始姿势。到时释放播放资源，不驱动任何游戏事件。
         s.timer=setTimeout(()=>{if(active===s)stop()},s.action==='guess'?2660:2750);
       }
@@ -215,18 +283,19 @@ window.DeepseaPortraits=(()=>{
     }
     const img=holder.querySelector('img[data-art]'),id=img?.dataset.art;
     const action=holder.dataset.pose;
-    if(!id||holder.dataset.expression||!['idle','guess','smile'].includes(action)||blocked()){
+    const strip=holder.matches('.gallery')&&Object.hasOwn(strips,action);
+    if(!id||holder.dataset.expression||!strip&&(!['idle','guess','smile'].includes(action)||blocked())){
       watch(null);stop();
       if(id)galleryStill(holder);
       return;
     }
     const table=holder.closest('.companion')?game:null;
     const cue=holder.dataset.cue||'';
-    const variant=light()?'lite':'wide',key=source(id,action+'-'+variant);
+    const variant=light()?'lite':'wide',key=strip?window.InnReactions?.src(id,action,true):source(id,action+'-'+variant);
     if(!key)return stop();
     watch(holder);
     // 扣选手牌会重建界面。相同公开回合沿用当前图片，既不重发请求，也不重新起播。
-    if(active&&!active.world&&active.key===key&&active.cue===cue&&active.table===table){
+    if(active&&!active.world&&active.key===key&&active.cue===cue&&active.table===table&&!!active.still===(strip&&blocked())){
       bind(active,holder);
       return;
     }
@@ -234,7 +303,7 @@ window.DeepseaPortraits=(()=>{
     if(table&&played.get(table)===cue)return;
     // 在浏览器排版后接收可见性，避免每次点选手牌都同步计算整页尺寸。
     if(observer?!visible:!inView(holder))return;
-    const s=active={host:holder,key,action,cue,table,request:new AbortController()};
+    const s=active={host:holder,key,action,cue,table,strip,still:strip&&blocked(),request:new AbortController()};
     s.timer=setTimeout(()=>{if(active===s)showClip(s)},holder.matches('.gallery')?20:light()?210:110);
   }
   function sync(){
@@ -259,11 +328,12 @@ window.DeepseaPortraits=(()=>{
 
   function preview(action){
     const holder=document.querySelector('#overlay .gallery');
-    if(!holder||!['idle','guess','smile','original'].includes(action))return;
+    if(!holder||!['idle','guess','smile','original'].includes(action)&&!Object.hasOwn(strips,action))return;
     stop();
     holder.dataset.pose=action;
-    holder.querySelectorAll('.cast-tabs button').forEach(el=>{
+    holder.querySelectorAll('.cast-tabs button,.cast-clips button').forEach(el=>{
       el.setAttribute('aria-pressed',String(el.dataset.v===action));
+      if(el.dataset.v===action)el.scrollIntoView?.({block:'nearest',inline:'nearest'});
     });
     const poster=holder.querySelector('img[data-art]');
     delete poster.dataset.still;
@@ -336,7 +406,7 @@ window.DeepseaPortraits=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else sync()});
   window.addEventListener('pagehide',()=>{stop();cache.clear();bytesCached=0});
   window.addEventListener('pageshow',sync);
-  return {mount,sync,configure,preview,staticArt,expression,world,stopWorld,
+  return {mount,sync,strips,configure,preview,staticArt,expression,world,stopWorld,
     get state(){return {mode:blocked()?'still':light()?'lite':'wide',preference,
       action:active?.world?'world':active?.action||'',ready:!!active?.ready,
       actor:active?.world?.id||active?.host?.querySelector('img[data-art]')?.dataset.art||'',

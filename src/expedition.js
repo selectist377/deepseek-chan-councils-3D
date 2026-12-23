@@ -41,21 +41,30 @@ const Deepsea=(()=>{
   const visitCount=p=>roomIds.filter(id=>p.visited.includes(id)).length;
   const allVisited=()=>roomIds.filter(id=>meta.profiles.some(p=>p.visited.includes(id)));
   const playedCount=(p=null)=>{const flags=new Set(p?p.flags:allFlags('game:'));return modeList.filter(id=>flags.has('game:'+id)).length};
+  const comicsRead=()=>InnComics.books.filter(b=>allFlags('comic:').includes('comic:'+b.id)).length;
   const ACHIEVEMENTS=[
    {id:'first-game',name:'初次入席',desc:'完整结束任意一场牌局',test:()=>prog.stats.games>=1},
    {id:'first-win',name:'潮头初胜',desc:'第一次在牌局中胜出',test:()=>prog.stats.wins>=1},
-   {id:'explorer',name:'拾光旅人',desc:'领取 3 处厅室探索发现',test:()=>prog.stats.explores>=3},
-   {id:'social',name:'七席之友',desc:'与全部七位议席都交谈过',test:()=>cast.every(c=>allFlags('talk:').includes('talk:'+c[0]))},
-   {id:'collector',name:'收藏家',desc:'累计收藏 5 件纪念品',test:()=>allItems().length>=5},
+   {id:'explorer',name:'拾光旅人',desc:'领取 3 处厅室探索发现',progress:()=>[prog.stats.explores,3],test:()=>prog.stats.explores>=3},
+   {id:'social',name:'七席之友',desc:'与全部七位议席都交谈过',progress:()=>[cast.filter(c=>allFlags('talk:').includes('talk:'+c[0])).length,cast.length],test:()=>cast.every(c=>allFlags('talk:').includes('talk:'+c[0]))},
+   {id:'collector',name:'收藏家',desc:'累计收藏 5 件纪念品',progress:()=>[allItems().length,5],test:()=>allItems().length>=5},
    {id:'ending',name:'故事未完',desc:'解锁任意一个航程结局',test:()=>meta.profiles.some(p=>p.endings.length>0)},
-   {id:'chatter',name:'圆桌发言者',desc:'在公开交流中累计发言 10 次',test:()=>prog.stats.chats>=10},
-   {id:'scholar',name:'博采众长',desc:'完成 5 种不同的主玩法',test:()=>playedCount()>=5},
+   {id:'chatter',name:'圆桌发言者',desc:'在公开交流中累计发言 10 次',progress:()=>[prog.stats.chats,10],test:()=>prog.stats.chats>=10},
+   {id:'scholar',name:'博采众长',desc:'完成 5 种不同的主玩法',progress:()=>[playedCount(),5],test:()=>playedCount()>=5},
    {id:'allmodes',name:'百戏通览',desc:'完成全部 '+modeList.length+' 种主玩法',progress:()=>[playedCount(),modeList.length],test:()=>playedCount()===modeList.length},
    {id:'night-clear',name:'鲸歌响起',desc:'通关终极追问三幕',test:()=>allFlags('ultimate:').includes('ultimate:finished')},
    {id:'trial-clear',name:'潮汐试炼者',desc:'完成潮汐试炼三幕连战',test:()=>allFlags('trial:').includes('trial:clear')},
    {id:'world-tour',name:'厅室巡礼',desc:'走遍全部 '+roomIds.length+' 间厅室（含大厅）',progress:()=>[allVisited().length,roomIds.length],test:()=>allVisited().length===roomIds.length},
-   {id:'full-collection',name:'群声不散',desc:'集齐全部 13 件纪念品',test:()=>allItems().length>=(Content.items?.length||13)},
-   {id:'level5',name:'长夜同行',desc:'长期等级达到 Lv.5',test:()=>prog.level>=5}
+   {id:'full-collection',name:'群声不散',desc:'集齐全部 '+(Content.items?.length||13)+' 件纪念品',progress:()=>[allItems().length,Content.items?.length||13],test:()=>allItems().length>=(Content.items?.length||13)},
+   {id:'level5',name:'长夜同行',desc:'长期等级达到 Lv.5',progress:()=>[prog.level,5],test:()=>prog.level>=5},
+   {id:'pursuit-party',name:'潮水会回来',desc:'作为挑战者，在「永恒追讨」中击败魔王',test:()=>allFlags('pursuit:').includes('pursuit:party')},
+   {id:'pursuit-boss',name:'王座未凉',desc:'坐上魔王席，赢下一局「永恒追讨」',test:()=>allFlags('pursuit:').includes('pursuit:boss')},
+   {id:'letters',name:'见信如晤',desc:'在一局「风华合韵」里寄出 3 封私信并打完',test:()=>allFlags('fun:').includes('fun:letters')},
+   {id:'clock',name:'偷来的时辰',desc:'亲手拨动壁炉上的挂钟',test:()=>allFlags('fun:').includes('fun:clock')},
+   {id:'pianist',name:'弦外之音',desc:'在合韵乐馆的钢琴上弹响 24 个音',test:()=>allFlags('fun:').includes('fun:piano')},
+   {id:'own-music',name:'自带唱片',desc:'往留声机里放进一首自己的歌',test:()=>allFlags('fun:').includes('fun:music')},
+   {id:'thinking',name:'她真的在想',desc:'接入 API，与会思考的角色打完一局',test:()=>allFlags('fun:').includes('fun:brain')},
+   {id:'comics',name:'追更的人',desc:'读完「漫游集」全部 '+InnComics.books.length+' 话',progress:()=>[comicsRead(),InnComics.books.length],test:()=>comicsRead()===InnComics.books.length}
   ];
   const LEVEL_TIPS=[
    '提示：桌面端悬停、触屏点按带虚线的术语，可以立刻看到白话解释。',
@@ -83,13 +92,13 @@ const Deepsea=(()=>{
   const facePrefs=Object.fromEntries(cast.map(([id])=>[id,['guess','smile'].includes(uiRaw.faces?.[id])?uiRaw.faces[id]:'']));
   function persistUi(){
    const faces=Object.fromEntries(Object.entries(facePrefs).filter(([,pose])=>pose));
-   store('ui',{theme:uiState.theme,text:uiState.text,tips:uiState.tips,motion:uiState.motionForce?'off':'on',portraits:uiState.portraits,...(Object.keys(faces).length?{faces}:{})});
+   store('ui',{theme:uiState.theme,text:uiState.text,tips:uiState.tips,motion:uiState.motionForce?'off':'on',portraits:uiState.portraits,...(clock.follow||clock.at!==InnClock.marks[uiState.theme]?{clock:{at:clock.at,follow:clock.follow}}:{}),...(Object.keys(faces).length?{faces}:{})});
   }
   function applyUi(){
    const b=document.body;if(!b)return;
    b.dataset.theme=uiState.theme;b.classList.toggle('text-lg',uiState.text==='lg');b.classList.toggle('no-motion',uiState.motionForce);
    window.DeepseaPortraits?.configure(uiState.portraits);
-   World?.setLighting?.(uiState.theme);
+   World?.setClock?.(clock.at,InnClock.daylight(clock.at));World?.setLighting?.(uiState.theme);
   }
  if(validGame(saved)&&!readKey('slot.0')&&!readKey('v1.migrated')&&store('slot.0',saved))store('v1.migrated',true);if(readKey('v1.migrated'))store('save',null);
  saved=readKey('slot.'+meta.slot);if(!validGame(saved))saved=null;
@@ -99,8 +108,10 @@ const Deepsea=(()=>{
  function persist(){profile().updated=Date.now();store('deepsea.v2',meta)}
  function addSet(key,value){if(!value)return;for(const v of Array.isArray(value)?value:[value])if(!profile()[key].includes(v))profile()[key].push(v)}
  function unlock(){for(const e of Content.endings)if(!profile().endings.includes(e.id)&&(e.requires||[]).every(x=>profile().items.includes(x)||profile().flags.includes(x))){profile().endings.push(e.id);say('解锁结局 · '+e.title)}persist()}
+ // 挂钟、钢琴、漫画这类一次性的小事，记在当前航程里。
+ function mark(flag){if(profile().flags.includes(flag))return;addSet('flags',flag);checkAch();persist()}
  function award(){if(!game?.over||game._storyAwarded)return;game._storyAwarded=true;addSet('flags','game:'+game.id);if(game.id==='night')addSet('flags','ultimate:finished');if(/三幕通关/.test(game.over?.headline||''))addSet('flags','trial:clear');
-  const win=firstSeatWon(game);prog.stats.games++;if(win)prog.stats.wins++;grantXp(win?55:35,win?'牌局胜利':'完成牌局');unlock();checkAch()}
+  const win=firstSeatWon(game);if(win&&game.id==='pursuit')addSet('flags',game.boss===0?'pursuit:boss':'pursuit:party');if(game.id==='harmony'&&(game.letters||[]).filter(m=>m.from<game.cfg.humans).length>=3)addSet('flags','fun:letters');if(game._brain)addSet('flags','fun:brain');prog.stats.games++;if(win)prog.stats.wins++;grantXp(win?55:35,win?'牌局胜利':'完成牌局');unlock();checkAch()}
  function storeGame(){if(game){award();saved=game;store('slot.'+meta.slot,game)}persist()}
  save=function(){storeGame();if(!persistent)for(const el of document.querySelectorAll('[data-save]'))el.textContent='仅本次运行暂存'};
  const placeName=id=>World?.SCENES[id]?.name||'对议牌';
@@ -117,7 +128,8 @@ const Deepsea=(()=>{
      ${resume}
      ${btn('<span>快速对局 <small>经典 · 5 轮</small></span><i>→</i>','@quick','','start primary quick-play')}
      ${btn('<span class="heart-home-icon">♡</span> 倾心夜 <small>' + (window.DEEPSEA_MEDIA?'好友联机 · 本机':'双人 · 新玩法') + '</small>','@setup','heart','heart-home')}
-     ${btn('<span aria-hidden="true">♫</span> 风华合韵 <small>合韵乐馆 · 新玩法</small>','@setup','harmony','hy-home')}
+     ${btn('<span aria-hidden="true">♛</span> 永恒追讨 <small>追潮王庭 · 新玩法</small>','@setup','pursuit','pu-home')}
+     ${btn('<span aria-hidden="true">♫</span> 风华合韵 <small>合韵乐馆 · 4 至 12 席</small>','@setup','harmony','hy-home')}
      ${btn('选择玩法 <small>'+modeList.length+'</small>','@modes','','mode-btn')}
      ${btn('3D 酒馆 <small>开始游戏</small>','@world','','world-btn')}
      <div class="links">${btn('互动教学','@tutorialplay','','quiet')}${btn('自定义对局','@setup','classic','quiet')}${btn('休闲小游戏','@playBook','','quiet inn-direct')}${btn('漫游指引','@tutorial','world','quiet')}${btn('七席花牌','@court',0,'quiet deck-link')}</div>
@@ -131,7 +143,7 @@ const Deepsea=(()=>{
 
  const corners=[
   ['cat','橘猫软垫','摸摸它'],['music','留声机','换一首歌'],['bar','鲸灯吧台','给客人调茶'],
-  ['fire','砖砌壁炉','拨动炉火'],['glass','海景长窗','读漂流信'],['light','鲸鱼吊灯','变换天色']
+  ['fire','砖砌壁炉','拨动炉火'],['clock','壁炉挂钟','拨转时辰'],['glass','海景长窗','读漂流信'],['light','鲸鱼吊灯','变换天色']
  ];
  function worldHUD(){
   const seat=World?.seated?btn('站起','@stand','','small primary'):'';
@@ -275,47 +287,51 @@ const Deepsea=(()=>{
   '留声机里那一小段杂音，是橘猫第一次跳上琴键时录下的。',
   '我本来准备了整整七个问题。看见你坐下来，只想问一句，再来一局吗？'
  ];
- const keyboard=['Do','Re','Mi','Fa','Sol','La','Si','Do⁺'];
+ let organ=null;
  function concertKeys(){
-  return show('harp','合韵乐馆 · 海风琴',`<article class="hy-instrument">
-    <small>鲸灯小调</small><h3>1　3　5　6　①　5　2　3　1</h3>
-    <p>轻点白键试奏，或听一遍示范。音效开关沿用你的设置。</p>
-    <div class="hy-keys">${keyboard.map((n,i)=>btn('<small>'+n+'</small><b>'+(i===7?'①':i+1)+'</b>','@pianoNote',i)).join('')}</div>
-    <p id="hy-sound" role="status">${audio?'今晚由你领奏。':'音效已关闭，轻点琴键仍会亮起。'}</p>
-    <div class="row">${btn('听示范','@pianoTune','','primary')}${btn('去打风华合韵','@setup','harmony')}</div></article>`,'inn-modal');
- }
- let concertGen=0;
- function concertPlay(notes){
-  const keys=overlay.querySelectorAll('.hy-keys button'),counter=++concertGen;
-  if(!keys.length)return;
-  const canHear=audio&&audioStart();
-  notes.forEach((k,j)=>{
-    if(!keys[k])return;
-    const soundKey=()=>{
-      if(counter!==concertGen||!keys[k].isConnected)return;
-      if(canHear&&audio){
-        const freq=[261.63,293.66,329.63,349.23,392,440,493.88,523.25][k];
-        tone(freq,0,.76,.083);tone(freq*2,.005,.36,.022,'triangle');
-      }
-      for(const key of keys)key.classList.remove('hy-hit');
-      keys[k].classList.add('hy-hit');
-      const label=document.getElementById('hy-sound');
-      if(label)label.textContent=(canHear?'舍不得散场的第 '+(j+1)+' 拍 · ':'音效已关 · ')+keyboard[k];
-      setTimeout(()=>{if(counter===concertGen)keys[k].classList.remove('hy-hit')},246);
-    };
-    if(j===0)soundKey();else setTimeout(soundKey,j*322);
+  show('harp','合韵乐馆 · 海风琴',InnPiano.panel(audio),'inn-modal piano-modal');
+  let struck=0;
+  organ=InnPiano.mount(overlay,freq=>{
+   if(++struck===24)mark('fun:piano');
+   if(!audio||!audioStart())return false;
+   tone(freq,0,1.05,.08);tone(freq*2,.004,.5,.021,'triangle');tone(freq*3,.004,.22,.007);
+   return true;
   });
  }
+ const leaveOrgan=()=>{organ?.dispose();organ=null};
+ // 挂钟、吊灯和设置共用一个钟点。选主题会把指针拨到对应时刻，拨指针也会换主题。
+ const skyNames={bright:'晨汐',warm:'暖灯',night:'夜色'};
+ const clock=InnClock.restore(uiRaw.clock,uiState.theme);
+ uiState.theme=InnClock.themeAt(clock.at);
+ let clockTimer=null;
+ function followTime(){
+  if(!clock.follow){clearInterval(clockTimer);clockTimer=null;return}
+  clockTimer??=setInterval(()=>{if(!document.hidden)tickClock()},20000);
+ }
+ function tickClock(){if(clock.follow&&clock.at!==InnClock.real())turnClock(InnClock.real(),true)}
+ function turnClock(minute,follow=false){
+  const before=uiState.theme;
+  clock.at=InnClock.wrap(minute);clock.follow=follow;uiState.theme=InnClock.themeAt(clock.at);
+  applyUi();followTime();InnClock.update(overlay,clock);
+  if(before!==uiState.theme&&!follow)sound('glass');
+  if(!follow)mark('fun:clock');
+  clearTimeout(turnClock.saving);turnClock.saving=setTimeout(persistUi,260);
+ }
+ function chooseSky(name){clock.follow=false;clock.at=InnClock.marks[name];uiState.theme=name;followTime();persistUi();applyUi()}
+ function clockPanel(){
+  show('clock','壁炉挂钟',InnClock.panel(clock),'inn-modal clock-modal');
+  InnClock.bind(overlay,()=>clock.at,m=>turnClock(m));
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickClock()});
+ followTime();
  function touchProp(id){
   const p=profile();
   switch(id){
    case 'piano':return concertKeys();
    case 'bar':return arcade.start('tea');
    case 'music':return musicPanel();
-   case 'light':{
-    uiState.theme=({bright:'warm',warm:'night',night:'bright'})[uiState.theme];
-    persistUi();applyUi();sound('glass');return say('鲸灯 · '+({bright:'晨汐',warm:'暖灯',night:'夜色'})[uiState.theme]);
-   }
+   case 'clock':return clockPanel();
+   case 'light':chooseSky(({bright:'warm',warm:'night',night:'bright'})[uiState.theme]);sound('glass');return say('鲸灯 · '+skyNames[uiState.theme]);
    case 'fire':p.flame=World.signal('fire');persist();return say(p.flame?'火苗又蹿了起来。':'炉火熄了，能听见窗外的海浪。');
    case 'cat':World.signal('cat');sound('glass');return say(['橘猫蹭了蹭你的手心。','它歪过头，尾巴摇得更欢了。','咕噜，咕噜……它还想再被摸一摸。'][rnd(3)]);
    case 'glass':{
@@ -346,12 +362,12 @@ const Deepsea=(()=>{
   if(panel==='sofaStory'&&args[0]!=='sofaStory')World?.dismissGuest?.();
   document.body.classList.toggle('sofa-conversation',args[0]==='sofaStory');
   InnPad.release();
-  if(panel==='film')leaveFilm();
+  if(panel==='film')leaveFilm();leaveOrgan();
   if(['music','manual','help','settings','saves','inviteList','sofaStory','painting','exhibition'].includes(args[0]))toast.hidden=true;
   if(args[0]!=='mini')arcade.stop();World?.setBlocked(true);return old.show(...args)};
  closePanel=function(){
   if(panel==='sofaStory'){World?.dismissGuest?.();document.body.classList.remove('sofa-conversation')}
-  if(panel==='film')leaveFilm();arcade.stop();if(tour)finishTour();tourQueue=[];old.closePanel();World?.setBlocked(screen!=='world');talking=null;tut=null};
+  if(panel==='film')leaveFilm();leaveOrgan();arcade.stop();if(tour)finishTour();tourQueue=[];old.closePanel();World?.setBlocked(screen!=='world');talking=null;tut=null};
  function enterWorld(id,reset=false){arcade.stop();liveNear=null;if(game)save();game=null;covered=false;old.closePanel();screen='world';const p=profile(),target=World?.SCENES[id]?id:(p.world.scene||'hall');locationId=target;p.spots=p.spots||{};
   if(reset){p.world={scene:target,x:0,z:8,yaw:0};p.spots[target]={x:0,z:8,yaw:0}}
   else if(p.world.scene!==target){const at=p.spots[target];p.world={scene:target,x:Number.isFinite(at?.x)?at.x:0,z:Number.isFinite(at?.z)?at.z:8,yaw:Number.isFinite(at?.yaw)?at.yaw:0}}
@@ -412,7 +428,7 @@ const Deepsea=(()=>{
   if(ch.next&&ch.next!=='close')dialogue(id,ch.next);else closePanel()}
  function journal(){const p=profile(),need=levelNeed(prog.level),pct=Math.min(100,Math.round(prog.xp/need*100));show('journal','航海手记 · '+p.name,`<div class="journal-stats"><span><b>${p.items.length}</b> / ${Content.items.length} 件物品</span><span><b>${p.endings.length}</b> / ${Content.endings.length} 个结局</span><span><b>${playedCount(p)}</b> / ${modeList.length} 种玩法</span><span><b>${prog.achievements.length}</b> / ${ACHIEVEMENTS.length} 项成就</span></div>
  <section class="progress-card" aria-label="长期进度"><div class="level-badge">Lv.${prog.level}</div><div class="progress-copy"><b>长期等级 · 长夜同行</b><span>经验 ${prog.xp} / ${need}　·　累计完成牌局 ${prog.stats.games}　胜出 ${prog.stats.wins}　交流发言 ${prog.stats.chats}　探索 ${prog.stats.explores}</span><div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${prog.xp}"><i style="width:${pct}%"></i></div><small>${prog.lastTip?esc(prog.lastTip):'升级只会给出小提示，不会改变牌局数值。'}</small></div></section>
- <h3>成就墙</h3><p class="hint">成就合并统计八份航程。进度按本版厅室与玩法计算，已获得的星星会保留。</p><div class="ach-grid">${ACHIEVEMENTS.map(a=>{const got=prog.achievements.includes(a.id);return `<div class="ach ${got?'unlocked':''}"><b>${got?'★':'☆'} ${esc(a.name)}</b><small>${esc(a.desc)}${a.progress?' · '+a.progress().join(' / ')+(got&&!a.test()?'（旧版已获）':''):''}</small></div>`}).join('')}</div>
+ <h3>成就墙</h3><p class="hint">成就合并统计八份航程。进度按本版厅室与玩法计算，已获得的星星会保留。</p><div class="ach-grid">${ACHIEVEMENTS.map(a=>{const got=prog.achievements.includes(a.id);return `<div class="ach ${got?'unlocked':''}"><b>${got?'★':'☆'} ${esc(a.name)}</b><small>${esc(a.desc)}${a.progress?' · '+(([n,of])=>Math.min(n,of)+' / '+of)(a.progress())+(got&&!a.test()?'（旧版已获）':''):''}</small></div>`}).join('')}</div>
  <h3>随身物品</h3><div class="collection-grid">${Content.items.map(it=>`<div class="collection ${p.items.includes(it.id)?'unlocked':'locked'}"><b>${p.items.includes(it.id)?'✦ '+esc(it.name):'◇ 未知纪念品'}</b><p>${p.items.includes(it.id)?esc(it.description):'与酒馆里的议席交谈，或完成一场牌局。'}</p></div>`).join('')}</div><h3>可以走向的结局</h3><div class="stack">${Content.endings.map(e=>{const yes=p.endings.includes(e.id),met=(e.requires||[]).filter(x=>p.items.includes(x)||p.flags.includes(x)).length;return `<div class="collection ${yes?'unlocked':''}"><b>${esc(e.title)}</b><p>${yes?esc(e.text):'尚未解锁 · '+met+' / '+e.requires.length+' 条线索。'+e.requires.map(k=>Content.items.find(x=>x.id===k)?.name||(k.startsWith('game:')?'完成「'+(MODES[k.slice(5)]?.title||k.slice(5))+'」':k.startsWith('talk:')?'与 '+(Content.characters[k.slice(5)]?.name||k.slice(5))+' 交谈':'继续倾听各席的往事')).join('；')}</p>${yes?btn('回看这个结局','@ending',e.id,'small'):''}</div>`}).join('')}</div>`,'journal-modal')}
  function ending(id){const e=Content.endings.find(x=>x.id===id);if(!e||!profile().endings.includes(id))return;show('ending',e.title,`<div class="ending-page"><div class="eyebrow">已记录的航程结局</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p><p class="hint">这一页已夹进航海手记。你仍可以留在酒馆，寻找其他回答。</p>${btn('回到手记','@journal','','primary')}${btn('继续走动','@world','','quiet')}</div>`)}
  manage=function(){storeGame();const cur=meta.slot;show('saves','读取存档 · 八份独立航程',`<p>每份航程分别保存牌局进度、场景位置、对话、物品、结局、教学进度与规则配置；退出牌桌再回来，会站在原来走过的位置。</p><div class="save-summary"><span>当前槽位：存档 ${cur+1}</span><span>${persistent?'本机自动保存可用':'仅本页暂存，请导出备份'}</span><span>${meta.profiles.filter((p,i)=>validGame(readKey('slot.'+i))).length} / 8 槽位有牌局</span></div><div class="save-grid">${meta.profiles.map((p,i)=>{const g=readKey('slot.'+i),ok=validGame(g),on=i===meta.slot;return `<div class="collection ${on?'unlocked current':''}"><div class="slot-head"><span class="slot-tag${on?'':' other'}">${on?'当前 · ':''}存档 ${i+1}</span><span>${ok?(g.over?'已结算':'进行中'):'空闲'}</span></div><h3>${esc(p.name)}</h3><p class="slot-progress">${ok?esc(titleOf(g))+(g.over?' · '+esc(g.over.headline):''):'尚未入座，可新建一局。'}<br><span class="slot-meta">物品 ${p.items.length} · 结局 ${p.endings.length} · 最近保存：${p.updated?new Date(p.updated).toLocaleString():'尚无记录'}</span></p><div class="slot-actions">${ok?btn(g.over?'读取结算':'继续此存档','@slotplay',i,'primary'):btn('新建对局','@slotnew',i,'primary')}${on?'':btn('切换为当前','@slot',i)}${btn('重命名','@slotname',i)}${btn('清空','@slotclear',i,'quiet')}</div></div>`}).join('')}</div><div class="row">${btn('导出全部航程','@export','','small')}${btn('导入航程备份','@import','','small')}<input hidden type="file" accept="application/json,.json" id="save-import"></div><p class="hint">存档包含未公开的牌与手记，请勿把设备交给不信任的人。导出文件可备份和换设备；关闭页面或切到后台前会自动保存。</p>`,'saves-modal')};
@@ -577,7 +593,7 @@ const Deepsea=(()=>{
   show('settings','游戏设置',`<div class="settings-grid">
    <div class="setting-card"><h3>缩放与画面比例</h3><p>${InnDisplay.label()} · 首页、酒馆和牌桌通用</p>${btn('调整画面','@screenOptions')}</div>
    <div class="setting-card"><h3>酒馆表情</h3><p>为七席单独选表情，或一起恢复自然待机。</p>${btn('设置人物表情','@innFaces')}</div>
-   <div class="setting-card"><h3>画面主题</h3><p>默认使用更明亮的「晨汐」照明；也可切回暖灯或夜色，不影响牌局规则。</p><div class="seg">${themes.map(([k,n])=>btn(n,'@settheme',k,uiState.theme===k?'on':'')).join('')}</div></div>
+   <div class="setting-card"><h3>画面主题</h3><p>默认使用更明亮的「晨汐」照明；也可切回暖灯或夜色，不影响牌局规则。</p><div class="seg">${themes.map(([k,n])=>btn(n,'@settheme',k,uiState.theme===k?'on':'')).join('')}${btn('拨挂钟 '+InnClock.text(clock.at),'@clock')}</div></div>
    <div class="setting-card"><h3>文字大小</h3><p>放大界面与规则文字，适合小屏或长辈阅读。</p><div class="seg">${btn('标准','@settext','md',uiState.text==='md'?'on':'')}${btn('大号','@settext','lg',uiState.text==='lg'?'on':'')}</div></div>
    <div class="setting-card"><h3>术语提示</h3><p>带虚线的词（信念、议点、均点等）桌面悬停或触屏点按即可看白话解释。</p><div class="seg">${btn('开启','@settip','on',uiState.tips!==false?'on':'')}${btn('关闭','@settip','off',uiState.tips===false?'on':'')}${btn('术语速查表','@glossary','')}</div></div>
    <div class="setting-card"><h3>动效</h3><p>减少动效会停用角色动画、浮字与界面过渡。</p><div class="seg">${btn('保留动效','@setmotion','on',!uiState.motionForce?'on':'')}${btn('减少动效','@setmotion','off',uiState.motionForce?'on':'')}</div></div>
@@ -585,12 +601,15 @@ const Deepsea=(()=>{
    <div class="setting-card"><h3>牌面样式</h3><p>J、Q、K 和两张王可显示角色插画，牌值与规则不变。</p><div class="seg">${btn('七席花牌','@faceStyle','court',CourtArt.on?'on':'')}${btn('素面','@faceStyle','plain',!CourtArt.on?'on':'')}${btn('图鉴','@court',0)}</div></div>
    <div class="setting-card"><h3>漫游摇杆</h3><p>拖动调整位置，放大网页时也会跟随屏幕。</p>${btn('调整摇杆','@adjustPad')}</div>
    <div class="setting-card"><h3>声音</h3><p>音效与留声机配乐可在此或顶部栏随时开关。</p><div class="seg">${audioButtons()}</div></div>
+   <div class="setting-card"><h3>漫游集</h3><p>七位角色打烊后的四格漫画，已读 ${comicsRead()} / ${InnComics.books.length} 话。</p>${btn('翻开漫游集','@comics')}</div>
+   <div class="setting-card"><h3>API 角色</h3><p>接入你自己的模型服务，让角色真的聊天、发表情、扔道具和出牌。当前：${esc(InnBrain.summary())}</p>${btn('接入 API','@brain')}</div>
    <div class="setting-card"><h3>数据与存档</h3><p>八份独立航程保存在本机浏览器；可在读取存档中导出或导入 JSON 备份。</p><div class="seg">${btn('读取存档','@saves','','primary')}${btn('玩法手册','@help','world','')}</div></div>
    </div>`,'settings-modal');
  }
  // 首次遇到机制时的上下文提示；只给最相关的一条，可关闭、可从规则书重置。
  const CTX_HINTS=[
   {key:'harmony',match:g=>g.id==='harmony'&&g.phase==='counsel'&&!g.over,title:'先看身份，再密议',text:'选一项行动后确认。聊天里可选私信对象。技能只影响下一轮，倒戈或易职要等下一轮才能提案。'},
+  {key:'pursuit',match:g=>g.id==='pursuit'&&g.phase==='commit'&&!g.over,title:'一组牌，轮流对决',text:'每人暗扣 1–2 张，魔王的牌依次和每位挑战者比。双方的牌合在一起算红黑均点，赢的一方出手。每轮结束互换红黑，当前执色写在牌桌上方。'},
   {key:'commit',match:g=>['night','classic','duel'].includes(g.id)&&g.phase==='commit'&&!g.over,title:'红黑怎么比？',text:'红桃、方块和大王算红；黑桃、梅花和小王算黑。双方出的牌合在一起，各色分别“点数相加 ÷ 张数”再向上取整，均点高的一方得议点；全场王为奇数张时会翻转胜负。'},
   {key:'battle',match:g=>['night','duel'].includes(g.id)&&g.phase==='battle'&&!g.over,title:'信念就是你的血量',text:'你赢下这一手后，用均点值选择：造成语言伤害、恢复自己的信念，或为下一轮设临时盾。任何一方信念归零，这一局（或这一幕）立刻结束。'},
   {key:'bet',match:g=>g.phase==='bet'&&!g.over,title:'牌注是暗置加码',text:'除扣牌外再暗置 0–2 张手牌。胜者按双方牌注总张数多得议点；平局不加分，牌注随后弃掉。'},
@@ -673,7 +692,7 @@ const Deepsea=(()=>{
   if(win===null)return false;
   const next=pick(win?fb.win:fb.lose);if(next===s.feedback)return false;s.feedback=next;return true;
  }
- step=function(...args){const before=game?fbSnap(game):null,beforeLog=game&&Array.isArray(game.talkLog)?game.talkLog.length:0;old.step(...args);let changed=false;if(game){changed=applyRoundFeedback(game,before);if(Array.isArray(game.talkLog)&&game.talkLog.length>beforeLog){const mine=game.talkLog.slice(beforeLog).filter(e=>e.seat===0&&!e.silent).length;if(mine){prog.stats.chats+=mine;grantXp(mine*2,'公开交流发言');checkAch()}}if(changed){save();if(!game.over){const q=root.querySelector('.companion .quote p');if(q)q.textContent=game.feedback}}game._fbPrev=fbSnap(game)}if(!tour&&!panel)queueTutorials(currentTutorialKeys());if(!tour&&!tourQueue.length)restoreTutorialClock()};
+ step=function(...args){const before=game?fbSnap(game):null,beforeLog=game&&Array.isArray(game.talkLog)?game.talkLog.length:0;const finish=()=>{old.step(...args);let changed=false;if(game){changed=applyRoundFeedback(game,before);if(Array.isArray(game.talkLog)&&game.talkLog.length>beforeLog){const mine=game.talkLog.slice(beforeLog).filter(e=>e.seat===0&&!e.silent).length;if(mine){prog.stats.chats+=mine;grantXp(mine*2,'公开交流发言');checkAch()}}if(changed){save();if(!game.over){const q=root.querySelector('.companion .quote p');if(q)q.textContent=game.feedback}}game._fbPrev=fbSnap(game)}if(!tour&&!panel)queueTutorials(currentTutorialKeys());if(!tour&&!tourQueue.length)restoreTutorialClock()};if(!InnBrain.play(game,finish))finish()};
 
  function filmPanel(fromMusic=false){
   const song='《圣诞轻响》';
@@ -720,26 +739,59 @@ const Deepsea=(()=>{
    player.play().catch(()=>{});
   }
  });
- let winterAlbum=true;
+ let album='winter';
+ const clockText=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+ let songLine=null,dragging=false;
+ function moveLine(){
+  const seek=document.getElementById('music-seek');
+  if(!seek||panel!=='music'){clearInterval(songLine);songLine=null;return}
+  const d=Music.duration,at=Music.position;
+  seek.disabled=!d;
+  if(!dragging){
+   seek.value=d?Math.round(at/d*1000):0;
+   document.getElementById('music-now').textContent=clockText(at);
+   seek.setAttribute('aria-valuetext',clockText(at)+' / '+clockText(d));
+  }
+  document.getElementById('music-end').textContent=d?clockText(d):'--:--';
+ }
+ async function addSongs(files){
+  if(!Music?.addLocal||!files?.length)return;
+  say('正在读取 '+files.length+' 个文件…');
+  const r=await Music.addLocal([...files]);
+  if(r.added){album='local';mark('fun:music')}
+  if(panel==='music')musicPanel();
+  const lost=r.skipped?'，'+r.skipped+' 个未收下（限音频文件、单首 80 MB、共 40 首）':'';
+  say(r.added?'已载入 '+r.added+' 首'+lost+(r.kept?'':'。浏览器不允许长期保存，关闭网页后需重新载入'):'没有载入歌曲'+lost);
+ }
  function musicPanel(){
-  const cur=Music?.current??6, now=Content.tracks[cur],mp3=now.format==='mp3';
-  const items=Content.tracks.map((t,i)=>({t,i})).filter(({t})=>(t.format==='mp3')===winterAlbum);
-  show('music','酒馆留声机',`<div class="recording ${Music?.playing?'is-playing':''}">
+  const library=Music?.library||Content.tracks,cur=Math.min(Music?.current??6,library.length-1),now=library[cur],mp3=now.format==='mp3',mine=now.format==='local';
+  const shelf=t=>t.format==='local'?'local':t.format==='mp3'?'winter':'classic',held=library.length-Content.tracks.length;
+  const items=library.map((t,i)=>({t,i})).filter(({t})=>shelf(t)===album);
+  show('music','酒馆留声机',`<div class="recording ${Music?.playing&&!Music.paused?'is-playing':''}">
    <div class="record" aria-hidden="true"></div>
-   <div><small>${Music?.playing?'循环播放中':'点曲名开始播放'}</small><h2>${esc(now.title)}</h2>
-   <span>${mp3?'AI 生成音乐 · 禁止商用':esc(now.mood)+' · '+now.bpm+' BPM'}</span></div>
+   <div><small>${!Music?.playing?'点曲名开始播放':Music.paused?'已暂停':Music.order==='list'?'歌单循环中':'循环播放中'}</small><h2>${esc(now.title)}</h2>
+   <span>${mp3?'AI 生成音乐 · 禁止商用':mine?'本机音乐 · 只在这台设备播放':esc(now.mood)+' · '+now.bpm+' BPM'}</span></div>
    ${btn('▶ 宣传片','@film','music','small film-link')}</div>
-   <div class="record-tabs" aria-label="切换歌单">
-    ${btn('圣诞轻响 · 6','@album','winter',winterAlbum?'selected':'')}
-    ${btn('酒馆原声 · 6','@album','classic',winterAlbum?'':'selected')}
+   <div class="music-line">${btn(Music?.playing&&!Music.paused?'❚❚':'▶','@pausemusic','','small round')}<output id="music-now">0:00</output>
+    <input id="music-seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled><output id="music-end">--:--</output>
+    ${btn(Music?.order==='list'?'歌单循环':'单曲循环','@musicorder','','small')}</div>
+   <div class="record-tabs three" aria-label="切换歌单">
+    ${btn('圣诞轻响 · 6','@album','winter',album==='winter'?'selected':'')}
+    ${btn('酒馆原声 · 6','@album','classic',album==='classic'?'selected':'')}
+    ${btn('本机音乐 · '+held,'@album','local',album==='local'?'selected':'')}
    </div>
-   ${winterAlbum?'<p class="winter-rights">本专辑六首曲目均为 AI 生成音乐，禁止商用。</p>':''}
-   <div class="track-grid">${items.map(({t,i},j)=>btn(`<i>${Music?.playing&&cur===i?'♫':String(j+1).padStart(2,'0')}</i><span>${esc(t.title)}<small>${esc(t.mood.split(' · ')[0])} · ${t.length}</small></span>`,'@track',i,Music?.playing&&cur===i?'current':'')).join('')}</div>
+   ${album==='winter'?'<p class="winter-rights">本专辑六首曲目均为 AI 生成音乐，禁止商用。</p>':''}
+   ${album==='local'?`<div class="local-songs"><label class="btn primary">载入本地音乐<input id="local-songs" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple></label>
+    ${mine?btn('移除「'+esc(now.title.slice(0,12))+'」','@musicdrop',now.id,'small'):''}<p>支持 MP3、M4A、OGG、WAV、FLAC 等浏览器能解码的格式，也可以把文件拖进来。歌曲只存在这台设备的浏览器里，不会上传。</p></div>`:''}
+   <div class="track-grid">${items.map(({t,i},j)=>btn(`<i>${Music?.playing&&cur===i?'♫':String(j+1).padStart(2,'0')}</i><span>${esc(t.title)}<small>${esc(t.mood.split(' · ')[0])}${t.length?' · '+t.length:''}</small></span>`,'@track',i,Music?.playing&&cur===i?'current':'')).join('')}</div>
    <label class="sound-mix">配乐音量<input id="music-volume" type="range" min="0" max="80" value="${Math.round((Music?.volume??.36)*100)}"></label>
-   <div class="row">${btn('停止配乐','@stopmusic','','small',!Music?.playing)}${btn('保存当前曲目 · '+(mp3?'MP3':'OGG'),'@musicexport','','small')}</div>
+   <div class="row">${btn('停止配乐','@stopmusic','','small',!Music?.playing)}${mine?'':btn('保存当前曲目 · '+(mp3?'MP3':'OGG'),'@musicexport','','small')}</div>
    <p class="dim">走动、换厅、开局时继续播放，切到后台时暂停。</p>`,'album-modal');
   for(const button of overlay.querySelectorAll('.record-tabs .btn'))button.setAttribute('aria-pressed',String(button.classList.contains('selected')));
+  dragging=false;clearInterval(songLine);songLine=null;
+  if(Music?.library){moveLine();songLine=setInterval(moveLine,300)}
  }
+ for(const type of ['deepsea-music-change','deepsea-music-library'])window.addEventListener(type,()=>{if(panel==='music'&&!dragging)musicPanel()});
  window.addEventListener('deepsea-music-error',()=>{
   music=false;
   for(const el of document.querySelectorAll('header [data-a="@music"]'))el.textContent='♫ 配乐';
@@ -757,8 +809,12 @@ const Deepsea=(()=>{
   switch(a){
    case '@mini':return arcade.start(v);
    case '@miniAct':return arcade.act(v);
-   case '@pianoNote':return concertPlay([Number(v)]);
-   case '@pianoTune':return concertPlay([0,2,4,5,7,4,1,2,0]);
+   case '@piano':return concertKeys();
+   case '@pianoTune':return organ?.tune(v);
+   case '@pianoZone':return organ?.show(+v);
+   case '@clock':return clockPanel();
+   case '@clockStep':if(panel==='clock')turnClock(clock.at+(+v||0));return;
+   case '@clockSet':if(panel==='clock')turnClock(+v||0);return;
    case '@playBook':return arcade.guide();
    case '@innMenu':return innMenu();
    case '@wander':return wander();
@@ -828,7 +884,7 @@ const Deepsea=(()=>{
    case '@slotplay':return playSlot(+v);
    case '@slotnew':return newInSlot(+v);
    case '@settings':return settingsPanel();
-   case '@settheme':if(['bright','warm','night'].includes(v)){uiState.theme=v;persistUi();applyUi();settingsPanel();say('画面主题 · '+({bright:'晨汐',warm:'暖灯',night:'夜色'})[v])}return;
+   case '@settheme':if(['bright','warm','night'].includes(v)){chooseSky(v);settingsPanel();say('画面主题 · '+skyNames[v])}return;
    case '@settext':uiState.text=v==='lg'?'lg':'md';persistUi();applyUi();settingsPanel();return;
    case '@settip':uiState.tips=v!=='off';persistUi();settingsPanel();return;
    case '@setmotion':uiState.motionForce=v==='off';persistUi();applyUi();settingsPanel();return;
@@ -848,8 +904,17 @@ const Deepsea=(()=>{
    case '@import':return document.getElementById('save-import')?.click();
    case '@importconfirm':{const d=window.__pendingSaveImport;if(!d)return;game=null;meta=d.meta;meta.slot=Math.max(0,Math.min(7,+meta.slot||0));d.meta.profiles.forEach(p=>{if(!p.spots||typeof p.spots!=='object')p.spots={}});d.slots.forEach((g,i)=>store('slot.'+i,g));saved=d.slots[meta.slot];delete window.__pendingSaveImport;persist();enterWorld(profile().world.scene);return say('航程已导入')}
    case '@film':return filmPanel(v==='music');
-   case '@album':winterAlbum=v==='winter';return musicPanel();
-   case '@music':winterAlbum=Content.tracks[Music?.current??6].format==='mp3';return musicPanel();
+   case '@comics':return show('comics','漫游集',InnComics.shelf(id=>allFlags('comic:').includes('comic:'+id)),'inn-modal comics-modal');
+   case '@comic':{const i=Math.max(0,Math.min(InnComics.books.length-1,Math.trunc(+v)||0)),b=InnComics.books[i];show('comics','漫游集 · '+b.title,InnComics.page(i),'inn-modal comics-modal');return mark('comic:'+b.id)}
+   case '@brain':case '@brainSkip':case '@brainSave':case '@brainToggle':case '@brainForget':case '@brainModels':case '@brainTest':return InnBrain.route(a);
+   case '@album':album=['classic','local'].includes(v)?v:'winter';return musicPanel();
+   case '@music':album=Music?.kind?Music.kind(Music.track(Music.current)):'winter';return musicPanel();
+   case '@pausemusic':
+    if(!Music)return;
+    if(!Music.playing){if(Music.play(Music.current))musicState(true);else say('当前环境没有开放音频');return}
+    Music.pause();return musicState(!Music.paused);
+   case '@musicorder':if(Music)Music.order=Music.order==='list'?'one':'list';return musicPanel();
+   case '@musicdrop':Music?.removeLocal(v).then(done=>{if(!done)return;musicState(Music.playing);say('已从本机歌单移除，原文件不受影响。')});return;
    case '@track':if(Music?.play(+v)){musicState(true)}else say('当前环境没有开放音频');return;
    case '@stopmusic':Music?.stop();return musicState(false);
    case '@musicexport':try{Music?.download()}catch{say('当前浏览器不支持保存音频。')}return;
@@ -862,13 +927,22 @@ const Deepsea=(()=>{
   }
   return old.route(a,v)
  };
- document.addEventListener('change',e=>{if(e.target.id==='save-import')importSaves(e.target.files[0]);if(e.target.closest?.('#config'))syncRules()});
+ document.addEventListener('change',e=>{if(e.target.id==='save-import')importSaves(e.target.files[0]);if(e.target.id==='local-songs')addSongs(e.target.files);if(e.target.id==='music-seek'){dragging=false;Music.seek(e.target.value/1000*Music.duration);moveLine()}if(e.target.id==='clock-follow')turnClock(e.target.checked?InnClock.real():clock.at,e.target.checked);if(e.target.closest?.('#config'))syncRules()});
  document.addEventListener('submit',e=>{
   if(e.target.id!=='chat-form')return;e.preventDefault();const s=game;if(!s||s.phase!=='talk')return;
   const input=e.target.querySelector('#chat-input'),text=(input?.value||'').trim().slice(0,160);if(!text)return say('输入想说的话，或点「保持沉默」');
   MODES[s.id].act(s,'chat',text);step(s.turn,false,true);
  });
- document.addEventListener('input',e=>{if(e.target.id==='music-volume')Music.volume=+e.target.value/100});
+ document.addEventListener('input',e=>{
+  if(e.target.id==='music-volume')Music.volume=+e.target.value/100;
+  if(e.target.id==='music-seek'){dragging=true;document.getElementById('music-now').textContent=clockText(e.target.value/1000*Music.duration)}
+  if(e.target.id==='clock-range')turnClock(+e.target.value);
+ });
+ // 把歌曲拖到留声机面板上也能载入。
+ for(const type of ['dragover','drop'])document.addEventListener(type,e=>{
+  if(panel!=='music'||!e.dataTransfer?.types?.includes('Files'))return;
+  e.preventDefault();if(type==='drop')addSongs(e.dataTransfer.files);
+ });
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.defaultPrevented&&screen==='world'&&!panel)rooms()});
  let lastMovePersist=0;
  const onMove=p=>{const prof=profile();prof.world=p;prof.spots=prof.spots||{};if(p?.scene)prof.spots[p.scene]={x:p.x,z:p.z,yaw:p.yaw||0};if(Date.now()-lastMovePersist>1500){lastMovePersist=Date.now();persist()}};

@@ -65,6 +65,7 @@ MODES.harmony=(()=>{
     s.outcome=null;s.resultReason='';
     applyPlan(s);
     phase(s,'counsel');
+    greet(s,s.r===1?70:42);
     if(s.piece>=0)note(s,'本轮方针「'+plans[s.piece][0]+'」'+s.effect);
   }
   function applyPlan(s){
@@ -163,7 +164,7 @@ MODES.harmony=(()=>{
       s.nextPlan=plan;
       note(s,'一份提案免投，「'+plans[plan][0]+'」下轮生效。');
       phase(s,'commit');
-    }else phase(s,'ballot');
+    }else{phase(s,'ballot');greet(s,38)}
   }
   function countVotes(s){
     const yes=s.picks.filter(x=>x==='yes').length;
@@ -258,12 +259,14 @@ MODES.harmony=(()=>{
   }
   // 输入只包含本人信息和全员已知信息，没有其他人的密选、身份、手牌或未公开分数。
   function botInput(s,i){
-    const cfg=s.cfg;
+    const cfg=s.cfg,letter=(s.letters||[]).filter(m=>m.to===i&&m.round===s.r).at(-1);
+    // 对方自称同阵营时更愿意听劝。自称是否属实，角色并不知道。
+    const claims=letter?s.letters.filter(m=>m.to===i&&m.from===letter.from).map(m=>HarmonyTalk.claim(m.text).side).filter(x=>x!==null):[];
     return {side:s.side[i],role:s.job[i],level:cfg.level,style:portraitIndex(s,i),
       round:s.r,limit:cfg.rounds,motion:s.motion,phase:s.phase,empty:s.emptyCount,
       movable:!s.change[i],available:canPlan(s,i),piece:s.piece,
       hand:s.h[i].map(c=>({side:+!red(c),points:value(s,c)})),history:s.previous.map(x=>x.winner),
-      advice:(s.letters||[]).filter(m=>m.to===i&&m.round===s.r).slice(-1)[0]?.text||''};
+      advice:letter?.text||'',friendly:claims.length?claims.at(-1)===s.side[i]:null};
   }
   function chooseBot(b){
     const {side,level,style,hand}=b;
@@ -273,13 +276,15 @@ MODES.harmony=(()=>{
       const losing=b.history.slice(-2).filter(k=>k===1-side).length>=2;
       if(b.movable&&b.round>1&&losing&&favors<5&&rnd(4)<2)return 'defect';
       if(b.movable&&!b.available&&b.round+1<b.limit&&rnd(5)===0)return 'switch';
+      const wish=HarmonyTalk.plansIn(b.advice)[0];
+      if(b.available&&wish!==undefined&&rnd(100)<(b.friendly?62:b.friendly===false?15:34))return 'p'+wish;
       if(b.available&&(rnd(100)<(b.round+1===b.limit?42:17)||/提案/.test(b.advice)))return 'p'+(level&&favors<5?pick([0,6,8]):rnd(plans.length));
       return 'stay';
     }
     if(b.phase==='ballot'){
       if(!level)return pick(['yes','no']);
       const request=/反对/.test(b.advice)?'no':/赞成/.test(b.advice)?'yes':'';
-      if(request&&rnd(4)===0)return request;
+      if(request&&rnd(100)<(b.friendly?50:b.friendly===false?10:25))return request;
       const want=[0,6,8].includes(b.motion.plan)?favors<8:(b.motion.plan+style+b.round)%3!==0;
       return (b.motion.role===0)===want?'no':'yes';
     }
@@ -312,36 +317,41 @@ MODES.harmony=(()=>{
     return true;
   }
 
-  function whisper(s,from,to,text,stamp=''){
+  function deliver(s,from,to,body,code=''){
+    const mail=s.letters;
+    mail.push({seq:(mail.at(-1)?.seq||0)+1,role:from<s.cfg.humans?'player':'ai',
+      seat:from<s.cfg.humans?from:portraitIndex(s,from),from,to,text:body,stamp:code,round:s.r});
+    if(mail.length>72)mail.shift();
+  }
+  const between=(s,a,b)=>s.letters.filter(m=>m.from===a&&m.to===b&&m.text);
+  // 角色偶尔主动给真人递信。只写发信人自己的打算，不转述别席的秘密。
+  function greet(s,odds){
+    if(s.cfg.humans>=s.cfg.n)return;
+    for(let to=0;to<s.cfg.humans;to++){
+      if(rnd(100)>=odds)continue;
+      const from=s.cfg.humans+rnd(s.cfg.n-s.cfg.humans);
+      deliver(s,from,to,HarmonyTalk.opening(botInput(s,from),between(s,from,to)));
+    }
+  }
+  // 回信默认用本地对白。接入 API 时由外层取得 custom 后再投递，仍受同样的长度限制。
+  function reply(s,to,from,text,stamp='',custom=null){
+    if(s.over||to<s.cfg.humans||to>=s.cfg.n||from<0||from>=s.cfg.humans)return false;
+    if(custom){
+      if(custom.say)deliver(s,to,from,String(custom.say).slice(0,160));
+      if(TableVoices.sticker(custom.stamp))deliver(s,to,from,'',custom.stamp);
+      if(custom.say||custom.stamp)return true;
+    }
+    const b=botInput(s,to);
+    if(stamp)deliver(s,to,from,'',cast[b.style][0]+':'+s.r%3);
+    else deliver(s,to,from,HarmonyTalk.answer(b,text,between(s,to,from)));
+    return true;
+  }
+  function whisper(s,from,to,text,stamp='',later=false){
     if(s.over||!Number.isInteger(from)||from<0||from>=s.cfg.humans||
       !Number.isInteger(to)||to<0||to>=s.cfg.n||from===to||typeof text!=='string'||text.length>160||
       !!text===!!stamp||stamp&&!TableVoices.sticker(stamp))return false;
-    const mail=s.letters;
-    function append(a,b,body,code=''){
-      mail.push({seq:(mail.at(-1)?.seq||0)+1,role:a<s.cfg.humans?'player':'ai',
-        seat:a<s.cfg.humans?a:portraitIndex(s,a),from:a,to:b,text:body,stamp:code,round:s.r});
-      if(mail.length>72)mail.shift();
-    }
-    append(from,to,text,stamp);
-    if(to>=s.cfg.humans){
-      const b=botInput(s,to);
-      const answers=[
-        '我听着呢。先看两边的极值，再决定要不要压低对面。',
-        '不如先留个后手？我把你的建议记下了。',
-        '纸条收好啦。等亮牌时，你就知道我的回答。',
-        '双声部也得合拍呀。先告诉我，你想帮哪一边？',
-        '我会留意最小的那张。你负责看最高的，怎么样？',
-        '一张牌就按它自己算。再多一张，局面可能完全不同。',
-        '喂，这份小道消息值不值得我冒险？一起看下一拍吧！'
-      ];
-      const reply=/牌风|打法|你怎么打|怎么出|怎么玩|规则/.test(text)?TableVoices.reply(b.style,{text,mode:'harmony'}):
-        /反对|赞成|投票/.test(text)?(s.motion?gate(s.motion.role,s.cfg.n)+'。我会考虑你这票。':'等提案公开，我再决定投哪边。'):
-        /倒戈|易职/.test(text)?'这两件事只能挑一次。换完得等下一轮才能发技能。':
-        /提案/.test(text)?'我会考虑。提案得等下轮才生效，别算早了。':
-        /阵营|红方|黑方|结盟/.test(text)?(b.side?'我想让黑牌唱主角，你信我几分？':'我偏向红牌。先约好，这句话留在我们之间。'):
-        answers[b.style];
-      append(to,from,stamp?'':reply,stamp?cast[b.style][0]+':'+s.r%3:'');
-    }
+    deliver(s,from,to,text,stamp);
+    if(to>=s.cfg.humans&&!later)reply(s,to,from,text,stamp);
     return true;
   }
   function personal(s,i,active){
@@ -483,6 +493,6 @@ MODES.harmony=(()=>{
   }
   return {title:'风华合韵',tagline:'各怀身份，同奏一曲。密议改写下一轮，最高分并列全桌赢。',min:4,max:12,seats:6,sizes,rounds:6,
     init,act:(s,a,v)=>actAs(s,s.turn,a,String(v??'')),bot,tick,end,valid,view:s=>viewFor(s,s.turn),viewFor,
-    actAs,canAct,options,help,plans,variations,whisper,
+    actAs,canAct,options,help,plans,variations,whisper,reply,
     _test:{classify,judge,applyPlan,value,botInput,votePass,allowed}};
 })();

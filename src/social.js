@@ -6,7 +6,15 @@ const TableChat=(()=>{
   const field=()=>byId('tc-input');
   // 公聊和密信始终分开。切换收件人时收起当前草稿，绝不把密信转成全房发言。
   let peer=-1,boxKey='';
-  const drafts=new Map(),mailSeen=new Map();
+  const drafts=new Map(),remoteSeen=new Map(),localSeen=new WeakMap();
+  // 同屏换手后仍记得每席读到哪一封，旧信不会反复显示为新消息。
+  const seenMap=()=>{
+    if(remote||!local)return remoteSeen;
+    if(!localSeen.has(local))localSeen.set(local,new Map());
+    return localSeen.get(local);
+  };
+  const seenAt=(box,from)=>seenMap().get(box.key+'/'+from)||0;
+  const markSeen=(box,from,seq)=>seenMap().set(box.key+'/'+from,Math.max(seenAt(box,from),seq));
   function mailbox(){
     if(remote){
       const v=remote.view;
@@ -24,7 +32,7 @@ const TableChat=(()=>{
     if(!el)return;
     el.hidden=!box;
     if(!box)return;
-    const unseen=ownMail(box).filter(m=>m.to===box.seat&&m.seq>(mailSeen.get(m.from)||0));
+    const unseen=ownMail(box).filter(m=>m.to===box.seat&&m.seq>seenAt(box,m.from));
     const key=box.key+','+box.over+','+peer+','+unseen.map(x=>x.seq).join(',');
     if(el.dataset.key===key)return;
     el.dataset.key=key;
@@ -37,6 +45,10 @@ const TableChat=(()=>{
       '<small>'+(peer<0?'在座玩家和获准观众可见':box.over?'本局密信已封存':!remote?'只在当前席位显示，记录保存在本机。':remote.session?.peer?'仅双方界面可见，由房主设备处理。请勿发送敏感内容。':'仅双方界面可见，由房间服务处理。请勿发送敏感内容。')+'</small>';
     byId('tc-to').value=String(peer);
     const note=panelEl.querySelector('.tc-note');if(note)note.hidden=true;
+    const talk=byId('tc-topics');
+    talk.hidden=peer<0||box.over;
+    if(!talk.hidden&&!talk.childElementCount)talk.innerHTML=HarmonyTalk.topics.map(([text,label])=>`<button type="button" class="btn small" data-chat="topic" data-text="${text}">${label}</button>`).join('')+
+      `<select id="tc-plan" aria-label="推荐一条方针"><option value="">推荐方针…</option>${HarmonyTalk.plans.map(n=>'<option>'+n+'</option>').join('')}</select>`;
     field().placeholder=peer<0?'发到全桌…':'私信 '+(peer+1)+' 号席…';
     field().disabled=peer>=0&&box.over;
     byId('tc-send').disabled=sending||field().disabled;
@@ -70,7 +82,7 @@ const TableChat=(()=>{
   }
   function reset(){
     close();remote=null;local=null;sending=false;draft='';read=0;previous='';selected=0;
-    peer=-1;mailSeen.clear();boxKey='';drafts.clear();
+    peer=-1;remoteSeen.clear();boxKey='';drafts.clear();
   }
   function rows(){
     if(peer>=0)return ownMail(mailbox()).filter(m=>m.from===peer||m.to===peer);
@@ -89,32 +101,33 @@ const TableChat=(()=>{
   function update(){
     const box=mailbox();
     if(boxKey!==(box?.key||'')){
-      if(boxKey){close();peer=-1;mailSeen.clear();drafts.clear();draft=''}
+      if(boxKey){close();peer=-1;drafts.clear();draft=''}
       boxKey=box?.key||'';
     }
     const list=rows(),latest=list.at(-1)?.seq||0;
     const badge=byId('tc-badge');
     if(panelEl){
-      if(peer<0)read=latest;else mailSeen.set(peer,Math.max(mailSeen.get(peer)||0,latest));
+      if(peer<0)read=latest;else if(box)markSeen(box,peer,latest);
       channels(mailbox());
-      const box=byId('tc-feed'),key=peer+'/'+latest+'/'+list.length+'/'+mute;
+      const feed=byId('tc-feed'),key=peer+'/'+latest+'/'+list.length+'/'+mute;
       if(previous!==key){
-        const last=list.at(-1),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+        const last=list.at(-1),atEnd=feed.scrollHeight-feed.scrollTop-feed.clientHeight<60;
         const scroll=!previous||atEnd||last&&describe(last)[1];
-        const gap=box.scrollHeight-box.scrollTop;
-        box.innerHTML=list.map(e=>{
+        const gap=feed.scrollHeight-feed.scrollTop;
+        feed.innerHTML=list.map(e=>{
           const [name,self,role]=describe(e);
           return `<div class="tc-row ${self?'tc-self':''}"><div class="tc-who">${esc(name)} <small>${self?'我':role}</small></div>
            ${stamp(e.stamp)||`<p>${esc(e.text)}</p>`}</div>`;
         }).join('')||(peer>=0?'<div class="tc-empty">可以商量阵营、提案和投票。对方的回答不一定是实话。</div>':`<div class="tc-empty">桌上还很安静。发张表情，或者选一位角色打个招呼吧。<div class="row">${button('askStyle','问问牌风')}${button('askRule','这局怎么玩？')}</div></div>`);
-        box.scrollTop=scroll?box.scrollHeight:Math.max(0,box.scrollHeight-gap);
+        feed.scrollTop=scroll?feed.scrollHeight:Math.max(0,feed.scrollHeight-gap);
         previous=key;
       }
 
     }
     if(badge){
-      const count=(peer<0?list.filter(e=>e.seq>read&&!describe(e)[1]).length:0)+ownMail(box).filter(e=>e.to===box.seat&&e.seq>(mailSeen.get(e.from)||0)).length;
+      const count=(peer<0?list.filter(e=>e.seq>read&&!describe(e)[1]).length:0)+ownMail(box).filter(e=>e.to===box.seat&&e.seq>seenAt(box,e.from)).length;
       badge.hidden=!count;badge.textContent=count>9?'9+':String(count);
+      badge.parentElement.classList.toggle('has-mail',!!box&&ownMail(box).some(e=>e.to===box.seat&&e.seq>seenAt(box,e.from)));
     }
   }
   function warning(text){
@@ -147,9 +160,14 @@ const TableChat=(()=>{
       remote.outgoing=input.value;remote.stampOnly=!!code;
       sending=true;input.blur();byId('tc-send').disabled=true;warning('发送中…');
     }else if(peer>=0&&local&&game===local&&!covered){
-      if(!MODES.harmony.whisper(local,mailbox().seat,peer,text,code))return warning('请重新选收件席位。');
+      const s=local,me=mailbox().seat,to=peer,smart=to>=s.cfg.humans&&InnBrain.handles(s,to,'chat');
+      if(!MODES.harmony.whisper(s,me,to,text,code,smart))return warning('请重新选收件席位。');
+      if(smart)InnBrain.letter(s,me,to).catch(e=>{InnBrain.fail(e);return null}).then(a=>{
+        if(!MODES.harmony.reply(s,to,me,text,code,a&&{say:a.say,stamp:a.sticker>=0?cast[portraitIndex(s,to)][0]+':'+a.sticker:''}))return;
+        if(s===local){save();waiting('');update()}
+      });
       if(!code)input.value='';
-      save();warning('');update();
+      save();waiting(smart?who(s,to)+' 正在回信…':'');update();
     }else if(local&&game===local&&!covered){
       const msgs=local.tableMessages=Array.isArray(local.tableMessages)?local.tableMessages.filter(e=>e&&typeof e==='object'&&Number.isSafeInteger(e.seq)&&typeof e.text==='string'):[];
       const push=(role,seat,text,stamp='')=>msgs.push({seq:(Number(msgs.at(-1)?.seq)||0)+1,role,seat,text,stamp});
@@ -158,24 +176,57 @@ const TableChat=(()=>{
       const target=TableVoices.mention(text);
       const actor=target>=0?target:TableVoices.sticker(code)?.index??adviser(local);
       const n=msgs.filter(x=>x.role==='ai'&&x.seat===actor).length;
-      const answer=TableVoices.reply(actor,{text,stamp:code,mode:local.id,turn:n});
-      const last=msgs.at(-2);
-      if(last?.text===answer||code&&n%2===1)push('ai',actor,'',cast[actor][0]+':'+(n+1)%3);
-      else push('ai',actor,answer);
-      if(msgs.length>40)msgs.splice(0,msgs.length-40);
+      const preset=()=>{
+        const answer=TableVoices.reply(actor,{text,stamp:code,mode:s.id,turn:n});
+        const last=msgs.at(-2);
+        if(last?.text===answer||code&&n%2===1)push('ai',actor,'',cast[actor][0]+':'+(n+1)%3);
+        else push('ai',actor,answer);
+      };
+      const s=local,smart=InnBrain.chats;
+      if(smart)InnBrain.answer(s,actor,text,code).then(a=>{
+        if(!a.say&&a.sticker<0)preset();
+        if(a.say)push('ai',actor,a.say);
+        if(a.sticker>=0)push('ai',actor,'',cast[actor][0]+':'+a.sticker);
+        if(a.item&&a.seat>=0)InnBrain.perform(s,a.seat,{say:'',sticker:-1,item:a.item,to:a.to});
+      }).catch(e=>{InnBrain.fail(e);preset()}).then(()=>{trim(msgs);if(s===local){save();waiting('');update()}});
+      else preset();
+      trim(msgs);
       if(!code)input.value='';
-      save();warning('');update();
+      save();waiting(smart?cast[actor][1]+' 正在回复…':'');update();
     }
     const tray=byId('tc-picker');if(tray)tray.hidden=true;
   }
+  const trim=msgs=>{if(msgs.length>40)msgs.splice(0,msgs.length-40)};
+  // 等待提示只清除自己写下的那一句，不盖掉发送失败的说明。
+  let held='';
+  function waiting(text){
+    if(text||byId('tc-status')?.textContent===held)warning(text);
+    held=text;
+  }
+  // 角色主动说话。只写进当前这桌的公聊。
+  function receive(s,actor,text,code=''){
+    if(s!==local||remote||!cast[actor]||!text&&!TableVoices.sticker(code))return false;
+    const msgs=s.tableMessages=Array.isArray(s.tableMessages)?s.tableMessages:[];
+    msgs.push({seq:(Number(msgs.at(-1)?.seq)||0)+1,role:'ai',seat:actor,text:String(text).slice(0,160),stamp:code});
+    trim(msgs);save();update();return true;
+  }
+  function sendTopic(text){
+    const input=field(),keep=input.value;
+    if(sending)return;
+    input.value=text;send();
+    if(!remote)input.value=keep;
+  }
   function open(){
     if(panelEl||!remote&&(!game||game!==local||covered))return;
+    // 角色来信直接翻到那一页。真人的来信只标新消息，由玩家自己点开。
+    const box=mailbox(),fresh=box&&peer<0&&!draft?ownMail(box).filter(m=>m.to===box.seat&&m.from>=box.humans&&m.seq>seenAt(box,m.from)).at(-1):null;
+    if(fresh)peer=fresh.from;
     const dialog=panelEl=document.createElement('dialog');
     dialog.className='tc-dialog';dialog.setAttribute('aria-label','牌桌聊天');
     const note=remote?'全房可见，含已批准的观众。保留最近 40 条，随房间清除。':'仅在这台设备上保存，传手机时同席也能看到。';
     dialog.innerHTML=`<div class="tc-top"><div><small>鲸灯酒馆</small><h2>牌桌聊天</h2></div>${button('mute',mute?'显示角色':'隐藏角色')}${button('close','关闭 ×')}</div>
       <p class="tc-note">${note}角色用预设台词回应，点「表情」可以 @ 她。</p>
-      <div id="tc-channels" hidden></div><div role="log" aria-live="polite" id="tc-feed"></div>
+      <div id="tc-channels" hidden></div><div id="tc-topics" aria-label="私信话题" hidden></div><div role="log" aria-live="polite" id="tc-feed"></div>
       <div id="tc-picker" hidden></div><div id="tc-status" role="status"></div>
       <form class="tc-compose" autocomplete="off">${button('tray','表情')}<input id="tc-input" aria-label="聊天内容" placeholder="说点什么…" maxlength="160" enterkeyhint="send"><button type="submit" class="btn small primary" id="tc-send">发送</button></form>`;
     document.body.append(dialog);document.body.classList.add('chat-showing');
@@ -184,6 +235,10 @@ const TableChat=(()=>{
     dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
     dialog.addEventListener('keydown',e=>e.stopPropagation());
     dialog.addEventListener('change',e=>{
+      if(e.target.id==='tc-plan'){
+        if(e.target.value&&peer>=0)sendTopic('下一轮我想推「'+e.target.value+'」，你帮我提吗？');
+        e.target.value='';return;
+      }
       if(e.target.id!=='tc-to')return;
       if(sending){e.target.value=String(peer);return}
       drafts.set(peer,field().value);peer=Number(e.target.value);
@@ -230,6 +285,7 @@ const TableChat=(()=>{
     switch(b.dataset.chat){
       case 'toggle':return open();
       case 'close':return close();
+      case 'topic':if(peer>=0)sendTopic(b.dataset.text);return;
       case 'mute':mute=!mute;b.textContent=mute?'显示角色':'隐藏角色';return update();
       case 'tray':return toggleTray(byId('tc-picker'));
       case 'askRule':case 'askStyle':{
@@ -254,5 +310,5 @@ const TableChat=(()=>{
         return send(b.dataset.code);
     }
   },true);
-  return {attach,open,close,reset,room,sent,stamp,interact,get visible(){return !!panelEl}};
+  return {attach,open,close,receive,reset,room,sent,stamp,interact,get visible(){return !!panelEl}};
 })();

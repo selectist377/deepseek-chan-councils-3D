@@ -22,7 +22,8 @@ const roomModes=(()=>{
     policy:['','random','0','1','2','3','4','5','6','7','8'],
     seat:['attack','judge'],timer:['on','off'],reshuffle:['draft','short'],flip:['on','off'],
     roundParity:['0','1'],cardParity:['0','1'],
-    minutes:['10','15','20','off'],variation:['0','1','2']
+    minutes:['10','15','20','off'],variation:['0','1','2'],
+    boss:['ai','me','random'],balance:['base','even'],faces:['on','off']
   };
   const flags=['return','ask','show','link','again','invert','color','browse','gift','bet','invest','trial'];
   const within=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
@@ -87,8 +88,10 @@ const roomModes=(()=>{
     }
     return `<div class="panel stack">${s.turn>=0?roundInfo:''}${visible}${hand.length?'<h3>你的手牌</h3>'+cards(hand):''}</div>`;
   }
+  // 能替指定席位落子的玩法支持同时密选，视图和权限都由玩法自己按席位裁剪。
+  const joint=s=>typeof MODES[s.id].actAs==='function';
   function visibleHTML(s,seat){
-    if(s.id==='harmony')return MODES.harmony.viewFor(s,seat,true);
+    if(joint(s))return MODES[s.id].viewFor(s,seat,true);
     if(s.mini){
       const html=MODES[s.id].view(s);
       return seat===0?html:html.replace(/ data-a="arcade" data-v="[^"]*"/g,' disabled')
@@ -108,13 +111,13 @@ const roomModes=(()=>{
       .replace(/ data-a="cup" data-v="[^"]*"/g,' disabled');
   }
   // 同时密选时，每席有独立的动作序号。别人的密选、聊天不会作废本席刚选中的牌。
-  const ticket=(table,seat)=>table.s.id!=='harmony'?table.step:
+  const ticket=(table,seat)=>!joint(table.s)?table.step:
     table.s.turn<0?table.step*16:table.s.ticket[seat]*16+seat+1;
   function project(room,seat){
     const {cfg,table}=room;
     const view={mode:cfg.mode,n:cfg.n,humans:cfg.humans,cast:cfg.cast,joined:room.players.length,rounds:cfg.rounds};
     if(!table)return {...view,phase:'waiting'};
-    const {s,ready,match}=table,active=seat>=0&&(s.id==='harmony'?MODES.harmony.canAct(s,seat):s.turn===seat);
+    const {s,ready,match}=table,active=seat>=0&&(joint(s)?MODES[s.id].canAct(s,seat):s.turn===seat);
     const confirm=s.turn<0;
     const info={...view,match,round:s.r,phase:s.over?'finish':confirm?'result':active?'play':'observe',
       turn:s.turn,ready:ready.length,confirmed:ready.includes(seat),until:s.until||0,
@@ -145,7 +148,7 @@ const roomModes=(()=>{
     const table=room.table,{s,match,step,ready}=table;
     if(!m||!Number.isInteger(m.step)||!Number.isInteger(m.match))return 'illegal';
     if(m.match!==match)return '';
-    if(s.id==='harmony'&&s.turn>=0&&m.step%16&&m.step%16!==seat+1)return 'illegal';
+    if(joint(s)&&s.turn>=0&&m.step%16&&m.step%16!==seat+1)return 'illegal';
     if(m.step!==ticket(table,seat))return '';
     if(s.turn<0){
       if(m.a!==(s.over?'again':'next'))return 'illegal';
@@ -153,8 +156,8 @@ const roomModes=(()=>{
       if(ready.length<room.cfg.humans)return '';
       if(s.over){room.table=start(room.cfg,match+1);return ''}
       MODES[s.id].act(s,'next','');
-    }else if(s.id==='harmony'){
-      if(!MODES.harmony.actAs(s,seat,m.a,m.v))return 'illegal';
+    }else if(joint(s)){
+      if(!MODES[s.id].actAs(s,seat,m.a,m.v))return 'illegal';
     }else{
       if(s.turn!==seat||typeof m.a!=='string'||typeof m.v!=='string'||!enabled(s,m.a,m.v))return 'illegal';
       const before=JSON.stringify(s);

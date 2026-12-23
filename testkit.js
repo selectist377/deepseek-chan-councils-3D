@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('fs'),path=require('path');
-const code=['core','voices','duel','orbit','seats','tokens','banquet','heart','harmony'].map(n=>path.join(__dirname,`src/${n}.js`)).filter(x=>fs.existsSync(x)).map(x=>fs.readFileSync(x,'utf8')).join('\n');
-const api=module.exports=Function('sound','say',code+'\nreturn {MODES,make,deck,red,suit,rank,face,val,rnd,pick,judge,evaluate,pump,shuffle,esc,pc,btn,cards,note,finish,who,judged,firstSeatWon};')(()=>{},()=>{});
+const code=['core','voices','duel','orbit','seats','tokens','banquet','heart','whispers','harmony','pursuit'].map(n=>path.join(__dirname,`src/${n}.js`)).filter(x=>fs.existsSync(x)).map(x=>fs.readFileSync(x,'utf8')).join('\n');
+const api=module.exports=Function('sound','say',code+'\nreturn {MODES,make,deck,red,suit,rank,face,val,rnd,pick,judge,evaluate,pump,shuffle,esc,pc,btn,cards,note,finish,who,judged,firstSeatWon,cast,HarmonyTalk};')(()=>{},()=>{});
 if(require.main===module){
  const {MODES,make,judge,deck}=api,assert=require('node:assert/strict');
  assert.equal(new Set(deck()).size,54);assert.equal(judge([9,34,52]).w,0);assert.equal(judge([9,35]).w,-1);assert.equal(judge([9,4,34]).r,8);assert.equal(judge([52]).w,1);

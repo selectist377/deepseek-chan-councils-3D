@@ -4,18 +4,21 @@ const RoomView=(()=>{
   const single=mode=>MODES[mode].solo||MODES[mode].max===1;
   const players=(mode,n,humans)=>single(mode)?'':
     `<label class="hn-human"><span>联机真人</span><select id="hn-humans" aria-label="联机真人">${numbers(2,n,humans,' 人')}</select></label>`;
-  function methods(){
+  // 云房服务单独部署。服务端还不认识的玩法先只开临时房，部署后把它从这里去掉。
+  const cloudPending=new Set(['pursuit']);
+  function methods(mode){
+    const wait=cloudPending.has(mode);
     return `<div class="hn-methods">
       ${btn('开临时房','!temporary','','primary hn-create hn-temp')}
-      ${btn('开云房','!create','','hn-cloud')}
-    </div><small class="hn-method-hint">临时房走加密中转，由房主发牌，请房主保持网页在前台。只邀请信任的朋友。</small>`;
+      ${btn('开云房','!create','','hn-cloud',wait)}
+    </div><small class="hn-method-hint">临时房走加密中转，由房主发牌，请房主保持网页在前台。只邀请信任的朋友。${wait?'云房要等服务端更新后才能开这一桌。':''}</small>`;
   }
   function entry(mode,last){
     const m=MODES[mode],alone=single(mode);
     return `<section class="hn-entry hn-multi" aria-label="好友房间">
       <div><span class="hn-icon" aria-hidden="true"><i>♥</i><i>♠</i></span><div><b>${alone?'观战房间':'好友联机'}</b>
       <small id="hn-seat-info">${alone?'你来玩，朋友旁观、聊天':'按链接顺序入座，房主是 1 号席'}</small></div></div>
-      ${methods()}
+      ${methods(mode)}
       ${players(mode,m.seats,2)}
       <small>${alone?'保留单人规则。':m.min!==m.max?'可在下方调整总席数。':'使用下方牌局设置。'}观战需房主同意。入座的玩家、获准观战的朋友都能聊天。</small>
       ${last?btn((last.peer?'返回临时房 · ':'返回上次的房间 · ')+HeartChannel.definition(last.mode||'heart').title,'!resume','','hn-resume'):''}
@@ -131,7 +134,7 @@ const RoomView=(()=>{
           old.getAttribute('aria-label')===next.getAttribute('aria-label')&&old.classList.contains('mini')===next.classList.contains('mini');
         if(face)next.classList.add('illustrated');
         for(const {name} of Array.from(old.attributes)){
-          if(name==='open'&&old.matches('details.hy-plans,details.hy-tips'))continue;
+          if(name==='open'&&old.matches('details.hy-plans,details.hy-tips,details.pu-log'))continue;
           if(!next.hasAttribute(name)&&!(art&&['src','loading','decoding'].includes(name)))old.removeAttribute(name);
         }
         for(const {name,value} of Array.from(next.attributes))if(old.getAttribute(name)!==value)old.setAttribute(name,value);
@@ -160,7 +163,7 @@ const RoomView=(()=>{
       ${v.previous?btn('看旋移前','!previous','','small'):''}
       ${btn(v.confirmed?'已确认，等其他席位':v.over?'同规则再来':'确认并继续',v.over?'!rematch':'!nextRound','','primary',v.confirmed)}
       <small>${v.ready} / ${v.humans} 席已确认</small></div>`:'';
-    const headline=watch?'观战席':v.phase==='play'?(v.mode==='harmony'?'同时密选':'轮到你了'):v.over?'本局结束':ready?'全席公开':'等待其他席位';
+    const headline=watch?'观战席':v.phase==='play'?(v.mode==='harmony'||v.mode==='pursuit'&&v.html.includes('data-phase="commit"')?'同时密选':'轮到你了'):v.over?'本局结束':ready?'全席公开':'等待其他席位';
     const board=fragment(v.html,!watch&&(v.phase==='play'||v.mode==='mirror'));
     const markup=`<section class="hn-board stack"><div class="hn-round-label"><b>${headline}</b>
       <small>${v.humans} 位玩家${v.n>v.humans?' · '+(v.n-v.humans)+' 位电脑':''}　/　第 ${v.match} 局</small></div>

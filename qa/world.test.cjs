@@ -7,7 +7,7 @@ const document={createElement:()=>({width:0,height:0,getContext:()=>ctx2d})};
 const context=vm.createContext({window,document,console,Math,Float32Array,Map,Set,cancelAnimationFrame(){}});
 for(const file of ['pictures','world'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/'+file+'.js'),'utf8'),context);
 const W=window.DeepseaWorld,results=[],mapShapes=new Set();
-assert.equal(Object.keys(W.SCENES).length,14);
+assert.equal(Object.keys(W.SCENES).length,15);
 const art=window.InnGallery,titles=new Set();
 assert.deepEqual(Array.from(art.rooms),Object.keys(W.SCENES));
 assert.equal(art.record('invalid','main'),null);
@@ -31,8 +31,8 @@ for(const [id,def] of Object.entries(W.SCENES)){
  for(const a of W._test.actors)assert([...a.mesh.geometry.attributes.position.array].every(Number.isFinite));
  results.push({id,...result,layout:def.layout});
 }
-assert.equal(new Set(results.map(x=>W.SCENES[x.id].name)).size,14);
-assert.equal(titles.size,42);
+assert.equal(new Set(results.map(x=>W.SCENES[x.id].name)).size,15);
+assert.equal(titles.size,45);
 assert(new Set(results.map(x=>x.faces)).size>=7,'Distinct furnishing geometry');assert(mapShapes.size>=8,'Scene-specific maps');
 W.dispose();
 console.log(JSON.stringify({scenes:results,checks:'14 scenes: finite geometry, seven unlit paper portraits with original aspect ratios, distinct furnishings, batched meshes, spawn/table/wall collisions. CPU scene construction only; no GPU render measured.'},null,2));

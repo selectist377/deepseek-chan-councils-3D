@@ -86,11 +86,6 @@
 #tc-channels small{color:#c2d4e6;line-height:1.45;font-size:12px;flex:1}
 .hy-instrument{text-align:center}
 .hy-instrument h3{font-size:clamp(14px,3vw,20px);color:#ffdc94}
-.hy-keys{display:flex;gap:3px;background:#17152a;border-radius:15px;padding:10px 8px;border-top:5px solid #b57849}
-.hy-keys .btn{flex:1;min-width:0;padding:4px 0 12px;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;position:relative;overflow:visible;letter-spacing:0;border-radius:3px 3px 8px 8px;background:linear-gradient(#dec09b,#fff1d4 64%);color:#482b37}
-.hy-keys .btn:not(:nth-child(3)):not(:nth-child(7)):not(:last-child)::after{content:'';position:absolute;right:-29%;top:-3px;z-index:1;width:52%;height:48%;background:linear-gradient(#100c21,#2a2842);border-radius:0 0 5px 5px;pointer-events:none}
-.hy-keys .btn small{color:#654254;font-size:12px}
-.hy-keys .btn.hy-hit{background:#8cede1;transform:translateY(3px)}
 @media(max-width:540px){
  #stage .hy-person{gap:5px;padding:10px 11px}
  #stage .hy-hand .pc{width:clamp(52px,16vw,79px)}

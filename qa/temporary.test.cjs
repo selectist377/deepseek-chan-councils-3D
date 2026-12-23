@@ -60,7 +60,7 @@ async function run(){
   let count=0;
   try{
     for(const mode of [...Object.keys(MODES),...Object.keys(mini)]){
-      const m=MODES[mode]||{solo:true,seats:1},humans=m.solo||m.max===1?1:mode==='guess'?9:mode==='harmony'?12:2;
+      const m=MODES[mode]||{solo:true,seats:1},humans=m.solo||m.max===1?1:mode==='guess'?9:mode==='harmony'?12:mode==='pursuit'?9:2;
       const cfg=mode==='heart'?{rounds:2,sea:'open',returned:'keep'}:
         {mode,humans,n:Math.max(m.seats,humans),rounds:m.rounds?1:0,cast:1,level:1,opt:{}};
       const owner=await net.create(cfg,true);

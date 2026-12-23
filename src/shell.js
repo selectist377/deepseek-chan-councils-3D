@@ -72,9 +72,9 @@ let persistent=true;
 const readKey=k=>{try{if(!persistent)return sessionStore.has(k)?JSON.parse(sessionStore.get(k)):null;const raw=localStorage.getItem(KEY+k);sessionStore.set(k,raw);return JSON.parse(raw)}catch{persistent=false;try{return JSON.parse(sessionStore.get(k)||'null')}catch{return null}}};
 function store(k,v){const raw=v==null?null:JSON.stringify(v);sessionStore.set(k,raw);try{if(!persistent)return false;if(raw===null)localStorage.removeItem(KEY+k);else localStorage.setItem(KEY+k,raw);return true}catch{persistent=false;return false}}
 store('probe',true);store('probe',null);
-const modeList=['night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','banquet','heart','harmony'];
-const themes=['终极追问','基础牌桌','信念对决','策略棋盘','四人组队','攻守裁判','多人筹码','多人竞猜','单人竞猜','反思手记','盲手荒宴','双人夜话','密议合奏'];
-const symbols=['☾','♥','♠','◇','♣','⚖','♦','◎','☆','✎','◈','♡','♫'];
+const modeList=['night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','banquet','heart','harmony','pursuit'];
+const themes=['终极追问','基础牌桌','信念对决','策略棋盘','四人组队','攻守裁判','多人筹码','多人竞猜','单人竞猜','反思手记','盲手荒宴','双人夜话','密议合奏','合力讨伐'];
+const symbols=['☾','♥','♠','◇','♣','⚖','♦','◎','☆','✎','◈','♡','♫','♛'];
 const prefs=readKey('prefs')||{};
 let host=cast[prefs.host]?+prefs.host:0, audio=prefs.audio!==false,music=false;
 let saved=readKey('save'), game=null, screen='home', chosen='night', covered=false, panel='', pending=null, lastFocus=null;
@@ -186,7 +186,7 @@ function help(id){
   const pages=[['guide','快速上手'],...modeList.map(x=>[x,MODES[x].title]),['changes','补充约定'],['notes','原稿 25 份'],['credit','制作与署名']];
   const guide=`<h3>先打一次经典对议</h3><p>你先执红。选 1–2 张手牌，再点「扣牌」。双方一起亮牌，红牌放一组，黑牌放一组，分别求平均并向上取整。红色均点更高，执红的人就得分。下一轮交换阵营。</p><div class="lesson">${cards([8,26,35])}<p>你出 ♥9 和 ♠A，对面出 ♠10。红方 9 点，黑方 (1 + 10) ÷ 2 向上取整为 6。你赢了。出对面的低牌，也是一种进攻。</p></div><p>经典模式只有一种颜色时该色胜，奇数张王翻转胜负，平局各得 1 分。「倾心夜」另有单色例外。单局详情可在各模式页查阅。</p><h3>终极追问怎么玩</h3><p>点「启程终极追问」直接入座。选一杯，花知识试味后可改选。把暗流交给对席，回甘和灵光留给自己。赢牌后选择扣减对方信念、补充自己的信念或限制下轮伤害。守住终极追问即可通关。</p><h3>同机多人</h3><p>在开局页调高真人数。按座次传递设备，看到自己的席号再揭开遮罩。共用一份本地存档，计时不会因离席暂停。遮罩用于避免旁观，存档未加密。</p>${game?'':btn('设置经典对议','@setup','classic','primary')}`;
   const changes=`<h3>草稿未定处的实现约定</h3><p>所有模式使用独立洗牌。指定轮数为上限，达成特殊终局可提前结束。经典、针锋相对和终极追问均可叠加扩展，连辩第二手独立裁定，牌注只随第一手。临时盾对下轮每次伤害生效。投资的恢复次数只在取牌后扣减。</p><p>共联与连接合为一项。执行方针可每轮随机，也可固定一项练习。多人按牌组和人数选用可执行的方针。明察若已无新牌，允许重示。终极追问的潮饮与纪念品是独立闯关规则。</p><p>四人组队每次队伍得分均分到两席。裁判的牌仅用于独立裁定。旋驻言棋的车、相不能越子。竞猜王不翻转，无人命中留池。单人回洗有原稿与仅不足时两种选项。筹码不足下轮最低投入时提前结算。群席全员同差且翻王时无人分池。</p><p>更多细节请切换到各模式手册，可在「原稿」逐份对照。</p>`;
-  const credit=`<h3>对议牌 · 作者声明</h3><p><b>玩法</b>　本作玩法由作者原创，欢迎自由借鉴，也允许直接使用。此许可仅限玩法，不包含音乐、立绘、文案或其他素材。</p><p><b>音乐</b>　《圣诞轻响》《星冕》《月下追击》《谐谑曲》《追忆》《逻辑的重量》均为 AI 生成音乐，禁止商用。</p><h3>原作与制作</h3><p>原项目与七席原始立绘来自 <a href="https://selectist377.github.io/deepseek-chan-councils/" target="_blank" rel="noopener noreferrer">selectist377 的《对议牌》4.5</a>。七席为 DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok。人物形象及鲸鱼标志的权利归原作者所有。</p><p>牌规依据项目 4.5.2 规则及《未完成规则》25 份原稿。此版独立编写十三种对局、终极追问三幕、十四间 Three.js 三维厅室、剧情物品、教程界面与六首酒馆原声，另收录《圣诞轻响》专辑六曲。${window.DEEPSEA_MEDIA?'站点按需载入立绘、手册和配乐，存档只保存在本机浏览器。':'所有图片及规则内置，仅打开上方项目链接时需要网络。'}</p>`;
+  const credit=`<h3>对议牌 · 作者声明</h3><p><b>玩法</b>　本作玩法由作者原创，欢迎自由借鉴，也允许直接使用。此许可仅限玩法，不包含音乐、立绘、文案或其他素材。</p><p><b>音乐</b>　《圣诞轻响》《星冕》《月下追击》《谐谑曲》《追忆》《逻辑的重量》均为 AI 生成音乐，禁止商用。</p><h3>原作与制作</h3><p>原项目与七席原始立绘来自 <a href="https://selectist377.github.io/deepseek-chan-councils/" target="_blank" rel="noopener noreferrer">selectist377 的《对议牌》4.5</a>。七席为 DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok。人物形象及鲸鱼标志的权利归原作者所有。</p><p>牌规依据项目 4.5.2 规则及《未完成规则》25 份原稿。此版独立编写十四种对局、终极追问三幕、十五间 Three.js 三维厅室、剧情物品、教程界面与六首酒馆原声，另收录《圣诞轻响》专辑六曲。${window.DEEPSEA_MEDIA?'站点按需载入立绘、手册和配乐，存档只保存在本机浏览器。':'所有图片及规则内置，仅打开上方项目链接时需要网络。'}</p>`;
   const notes=id==='notes'?`<p>保留重复版本，方便按原文件名查阅。</p>`+DRAFTS.map(([path,t],i)=>`<details><summary>${i+1}. ${esc(path)}</summary><p class="draft">${esc(t)}</p></details>`).join(''):'';
   show('help','玩法手册',`<label class="lookup">章节<select id="chapter">${options(pages,id)}</select></label><article>${MODES[id]?.help||({changes,credit,notes})[id]||guide}</article>`,'manual');
 }
@@ -194,11 +194,13 @@ function gallery(k){
   const [id,label,tag]=cast[k];
   const controls=[['idle','待机'],['guess','猜牌'],['smile','笑眼'],['original','原画']];
   const previous=overlay.querySelector('.gallery')?.dataset.pose;
-  const pose=controls.some(x=>x[0]===previous)?previous:'idle';
-  const tabs=controls.map(([key,title])=>`<button type="button" data-a="@pose" data-v="${key}" aria-pressed="${key===pose}">${title}</button>`).join('');
+  const clips=[['hello','招呼'],['love','心动'],['shy','害羞'],['angry','生气'],['bravo','喝彩'],['idea','灵光'],['nap','打盹'],['dance','摇摆'],['play','出牌'],['cake','蛋糕'],['duck','小黄鸭'],['tomato','番茄'],['egg','鸡蛋'],['glass','泼水']];
+  const pose=[...controls,...clips].some(x=>x[0]===previous)?previous:'idle';
+  const [tabs,strip]=[controls,clips].map(list=>list.map(([key,title])=>`<button type="button" data-a="@pose" data-v="${key}" aria-pressed="${key===pose}">${title}</button>`).join(''));
   show('gallery',`${label} · ${tag}`,`<div class="gallery" data-pose="${pose}" data-cue="preview">
     <img data-art="${id}" alt="${label} 完整立绘" draggable="false">
     <div class="cast-tabs" role="group" aria-label="选择立绘动作">${tabs}</div>
+    <div class="cast-clips" role="group" aria-label="选择表情动图">${strip}</div>
     ${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}
   </div>`,'artbook');
 }

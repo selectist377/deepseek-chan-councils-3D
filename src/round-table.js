@@ -105,6 +105,12 @@ window.RoundTable = (() => {
       return {value:InnCards.fromLabel(label),selected:node.getAttribute('aria-pressed')==='true',
         button:allow&&node.matches('button[data-a]')?node:null};
     };
+    if(info.mode==='pursuit'){
+      // 手边只放本席可见的牌，桌心放正在结算的那组对决。
+      if(info.me>=0)for(const n of el.querySelectorAll('.pu-act>.hand .pc'))if(hand.length<10)hand.push(pick(n,true));
+      for(const n of el.querySelector('.pu-duel')?.querySelectorAll('.pc')||[])middle.push(pick(n,false));
+      return {hand,middle,cells:[],cups:[]};
+    }
     const candidates=Array.from(el.querySelectorAll('.pc[aria-label]')).filter(n=>
       !n.closest('.sea-grid,.sea-preview,.smallpool,[hidden],details:not([open]),.court-shelf,.tc-dialog'));
     const clickable=candidates.filter(n=>n.matches('button[data-a]')&&!n.closest('.scores'));
@@ -167,17 +173,20 @@ window.RoundTable = (() => {
       shortcuts.set(copy,source);groups[group].append(copy);
     }
     const commands=[...board.querySelectorAll('button[data-a]')].filter(b=>
-      /^(seal|vote|ok|clear|move|stake|pledge|next|!nextRound|!rematch|!again|!previous|special|draw|confirm|preview|drink|peek|buy|num|side|pass|bid|keep|replace|withdraw|swap|passSwap)$/.test(b.dataset.a)&&!b.closest('details,[hidden]'));
+      /^(seal|vote|ok|clear|move|stake|pledge|next|!nextRound|!rematch|!again|!previous|special|draw|confirm|preview|drink|peek|buy|num|side|pass|bid|keep|replace|withdraw|swap|passSwap|deed|spark|aim|answer|trust|encore|link)$/.test(b.dataset.a)&&!b.closest('details,[hidden]'));
     const extras=visible.middle.filter(c=>c.button);
     const form=board.querySelector('.heart-letter,.heart-sea,input#heart-question');
     if(!commands.length&&!extras.length&&!form)return;
     const title=board.querySelector('.felt h2,.heart-box h2,.heart-box h3,.orbitBox h3,.panel h2,.panel h3');
     const line=document.createElement('div');line.className='rt-state';
+    const duel=info.mode==='pursuit'&&!info.reveal&&board.querySelector('.pu-duel:not(.pu-brief) .pu-mid');
     const caption=document.createElement('span');
     const pot=info.mode==='salon'&&!info.reveal&&visible.hand[0];
     const publicFaces=visible.middle.filter(c=>c.value>=0).map(c=>face(c.value)).join(' ');
     if(pot)caption.textContent='公共牌 '+publicFaces+'　·　你的暗牌 '+(pot.value<0?'暗置':face(pot.value));
     else caption.textContent=title?.textContent?.trim().slice(0,44)||(info.reveal?'本轮亮牌 · '+publicFaces:'本席行动');
+    if(info.mode==='pursuit')caption.textContent=duel?[...duel.children].map(n=>n.textContent).join(' · '):
+      (title?.textContent||'')+' · '+(board.querySelector('.pu-act>p')?.textContent||(info.reveal?'确认后进入下一轮':'')).slice(0,30);
     const hyHeader=()=>[board.querySelector('.hy-id b')?.textContent,board.querySelector('.hy-proposal b')?.textContent,title?.textContent.trim()].filter(Boolean).join(' · ');
     if(info.mode==='harmony'&&!info.reveal)caption.textContent=hyHeader();
     const clock=title?.querySelector('#clock');
@@ -298,7 +307,11 @@ window.RoundTable = (() => {
         return;
       }
       updateTip('正在发送给 '+selected().name+'…');
-    }else if(!social.perform(session.me,target,kind,arg,false,++lastSeq))return;
+    }else{
+      const smart=InnBrain.handles(game,target);
+      if(!social.perform(session.me,target,kind,arg,false,++lastSeq,smart))return;
+      if(smart)InnBrain.poked(game,target,kind,arg);
+    }
     until=performance.now()+RoundSocial.cooldown;seatTimers.set(session.me,until);setLock();
   }
   function quietButton(){
@@ -423,11 +436,21 @@ window.RoundTable = (() => {
   function track(s,from,phase,action,bot){
     if(!enabled||!scene||s!==game||from<0||!Number.isInteger(from))return;
     if(s.id==='harmony'&&(phase!=='commit'||s.turn>=0||!s.outcome))return;
+    if(s.id==='pursuit'){
+      // 扣牌只在全员交齐后播一次，避免从动画看出谁先想好了。
+      if(phase==='commit'&&s.phase!=='commit'&&!actionList.length)actionList.push(...s.order.concat(s.boss).slice(0,12));
+      return;
+    }
     if(s.id==='harmony'){actionList.push(...s.outcome.shown.flatMap((c,k)=>c==null?[]:[k]));return}
     if(bot||(s.turn!==from||s.phase!==phase)&&!/^(select|mark|draft|talk|chat|answer|ask|skip|say|undo|hint|next|again|previous)$/.test(action)){
       if(actionList.at(-1)!==from&&actionList.length<12)actionList.push(from);
     }
   }
+  // 接入 API 的角色说话、做表情和扔道具都走这里。返回假表示当前没有 3D 牌桌。
+  const onStage=()=>!!scene&&!online&&!suspended;
+  function speak(seat,text){if(!onStage())return false;if(!quiet)scene.talk(seat,text.length>26?text.slice(0,25)+'…':text,3600);return true}
+  function mood(seat,name){if(!onStage())return false;if(!quiet)scene.react(seat,name,2400);return true}
+  function toss(from,to,item){if(!onStage())return false;if(!quiet)social.perform(from,to,'item',item,true,0,true);return true}
   function connect(s){
     leave();
     online=s;manual=typeof s.prefer3d==='boolean'?s.prefer3d:valid(s.salon3d)||enabled;
@@ -455,9 +478,10 @@ window.RoundTable = (() => {
     const actions=[];
     if(previous&&previous.match===info.match&&previous.round===info.round&&!previous.reveal){
       if(mode==='harmony'&&info.reveal){for(const el of root.querySelectorAll('.hy-open'))if(el.querySelector('.pc'))actions.push(parseInt(el.querySelector('small').textContent,10)-1)}
-      if(mode!=='harmony'&&previous.turn>=0&&previous.turn!==info.turn)actions.push(previous.turn);
+      if(mode==='pursuit'&&previous.phase==='play'&&info.phase!=='play')actions.push(...info.seats.map(s=>s.seat));
+      if(mode!=='harmony'&&mode!=='pursuit'&&previous.turn>=0&&previous.turn!==info.turn)actions.push(previous.turn);
       if(!v.mode&&info.reveal)actions.push(0,1);
-      if(mode!=='harmony'&&v.mode&&cfg.n>cfg.humans&&previous.step!=null&&v.step!=null&&v.step>previous.step+1){
+      if(mode!=='harmony'&&mode!=='pursuit'&&v.mode&&cfg.n>cfg.humans&&previous.step!=null&&v.step!=null&&v.step>previous.step+1){
         for(let i=cfg.humans;i<cfg.n;i++)actions.push(i);
       }
     }
@@ -536,6 +560,6 @@ window.RoundTable = (() => {
       case 'item':case 'mood':case 'word':return emit(rt,rt==='word'?Number(arg):arg);
     }
   });
-  return {setup,setOrigin,syncHost,syncLocks,local,track,leave,connect,network,messages,hint,valid,
+  return {speak,mood,toss,setup,setOrigin,syncHost,syncLocks,local,track,leave,connect,network,messages,hint,valid,
     get enabled(){return enabled},get state(){return scene?{...scene.stats(),room:session.room,me:session.me,target,quiet}:null}};
 })();

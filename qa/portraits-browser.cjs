@@ -203,7 +203,9 @@ async function testSlowPose(browser,url){
     release();
     await p.waitForSelector('.gallery[data-playing="guess"]');
     await singleLayer(p,'.gallery');
-    await p.waitForSelector('.gallery .cast-live',{state:'detached'});
+    // 立绘册里循环播放，隔过一整段仍在原位，不会留下静止画面。
+    await p.waitForTimeout(3100);
+    assert.equal(await p.locator('.gallery .cast-live').count(),1);
     await singleLayer(p,'.gallery');
     // 部分浏览器图片已经可见，decode() 仍报告失败。静态表情也须保持单层。
     await p.evaluate(()=>{HTMLImageElement.prototype.decode=()=>Promise.reject(new Error('模拟解码失败'))});
@@ -262,7 +264,7 @@ async function testFallbacks(browser,url){
   const poster=p.locator('#hero .figure img[data-art]');
   await p.waitForFunction(()=>{
     const img=document.querySelector('#hero .figure img[data-art]');
-    return img.currentSrc.includes('/chatgpt/thumb.webp')&&img.naturalWidth>0;
+    return img.currentSrc.startsWith('data:image/')&&img.naturalWidth>0;
   });
   await singleLayer(p,'#hero .figure');
   releasePoster();

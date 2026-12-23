@@ -25,7 +25,7 @@ function choose(view){
     else if(find('card'))move=!html.includes('aria-pressed="true"')?find('card'):open[0];
     else move=primary?ready.find(x=>x.tag.includes('空位')):ready.find(x=>!x.tag.includes('空位'));
   }else{
-    move=find('seal')||find('vote','yes')||find('ok')||find('drink')||find('cup')||find('skip')||find('answer')||find('trust')||find('fight')||
+    move=find('seal')||find('vote','yes')||find('ok')||find('drink')||find('cup')||find('skip')||find('answer')||find('trust')||find('fight')||find('deed')||find('spark')||find('encore')||find('ask')||
       find('invest')||find('link','0')||find('again','0')||find('gift')||find('boon')||find('take')||find('keep')||
       find('draw')||find('next')||find('move','追证')||find('bid')||find('side')||plain('select')||plain('card');
   }
@@ -37,7 +37,7 @@ async function run(){
   let total=0;
   try{
     for(const item of [...Object.keys(MODES).filter(k=>k!=='heart').map(mode=>({mode})),
-        {mode:'team',humans:4},{mode:'guess',humans:9},{mode:'harmony',humans:12},{mode:'salon',humans:6},{mode:'referee',humans:3},
+        {mode:'team',humans:4},{mode:'guess',humans:9},{mode:'harmony',humans:12},{mode:'pursuit',humans:9},{mode:'pursuit',humans:3,opt:{boss:'me',balance:'even',policy:'random',ask:'1',again:'1',bet:'1'}},{mode:'salon',humans:6},{mode:'referee',humans:3},
         {mode:'duel',humans:1,opt:{trial:'1'}},{mode:'team',humans:2,fill:true}]){
       const {mode}=item,m=MODES[mode],id=token(16),access=token(32),observer=token(32);
       const humans=item.humans||(m.solo||m.max===1?1:2),players=Array.from({length:humans},()=>token(32));
@@ -87,9 +87,11 @@ async function run(){
         const publicView=(await poll(observer)).view;
         assert(!JSON.stringify(publicView).includes('data-a="select"')&&!publicView.notes&&!publicView.current);
         assert.equal(inputs(publicView.html).length,0,mode+' 观众收到了操作按钮');
-        if(publicView.turn>=0&&!['salon','mirror','orbit'].includes(mode)){
+        if(publicView.turn>=0&&!['salon','mirror','orbit','pursuit'].includes(mode)){
           assert(!publicView.html.includes('class="pc ')||publicView.html.includes('verdict'),mode+' 未揭示就出现牌面');
         }
+        // 暗扣和押注时桌面只能有已公开过的牌；尚未开战的首个暗扣阶段一张牌面都不该出现。
+        if(mode==='pursuit'&&publicView.html.includes('data-phase="commit"')&&!publicView.html.includes('pu-duel')&&!publicView.html.includes('pu-open'))assert(!publicView.html.includes('class="pc '));
         if(view.turn<0){
           const next={a:'next',match:view.match,step:view.step};
           for(const player of players)view=(await send(player,'move',{move:next})).view;

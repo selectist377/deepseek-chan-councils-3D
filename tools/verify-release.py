@@ -194,7 +194,8 @@ def verify_offline():
     require('type="image/webp" id="cast-' not in page, '网页不应内嵌立绘动画')
     for actor in (ORIGINAL_IMAGES.keys() - {'whale-logo'}) | {'user'}:
         for pose in ('idle', 'guess', 'smile', 'love', 'angry', 'bravo', 'play',
-                     'tomato', 'egg', 'cake', 'glass', 'duck'):
+                     'tomato', 'egg', 'cake', 'glass', 'duck',
+                     'hello', 'shy', 'idea', 'nap', 'dance'):
             path = f'characters/reactions/{actor}/{pose}.gif'
             data = (ROOT / path).read_bytes()
             require(data.startswith(b'GIF89a') and data.count(b'\x21\xf9\x04') >= 8,
@@ -240,6 +241,7 @@ def verify_offline():
             require(digest(archive.read(entry)) == checksum == file_digest(ROOT / name),
                     '打包文件未更新 ' + name)
         require(set(motions) <= names, '源码包缺少立绘')
+        require('whale-night/src/saloon.css' in names, '源码包缺少酒馆样式 saloon.css')
         require('whale-night/docs/Fenghua-Heyun.pdf' in names, '源码包缺少风华合韵手册')
         require(len(names) == len(archive.namelist()) == len(rows) + 1 and
                 names == set(archive.namelist()), '清单条目不匹配')
