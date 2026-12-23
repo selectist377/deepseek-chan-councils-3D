@@ -77,10 +77,12 @@ async function run(){
       await h.reload({waitUntil:'domcontentloaded'});
       await wait(h,'#hn-cards');
       await wait(h,'#hn-seats[data-states="'+all+'"]');
-      await g.click('.tc-toggle');await g.fill('#tc-input','接着玩');await g.click('#tc-send');
-      await h.click('.tc-toggle');await wait(h,'#tc-feed p:text-is("接着玩")');
-      for(const p of [g,h])await p.click('[data-chat="close"]');
-      console.log('房主刷新后同一席位继续收发');
+      if(!process.argv.includes('--quick')){
+        await g.click('.tc-toggle');await g.fill('#tc-input','接着玩');await g.click('#tc-send');
+        await h.click('.tc-toggle');await wait(h,'#tc-feed p:text-is("接着玩")');
+        for(const p of [g,h])await p.click('[data-chat="close"]');
+        console.log('房主刷新后同一席位继续收发');
+      }else console.log('测试房主刷新后立即解散');
     }
     await click(h,'exit');await click(h,'leave');await wait(h,'.heart-home');
     for(const p of pages.slice(1))if(!p.isClosed())await wait(p,'text=对方已离开');

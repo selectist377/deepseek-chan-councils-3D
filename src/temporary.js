@@ -223,7 +223,37 @@ const TemporaryRoom=(()=>{
       if(body.ended||body.paused)await finalSend(to,cipher,line);
       else send(to,cipher,line);
     }
+    // 刷新后，来宾可能还没发出新心跳。单独记住近期的回信地址，只用于暂离和结束通知。
+    // 回信标识不参与新连接的请求验证，旧操作包不能在恢复的牌桌上重放。
+    function remember(p){
+      if(closing||closed)return;
+      const now=Date.now(),all=s.contacts||[],prev=all.find(x=>x.pub===p.pub);
+      if(p.member&&prev?.tag===p.challenge&&prev.line===p.line&&now-prev.at<15000)return;
+      if(!p.member&&!prev)return;
+      const recent=all.filter(x=>x.pub!==p.pub&&now-x.at<180000);
+      if(p.member)recent.push({pub:p.pub,tag:p.challenge,line:p.line,at:now});
+      s.contacts=recent.slice(-40);persist();
+    }
+    async function notifyMembers(kind,except){
+      const targets=(s.contacts||[]).filter(x=>x.pub!==except?.pub&&isPub(x.pub)&&Date.now()-x.at<180000);
+      // 首条线路一旦就绪即可恢复牌桌。若其他来宾使用的线路仍在握手，短暂等它接通。
+      const needed=lines.filter(l=>!live(l)&&l.connecting&&targets.some(x=>x.line===l.i));
+      if(needed.length){
+        let timer;
+        await Promise.race([Promise.allSettled(needed.map(l=>l.connecting)),
+          new Promise(resolve=>{timer=setTimeout(resolve,4500)})]);
+        clearTimeout(timer);
+      }
+      await Promise.allSettled(targets.map(async x=>{
+        const secret=peers.get(x.pub)?.secret||await shared(privateKey,x.pub);
+        const to=reply(x.pub);
+        const body=await seal(secret,to,{[kind]:x.tag,...(kind==='ended'?{closedRoom:s.id}:{})});
+        // 最后一帧不再有下一次心跳补发，覆盖来宾在此期间换线的情况。
+        await Promise.all(lines.filter(live).map(l=>finalSend(to,body,l.i)));
+      }));
+    }
     async function broadcast(kind,except){
+      if(kind!=='change')return notifyMembers(kind,except);
       const list=[...peers.values()].filter(p=>p!==except&&p.member&&Date.now()-p.seen<120000);
       await Promise.allSettled(list.map(p=>tell(p,{[kind]:p.challenge,rev:lastRev})));
     }
@@ -262,6 +292,7 @@ const TemporaryRoom=(()=>{
         if(closed)return;
         if(!result.error)p.member=result.role!=='left';
         else if(['denied','removed','unauthorized','disabled','closed'].includes(result.error))p.member=false;
+        remember(p);
         p.answer=await seal(p.secret,reply(from),{seq:msg.seq,challenge:p.challenge,result});
         if(closing){
           await finalSend(reply(from),p.answer,line);
@@ -272,7 +303,7 @@ const TemporaryRoom=(()=>{
     async function receiveAnswer(text,line){
       const msg=await read(guestKey,listen,text);
       if(closed||!msg)return;
-      if(challenge&&msg.ended===challenge)return ended();
+      if(msg.closedRoom===s.id||challenge&&msg.ended===challenge)return ended();
       if(challenge&&msg.paused===challenge){rejectPending();paused?.();return}
       if(challenge&&msg.change===challenge&&Number.isSafeInteger(msg.rev)&&msg.rev>lastRev){
         lastRev=msg.rev;nudge();return;

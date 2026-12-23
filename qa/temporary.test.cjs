@@ -86,8 +86,10 @@ async function run(){
       assert.equal((await viewer.send('chat',{nonce:token(16),text:'尚未入座'})).error,'unauthorized');
       const key=(await host.send('sync')).people[0].key;
       await host.send('review',{key,action:'allow'});
+      const members=[];
       const guests=await Promise.all(Array.from({length:humans-1},async()=>{
         const s=await net.join(info),g=await connect(s);
+        members.push(s);
         const reply=await g.send('join',{access});
         assert.ok(reply.seat>0&&reply.role==='player'&&!reply.people&&!s.desk&&!s.own);
         return g;
@@ -125,8 +127,15 @@ async function run(){
       }
       assert.equal((await host.send('review',{key,action:'remove'})).count,0);
       assert.equal((await viewer.send('sync')).error,'removed');
+      if(mode==='guess'){
+        // 九人桌房主刷新后立即结束，八位来宾都还没有发出刷新后的首次心跳。
+        const recovered=JSON.parse(JSON.stringify(owner));
+        host.close();host=await connect(recovered);
+        await host.send('sync');
+      }
       assert.equal((await host.send('leave')).role,'left');
-      await delay(4);
+      for(let i=0;i<50&&members.some(p=>!closed.has(p));i++)await delay(4);
+      assert.ok(members.every(p=>closed.has(p)),mode+' 来宾没有收到结束通知');
       rooms.splice(0).forEach(x=>x.close());
       assert.equal(wire.clients.size,0);
       count++;
