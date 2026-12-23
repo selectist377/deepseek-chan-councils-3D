@@ -337,7 +337,7 @@ window.DeepseaPortraits=(()=>{
   window.addEventListener('pagehide',()=>{stop();cache.clear();bytesCached=0});
   window.addEventListener('pageshow',sync);
   return {mount,sync,configure,preview,staticArt,expression,world,stopWorld,
-    get state(){return {mode:blocked()?'still':light()?'lite':'wide',
+    get state(){return {mode:blocked()?'still':light()?'lite':'wide',preference,
       action:active?.world?'world':active?.action||'',ready:!!active?.ready,
       actor:active?.world?.id||active?.host?.querySelector('img[data-art]')?.dataset.art||'',
       cachedBytes:bytesCached}}

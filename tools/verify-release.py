@@ -158,8 +158,8 @@ def verify_offline():
     require(html == (ROOT / '对议牌.html').read_bytes(), '游戏文件不一致')
     assets = {}
     for item in re.finditer(
-        rb'<script type="(?:application/octet-stream|audio/ogg|audio/mpeg|image/jpeg|image/webp)" '
-        rb'id="((?:shot|music|art|cast)-[^"]+)">([^<]+)</script>', html
+        rb'<script type="(?:application/octet-stream|audio/ogg|audio/mpeg|image/jpeg|image/webp|image/gif)" '
+        rb'id="((?:shot|music|art|cast|react|detail)-[^"]+)">([^<]+)</script>', html
     ):
         key = item[1].decode()
         require(key not in assets, '重复资源 ' + key)
@@ -192,6 +192,26 @@ def verify_offline():
             if not pose.endswith('-wide'):
                 expected[f'cast-{actor}-{pose}'] = checksum
     require('type="image/webp" id="cast-' not in page, '网页不应内嵌立绘动画')
+    for actor in (ORIGINAL_IMAGES.keys() - {'whale-logo'}) | {'user'}:
+        for pose in ('idle', 'guess', 'smile', 'love', 'angry', 'bravo', 'play',
+                     'tomato', 'egg', 'cake', 'glass', 'duck'):
+            path = f'characters/reactions/{actor}/{pose}.gif'
+            data = (ROOT / path).read_bytes()
+            require(data.startswith(b'GIF89a') and data.count(b'\x21\xf9\x04') >= 8,
+                    '表情缺少动画帧 ' + path)
+            checksum = digest(data)
+            motions['whale-night/' + path] = checksum
+            expected[f'react-{actor}-{pose}'] = checksum
+            require(path + '?v=' + checksum[:10] in page, '网页未引用当前表情 ' + path)
+            if actor != 'user':
+                sheet = f'characters/reactions/{actor}/{pose}.webp'
+                frame_data = (ROOT / sheet).read_bytes()
+                require(frame_data[8:12] == b'WEBP', '特写帧图格式错误 ' + sheet)
+                key = digest(frame_data)
+                motions['whale-night/' + sheet] = key
+                expected[f'detail-{actor}-{pose}'] = key
+                require(sheet + '?v=' + key[:10] in page, '特写帧图版本错误 ' + sheet)
+    require('type="image/gif" id="react-' not in page, '网页不应内嵌表情动画')
     require(assets == expected, '内嵌资源与源文件不一致')
     with zipfile.ZipFile(RELEASES / 'Councils-v2-Offline.zip') as archive:
         require(archive.testzip() is None, '离线 ZIP 损坏')

@@ -105,5 +105,5 @@ const CourtArt=(()=>{
       <div class="row">${btn(on?'已用七席花牌 · 换成素面':'对局中使用七席花牌','@courtSkin',index,'small')}</div>
      </div>`,'court-modal');
   }
-  return {mount,toggle,album,get on(){return on}};
+  return {mount,toggle,album,pips,design:c=>cards.find(row=>row[0]===c),get on(){return on}};
 })();

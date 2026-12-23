@@ -46,14 +46,24 @@ const HeartChannel=(()=>{
     return legacy.load(id);
   }
   try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&valid(k.slice(prefix.length),22))load(k.slice(prefix.length))}catch{}
-  function invite(s){
+  function baseInvite(s){
     if(s.peer)return TemporaryRoom.invite(s);
     if(s.version===3)return location.origin+location.pathname+'#play=3.'+s.mode+'.'+s.id+'.'+s.secret;
     if(s.version!==2)return legacy.invite(s);
     return location.origin+location.pathname+'#heart=2.'+s.id+'.'+s.secret;
   }
-  const watchInvite=s=>s.peer?TemporaryRoom.invite(s,true):location.origin+location.pathname+(s.version===3?'#watch=3.'+s.mode+'.':'#watch=2.')+s.id;
+  const theme=s=>globalThis.RoundTable?.valid(s.salon3d)?'.rt-'+s.salon3d:'';
+  const invite=s=>baseInvite(s)+theme(s);
+  const watchInvite=s=>(s.peer?TemporaryRoom.invite(s,true):location.origin+location.pathname+(s.version===3?'#watch=3.'+s.mode+'.':'#watch=2.')+s.id)+theme(s);
   function invitation(hash){
+    // 可选的厅室名仅用于显示。原始邀请仍走各版本各自的完整校验。
+    const suffix=/\.rt-([a-z]{1,12})$/.exec(hash);
+    if(!suffix)return parseInvitation(hash);
+    if(!globalThis.RoundTable?.valid(suffix[1]))return null;
+    const info=parseInvitation(hash.slice(0,suffix.index));
+    return info&&info.version>=2?{...info,salon3d:suffix[1]}:null;
+  }
+  function parseInvitation(hash){
     const fields=hash.slice(1).split('.');
     if(fields[0].endsWith('=4'))return TemporaryRoom.invitation(fields,valid,isMode);
     if(fields[0]==='heart=1')return legacy.invitation(hash);
@@ -70,6 +80,7 @@ const HeartChannel=(()=>{
   const identity=(id,seat)=>({version:2,id,seat,token:encode(random(32)),until:Date.now()+7200000,started:false});
   async function create(cfg,temporary=false){
     return {...identity(encode(random(16)),0),secret:encode(random(32)),cfg,
+      ...globalThis.RoundTable?.hint(cfg.mode||'heart'),
       ...(temporary?await TemporaryRoom.create():{}),
       ...(isMode(cfg.mode)?{version:3,mode:cfg.mode}:{})};
   }
@@ -81,18 +92,18 @@ const HeartChannel=(()=>{
   async function join(info){
     if(![2,3].includes(info.version))return legacy.join(info);
     if(info.watchOnly||!valid(info.secret,43))throw Error('需要玩家邀请链接');
-    return saved(info)||{...identity(info.id,1),version:info.version,mode:info.mode,peer:info.peer,secret:info.secret};
+    return saved(info)||{...identity(info.id,1),version:info.version,mode:info.mode,peer:info.peer,secret:info.secret,salon3d:info.salon3d};
   }
   async function watch(info,label){
     if(![2,3].includes(info.version)||!valid(info.id,22))throw Error('需要有效观战链接');
-    return saved(info)||{...identity(info.id,info.version===3?-1:2),version:info.version,mode:info.mode,peer:info.peer,label};
+    return saved(info)||{...identity(info.id,info.version===3?-1:2),version:info.version,mode:info.mode,peer:info.peer,label,salon3d:info.salon3d};
   }
   function connect(s,events){
     if(![2,3].includes(s.version))return legacy.connect(s,events);
     const observer=spectator(s);
     let since=-1;
     let active=true,busy=false,connected=false,networkOK=false,lockRelease,key,initial;
-    let seq=0,job=null,ctl,timer,failures=0,oldView='',lastPublic='',currentView=null;
+    let seq=0,job=null,queuedMove=null,ctl,timer,failures=0,oldView='',lastPublic='',currentView=null;
     let persistent=true,watching=false,leaving=false,waitingSince=0,manual=false;
     let transport,dirty=false,hostPaused=false;
     const lostState=()=>!navigator.onLine?'offline':hostPaused?'paused':'reconnecting';
@@ -217,7 +228,7 @@ const HeartChannel=(()=>{
       try{
         const data=await request(task,ctl);
         if(!active||num!==seq)return;
-        if(task===job)job=null;
+        if(task===job){job=queuedMove;queuedMove=null}
         failures=0;hostPaused=false;
         if(data.error){
           // 房主发出了链接，但建房请求可能仍在路上。只为尚未入座的访客短暂等候。
@@ -262,7 +273,12 @@ const HeartChannel=(()=>{
       if(!busy)schedule(0);
     }
     function enqueue(data){
-      if(!active||!s.started||!networkOK||job||leaving||observer&&(!watching||data.op!=='chat'))return false;
+      if(!active||!s.started||!networkOK||leaving||observer&&(!watching||data.op!=='chat'))return false;
+      // 互动回包比手指慢时，不丢掉紧接着的那次出牌，也不重复提交。
+      if(job){
+        if(job.op!=='chat'||queuedMove||data.op!=='move')return false;
+        queuedMove=data;return true;
+      }
       if(busy){seq++;ctl?.abort();busy=false}
       job=data;schedule(0);return true;
     }

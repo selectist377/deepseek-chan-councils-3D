@@ -303,6 +303,7 @@ const Deepsea=(()=>{
   if(screen==='world'){if(World?.supported)World.activate?.(locationId);root.className='world';root.innerHTML=worldHUD();mountImages(root);bindJoystick()}else{old.render(top);if(game){root.querySelector('.table-top')?.insertAdjacentHTML('beforeend',btn('离桌走动','@leave','','small'));root.querySelector('.companion')?.classList.add('paper-companion');}}
   TableChat.attach();root.classList.toggle('heart-active',game?.id==='heart');
   if(screen==='setup')syncRules();else if(game&&screen==='play')decorateTable();
+  window.RoundTable?.local(game,screen,covered);
   syncScene();
  };
  show=function(...args){
@@ -606,8 +607,8 @@ const Deepsea=(()=>{
  // 行动与电脑回合都可能改变议点/信念，分别比较前后状态，合并进同一批浮字。
  for(const id of Object.keys(MODES)){
   const m=MODES[id],act0=m.act;if(typeof act0!=='function')continue;
-  m.act=function(s,...args){const before=fxSnap(s);const out=act0.apply(this,[s,...args]);queueFx(s,before);return out};
-  const bot0=m.bot;if(typeof bot0==='function')m.bot=function(s,...args){const before=fxSnap(s);const out=bot0.apply(this,[s,...args]);queueFx(s,before);return out};
+  m.act=function(s,...args){const from=s.turn,phase=s.phase,before=fxSnap(s);const out=act0.apply(this,[s,...args]);queueFx(s,before);window.RoundTable?.track(s,from,phase,args[0],false);return out};
+  const bot0=m.bot;if(typeof bot0==='function')m.bot=function(s,...args){const from=s.turn,phase=s.phase,before=fxSnap(s);const out=bot0.apply(this,[s,...args]);queueFx(s,before);window.RoundTable?.track(s,from,phase,args[0],true);return out};
  }
  function decorateTable(){
   if(!game)return;const play=root.querySelector('.play');
@@ -815,7 +816,7 @@ const Deepsea=(()=>{
    case '@tourskip':return nextTour(true);
    case '@tourback':if(tour){tour.index=Math.max(0,tour.index-1);tourView()}return;
    case '@resume':if(saved){locationId=saved.id;sceneKey=''}break;
-   case '@setup':if(!MODES[v])return;locationId=v;sceneKey='';break;
+   case '@setup':if(!MODES[v])return;window.RoundTable?.setOrigin(screen==='world'?locationId:v);locationId=v;sceneKey='';break;
   }
   return old.route(a,v)
  };

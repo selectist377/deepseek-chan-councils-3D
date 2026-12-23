@@ -110,6 +110,42 @@ const RoomView=(()=>{
     }
     animate();
   }
+  // 只在同一席的连续快照之间更新差异。来自房间的 HTML 先通过 fragment 白名单，
+  // 确保在复用按钮时也能撤掉上个回合的动作、选中标记、牌值和临时锁。
+  function updateTree(parent,fresh) {
+    let old=parent.firstChild;
+    for(const next of Array.from(fresh.childNodes)){
+      if(!old){parent.append(next);continue}
+      const after=old.nextSibling;
+      const swap=old.nodeType!==next.nodeType||old.nodeName!==next.nodeName||
+        old.nodeType===1&&(old.id!==next.id||old.classList[0]!==next.classList[0]||
+        old.matches('input,textarea,select,svg')||old.dataset.art!==next.dataset.art);
+      if(swap){old.replaceWith(next)}
+      else if(old.nodeType===3){
+        if(old.data!==next.data)old.data=next.data;
+      }else if(old.nodeType===1&&!old.isEqualNode(next)){
+        // 相同头像和已加载的花牌插画不会被心跳、确认数和按钮状态打断。
+        const art=old.matches('img[data-art][src]');
+        const face=old.matches('.pc.illustrated[data-court]')&&old.dataset.court===next.dataset.court&&
+          old.getAttribute('aria-label')===next.getAttribute('aria-label')&&old.classList.contains('mini')===next.classList.contains('mini');
+        if(face)next.classList.add('illustrated');
+        for(const {name} of Array.from(old.attributes)){
+          if(!next.hasAttribute(name)&&!(art&&['src','loading','decoding'].includes(name)))old.removeAttribute(name);
+        }
+        for(const {name,value} of Array.from(next.attributes))if(old.getAttribute(name)!==value)old.setAttribute(name,value);
+        if(!art&&!face)updateTree(old,next);
+      }
+      old=after;
+    }
+    while(old){const after=old.nextSibling;old.remove();old=after}
+  }
+  function updateBox(box,markup,reuse,content=null){
+    const t=document.createElement('template');
+    t.innerHTML=markup;
+    if(content)t.content.querySelector('#hn-cards').append(content);
+    if(reuse)updateTree(box,t.content);
+    else box.replaceChildren(t.content);
+  }
   function draw(s,v,before){
     stop();
     const box=id('hn-body'),watch=HeartChannel.spectator(s);
@@ -124,11 +160,12 @@ const RoomView=(()=>{
       <small>${v.ready} / ${v.humans} 席已确认</small></div>`:'';
     const headline=watch?'观战席':v.phase==='play'?'轮到你了':v.over?'本局结束':ready?'全席公开':'等待其他席位';
     const board=fragment(v.html,!watch&&(v.phase==='play'||v.mode==='mirror'));
-    box.innerHTML=`<section class="hn-board stack"><div class="hn-round-label"><b>${headline}</b>
+    const markup=`<section class="hn-board stack"><div class="hn-round-label"><b>${headline}</b>
       <small>${v.humans} 位玩家${v.n>v.humans?' · '+(v.n-v.humans)+' 位电脑':''}　/　第 ${v.match} 局</small></div>
       ${v.over?`<div class="panel hn-result"><h2>${esc(v.over.headline)}</h2><p>${esc(v.over.detail)}</p></div>`:''}
       <div id="hn-cards" class="play stack"></div>${confirm}</section>`;
-    id('hn-cards').append(board);
+    const reuse=before&&before.match===v.match&&before.mode===v.mode&&!!id('hn-cards');
+    updateBox(box,markup,reuse,board);
     if(v.mode==='tea'&&!watch)TeaControls.bind(box);
     if(v.aim)aim(v.aim,watch);
     if(Object.hasOwn(INN_GAMES,v.mode)&&v.over&&!watch&&s.credited!==v.match){
@@ -139,7 +176,7 @@ const RoomView=(()=>{
     if(v.mode==='mirror')notebook(s,v);
     if(v.until&&id('clock')){id('clock').dataset.until=v.until;clock();clockTimer=setInterval(clock,1000)}
     mountImages(box);
-    const top=!before||before.round!==v.round||before.phase!==v.phase||before.match!==v.match;
+    const top=!before||before.round!==v.round||before.match!==v.match;
     if(top)(window.InnDisplay||window).scrollTo(0,0);
     else if(oldPool&&box.querySelector('.smallpool'))box.querySelector('.smallpool').scrollTop=oldPool;
   }
@@ -150,5 +187,5 @@ const RoomView=(()=>{
     id('hn-cards').replaceChildren(fragment(old?v.html:v.previous,false));
     button.dataset.old=old?'0':'1';button.textContent=old?'看旋移前':'返回棋面';mountImages(id('hn-cards'));
   }
-  return {methods,entry,refresh,create,draw,flip,stop,get elapsed(){return aimTime}};
+  return {methods,entry,refresh,create,draw,flip,stop,updateBox,get elapsed(){return aimTime}};
 })();

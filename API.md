@@ -2,6 +2,13 @@
 
 沿用上游全局对象，以下调用用于本地调试。可在进入酒馆后使用。
 
+## 围桌画面
+
+- 入口 `?view=3d#open-salon` 或开局面板内的「3D 对战」。`RoundTable.state` 为当前画布的诊断快照，包含厅室、席位数、取景、可见手牌数量、动图缓存、特写帧图大小和渲染统计。没有 3D 桌面时返回 `null`。
+- `RoundScene.layout(seats, viewer)` 排列席位，`viewer=-1` 表示观战。`RoundTable` 从已允许显示的界面读取牌面、选中状态、杯子和棋格，代理点击原按钮。暗牌和牌背使用同一张不含点数的纹理。动画不调用规则的随机数接口。
+- 玩家与观战链接可附加 `.rt-<厅室 ID>`。ID 只取 `DeepseaWorld.SCENES` 已有的键。移除布景后仍须完整通过原有邀请校验，观众链接不附带玩家密钥。设备上的 `prefer3d` 只影响本机恢复。房间协议与裁判无须升级。
+- `RoundSocial.message` 把三类动作转换为可读的预设短句，`decode` 核验发送者席位、对象和完整短句。只处理玩家的新消息，观战者发同样文字不会触发动效。其他客户端可按普通聊天展示。
+
 ```js
 DeepseaWorld.goZone('west') // 可用 main、west、east
 DeepseaWorld.visit('cat') // 也接受七位角色的 ID 或 music、bar、fire、glass、light

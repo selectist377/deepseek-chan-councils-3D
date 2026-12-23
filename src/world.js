@@ -648,7 +648,13 @@ function drink(x,y,z,color=ivory){
  drum(x,y+.174,z,.116,.239,color,.164,16);drum(x,y+.297,z,.148,.009,0x653228,.148,16);
  hoop(x,y+.295,z,.16,.014,gilt);hoop(x+.165,y+.194,z,.072,.024,color,0);
 }
+let walkCards=null;
 function cardTile(x,y,z,a,k){
+ if(window.InnCards){
+  walkCards??=window.InnCards.atlas(T,invalidate,true);
+  batchPart(walkCards.shape(k),0xffffff,x,y,z,.27,.384,.012,-half,a,0,walkCards.material);
+  return;
+ }
  nest(x,y,z,a,()=>{
   box(0,0,0,.27,.017,.392,ivory);
   const back=k<0;
@@ -716,20 +722,31 @@ function mainTable(def){
     for(const b of [-1,1])box(x+b*.16,1.218,0,.36,.01,.018,brass,-b*.47);
     drum(x,1.23,.07,.075,.037,0xb13252,.075,16);
    }
-  }else compass(0,1.204,0,.84);
+  }else compass(0,1.202,0,long?.56:.78);
   for(const a of [-1,1]){
-   const z=a*(long?2.25:1.016);
-   for(let i=0;i<4;i++)cardTile((i-1.5)*.269,level+.017+i*.007,z+Math.abs(i-1.5)*.052,(i-1.5)*-.13*a,a<0?-1:i);
+   // 牌边同高。每张牌的旋转外接宽度小于 .31，最远角不触及桌沿。
+   const z=a*(long?2.32:1.157);
+   for(let i=0;i<4;i++)cardTile((i-1.5)*.324,level+.007,z+a*Math.abs(i-1.5)*.026,(i-1.5)*-.052*a,a<0?-1:[0,36,24,52][i]);
    for(let j=0;j<3;j++)for(let k=0;k<=j+1;k++){
-    const x=(.91+j*.205)*a;drum(x,1.229+k*.046,z,.098,.044,[coral,gilt,seafoam][j],.098,12);
-    if(k===j+1)hoop(x,1.252+k*.046,z,.064,.011,ivory,half,dielectric,12);
+    const x=(long?.91:.94+j*.225)*a,cz=long?z+a*(j-1)*.235:z;
+    drum(x,level+.022+k*.045,cz,.098,.044,[coral,gilt,seafoam][j],.098,12);
+    if(k===j+1)hoop(x,level+.044+k*.045,cz,.064,.009,ivory,half,dielectric,12);
    }
-   if(!long)drink(1.63*a,level,-.12,a<0?pine:ivory);
+   if(!long)drink(1.72*a,level,-.78*a,a<0?pine:ivory);
   }
-  if(long)for(const a of [-1,1])for(let k=-1;k<=1;k++){const x=a*.92,z=k*1.34;drink(x,level,z);drum(x*.62,level+.023,z+.4,.21,.04,ivory,.25);orb(x*.62,level+.124,z+.4,.16,.1,.15,0xe09b52)}
+  if(long)for(const a of [-1,1])for(let k=-1;k<=1;k++){
+   const x=a*.88,z=k*1.35-.275;drink(x,level,z);
+   const dz=z+.55;
+   drum(x,level+.021,dz,.21,.04,ivory,.25);orb(x,level+.141,dz,.16,.1,.15,0xe09b52);
+  }
  }
- const n=round||long?6:4;
- for(let i=0;i<n;i++){const a=i/n*tau;chair(Math.sin(a)*(long?2.3:3.4),Math.cos(a)*(round?3.4:long?3.6:2.8),a+Math.PI)}
+ const n=round?6:4;
+ if(long){
+  for(const side of [1,-1]){
+   chair(0,side*3.72,side===1?Math.PI:0);
+   for(const z of [-1.45,1.45])chair(side*2.21,z,-half*side);
+  }
+ }else for(let i=0;i<n;i++){const a=i/n*tau;chair(Math.sin(a)*3.4,Math.cos(a)*(round?3.4:2.8),a+Math.PI)}
  if(def.layout==='council'||def.layout==='observatory')for(const sign of [-1,1]){
   const x=sign*1.45;
   drum(x,1.29,0,.22,.14,indigo,.18,22);
@@ -950,7 +967,7 @@ function station(id,x,z){
     soft(x,y,-.298,.364,.53,.048,j===1?indigo:warmSuit(i),.02);
     gem(x,y,-.236,.138,j===1?gilt:ivory);
    }
-   for(let k=-3;k<=3;k++)cardTile(.246*k,1.351+.006*k,.296,-.11*k,k===1?1:-1);
+   for(let k=-3;k<=3;k++)cardTile(.318*k,1.33,.296,-.026*k,k===1?1:-1);
   }else if(id==='darts'){
    nest(0,2.199,-.34,0,()=>{
     for(const [i,r] of [.865,.79,.69,.548,.47,.27,.139,.072].entries())drum(0,0,.032*i,r,.051,[brass,indigo,ivory,coral,indigo,ivory,pine,coral][i],r,40,dielectric,half);
@@ -1218,6 +1235,7 @@ function signal(id){
 }
 function clear(){
  if(!scene)return;
+ walkCards?.dispose();walkCards=null;
  frames.clear();wallpaper=ceiling=null;decorIndex=-1;
  window.DeepseaPortraits?.stopWorld();
  scene.clear();group=roomParts=null;common=null;for(const r of roomResources)r.dispose?.();roomResources.clear();

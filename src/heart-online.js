@@ -111,7 +111,7 @@ function openPage(){
     <div id="hn-seats" aria-label="真人席在线状态" role="list" hidden></div>
     <div id="hn-note" role="status" hidden></div>
     <div id="hn-audience" hidden></div>
-    <div id="hn-body"></div>
+    <div class="hn-lane"><div id="hn-stage" hidden></div><div id="hn-body"></div></div>
     <div id="hn-info" aria-live="polite"></div>
     <details class="hn-tips"><summary>规则与重连说明</summary>
       ${temporary?'<p>临时房有 A、B 两条公共中转线路。房主同时接入可用线路，朋友会自动选线。双方至少要有一条相同的可用线路。如果没有，请其中一方换用 Wi-Fi 或手机流量，再开原链接。无需重新开房。</p>':''}
@@ -131,9 +131,13 @@ function openPage(){
 }
 function paint(html,top=true){
   if(!isOpen())return;
-  id('hn-body').innerHTML=html;
-  mountImages(id('hn-body'));
-  if(top)(window.InnDisplay||window).scrollTo(0,0);
+  const box=id('hn-body');
+  const live=model&&!room?.mode&&model.phase!=='waiting'&&box.dataset.match===String(model.match);
+  RoomView.updateBox(box,html,!!live);
+  mountImages(box);
+  if(top&&(!live||box.dataset.round!==String(model.round)))(window.InnDisplay||window).scrollTo(0,0);
+  box.dataset.match=String(model?.match??'');
+  box.dataset.round=String(model?.round??'');
 }
 function panel(title,description,actions=''){
   return `<section class="heart-game hn-panel">${cardsIcon}<h2>${title}</h2><p>${description}</p>
@@ -235,6 +239,7 @@ function watchTable(v){
     <div class="heart-board">${score}<b>第 ${v.match} 局　·　第 ${v.round}${v.rounds?' / '+v.rounds:''} 轮</b></div>
     <div class="heart-box ${revealed?'heart-reveal':'hn-waiting'}">${revealed?'':cardsIcon}<h3>${phase}</h3>
       ${revealed?result:'<p>等两边都扣好，才会同时亮牌。</p>'}</div></section>`);
+  window.RoundTable?.network(room,v);
 }
 function decide(action,value){
   if(room?.seat!==0||!link?.manage)return;
@@ -262,13 +267,15 @@ function receiveShared(v){
     return;
   }
   if(location.hash.startsWith('#play='))linkTo('#table='+room.id);
-  RoomView.draw(room,v,before);lockButtons();
+  RoomView.draw(room,v,before);lockButtons();window.RoundTable?.network(room,v);
   info(watch?'你正在观战。只有公开信息和房间聊天可见。':room.mode==='mirror'?'题目、立场和反思手记仅保留在本机，结束房间前可导出。':!link?.persistent?'刷新后可能无法恢复，请保留此页面。':'');
 }
 function submitShared(a,v){
   if(!model||!room||!link||net.spectator(room)||submitting)return;
   if(a==='talk')return TableChat.open();
-  if(a==='!previous')return RoomView.flip(model);
+  if(a==='!previous'){
+    RoomView.flip(model);window.RoundTable?.network(room,model);return;
+  }
   if(a==='download'){
     const book=id('hn-body').querySelector('textarea[readonly]');
     if(book)downloadText('对议牌-反思手记.txt',book.value);
@@ -368,10 +375,11 @@ function lockButtons(){
     if(b.dataset.base==null)b.dataset.base=b.disabled?'1':'0';
     b.disabled=disabled||b.dataset.base==='1';
   }
+  window.RoundTable?.syncLocks();
 }
 function fail(code){
   screenLight.stop();id('hn-light')?.remove();
-  TableChat.reset();RoomView.stop();
+  window.RoundTable?.leave();TableChat.reset();RoomView.stop();
   if(!isOpen())openPage();
   presence(null);
   const exit=root.querySelector('.hn-exit');if(exit)exit.textContent='离开';
@@ -381,7 +389,7 @@ function fail(code){
   info();netState='';model=null;preview=null;
   id('hn-audience').replaceChildren();id('hn-audience').hidden=true;
   if(code==='full'&&room?.version>=2){
-    preview={id:room.id,peer:room.peer,mode:room.mode,version:room.version,watchOnly:true};room=null;
+    preview={salon3d:room.salon3d,id:room.id,peer:room.peer,mode:room.mode,version:room.version,watchOnly:true};room=null;
     linkTo(new URL(net.watchInvite(preview)).hash);
     paint(panel('玩家席已满',errors.full,button('申请观战','watch','primary')+button('回到大厅','home','quiet')));
     return;
@@ -392,7 +400,7 @@ function fail(code){
 }
 function finish(){
   screenLight.stop();
-  RoomView.stop();TableChat.reset();
+  window.RoundTable?.leave();RoomView.stop();TableChat.reset();
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   linkTo('');room=null;preview=null;model=null;netState='';confirming=false;submitting=false;
   selection=[];picked=[];answers=[];letters=[];stamp='';
@@ -401,7 +409,7 @@ function finish(){
 function launch(s){
   const token=++epoch;
   link?.stop();room=s;preview=null;model=null;stamp='';netState='';submitting=false;
-  openPage();linkTo('#table='+room.id);
+  openPage();window.RoundTable?.connect(s);linkTo('#table='+room.id);
   // 房号与入座邀请均在本机生成，不需等待服务端返回。观战与单人局不暴露玩家链接。
   if(s.seat===0&&!s.started&&(s.version===2||s.version===3&&s.cfg.humans>1)){
     waitingRoom(s.mode?s.cfg:null,true);
@@ -421,7 +429,7 @@ function launch(s){
       if(text&&!id('hn-note').hidden&&['connecting','reconnecting'].includes(netState))text.textContent=temporaryTip();
     },
     data:v=>{if(token===epoch)s.mode?receiveShared(v):receive(v,token)},
-    chat:(list,viewer)=>{if(token===epoch)TableChat.room(s,list,viewer,(text,code)=>link?.chat(text,code))},
+    chat:(list,viewer)=>{if(token===epoch){TableChat.room(s,list,viewer,(text,code)=>link?.chat(text,code));window.RoundTable?.messages(s,list)}},
     sent:error=>{if(token===epoch)TableChat.sent(error)},
     watch:v=>{if(token===epoch)watchTable(v)},
     audience:v=>{if(token===epoch)audience(v)},
@@ -533,6 +541,7 @@ function draw(top=false){
   info(!link?.persistent?'浏览器未允许保存，刷新可能无法回到牌桌。':
     v.otherReady&&v.active?({look:'对方已看完牌',commit:'对方已暗扣，等你一起亮牌',meet:'对方已准备好换牌',result:'对方已准备好进入下一轮',done:'对方想再来一局'}[v.phase]||''):'');
   lockButtons();
+  window.RoundTable?.network(room,v);
 }
 function receive(v,token){
   if(!v){

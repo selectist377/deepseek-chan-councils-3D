@@ -139,7 +139,7 @@ function options(a,v){return a.map(([k,label])=>`<option value="${k}" ${k===v?'s
 function numbers(lo,hi,v,unit){return options(Array.from({length:hi-lo+1},(_,i)=>[lo+i,lo+i+unit]),v)}
 function setup(id){
   const m=MODES[id],max=m.solo?1:m.seats;
-  return `<section class="prepare"><aside id="setup-host">${hero()}</aside><form id="config" class="panel stack"><div class="section-head"><div><small class="gold">${themes[modeList.indexOf(id)]}　／　${seatCount(m)}</small><h2>${m.title}</h2></div><div class="row">${btn('设置','@settings','','small')}${btn('看规则','@help',id,'small')}</div></div><p class="muted">${m.tagline}</p>${m.onlineEntry?.()||''}<div class="fields">
+  return `<section class="prepare"><aside id="setup-host">${hero()}</aside><form id="config" class="panel stack"><div class="section-head"><div><small class="gold">${themes[modeList.indexOf(id)]}　／　${seatCount(m)}</small><h2>${m.title}</h2></div><div class="row">${btn('设置','@settings','','small')}${btn('看规则','@help',id,'small')}</div></div><p class="muted">${m.tagline}</p>${window.RoundTable?.setup(id)||''}${m.onlineEntry?.()||''}<div class="fields">
     ${m.min<m.max?`<label><span class="field-tip">${term('总席数','seats')}</span><select name="n">${numbers(m.min,m.max,m.seats,' 席')}</select></label>`:''}
     ${max>1?`<label><span class="field-tip">${term('本机真人','humans')}</span><select name="humans">${numbers(1,max,m.humans||1,' 人')}</select></label>`:''}
     ${m.max>1?`<label id="level"><span class="field-tip">${term('电脑难度','difficulty')}</span><select name="level">${options([[0,'休闲'],[1,'标准'],[2,'深思']],1)}</select><small class="diff-tip" id="level-desc"></small></label>`:''}
@@ -168,7 +168,7 @@ function drawTable(){
   const handoff=`<div class="curtain panel stack"><span class="seal">${s.turn+1}</span><h2>请交给 ${who(s,s.turn)}</h2>${task?`<b class="heart-next">${s.turn===s.red?'红':'黑'}方 · ${task}</b>`:''}<p>本席的手牌和选择已隐藏。<br>请其他人移开视线后再继续。</p>${s.until?'<p>共享计时中 <b id="clock"></b></p>':''}${btn('我是 '+who(s,s.turn)+'，查看牌桌','@ready','','primary')}${btn('返回大厅','@home','','quiet')}</div>`;
   const end=s.over?`<div class="panel stack endcap"><div class="eyebrow">✦　终局　✦</div><h2>${esc(s.over.headline)}</h2><p>${esc(s.over.detail)}</p><div class="row">${btn('同规则再来','@again','','primary')}${btn('换玩法','@modes')}${btn('回大厅','@home')}</div></div>`:'';
   return `<section class="table-top"><b>${s.cfg.fast?'快速对局':m.title}${s.id==='night'?'　'+['','第一幕','第二幕','第三幕'][s.night]:''}</b><strong>第 ${s.r}${s.cfg.rounds?' / '+s.cfg.rounds:''} 轮</strong><span>${s.over?'已结算':s.turn<0||talk?'全席公开':who(s,s.turn)+' · 行动'}</span>${btn('保存','@quicksave','','small top-save')}${btn('存档','@saves','','small')}${btn('记录','@log','','small')}${s.cfg.humans>1&&!s.over&&!covered&&s.turn>=0&&!talk?btn('遮牌','@cover','','small'):''}</section>
-  ${covered?handoff:`<section class="arena ${s.id==='orbit'?'chess':''}"><aside class="companion">${artPanel(k)}<div class="quote"><b>${cast[k][1]}${['classic','duel','night'].includes(s.id)&&s.cfg.humans===1?`<small class="style-tag">${playStyles[k].name}</small>`:''}</b><p>${esc(s.over?'今晚的每一手，都记在这本记录里。':(s.cfg.fast&&s.phase==='commit'?(s.r===1?cast[k][3]:s.speech):s.feedback||s.speech||cast[k][3]))}</p></div></aside><div class="play stack">${end}${m.view(s)}<small data-save>${persistent?'进度已保存在本机':'仅本页暂存'}　·　${s.cfg.humans} 位真人${s.cfg.n>s.cfg.humans?' + '+(s.cfg.n-s.cfg.humans)+' 个电脑席位':''}</small></div></section>`}`;
+  ${covered?handoff:`<section class="arena ${s.id==='orbit'?'chess':''}">${window.RoundTable?.enabled?'':`<aside class="companion">${artPanel(k)}<div class="quote"><b>${cast[k][1]}${['classic','duel','night'].includes(s.id)&&s.cfg.humans===1?`<small class="style-tag">${playStyles[k].name}</small>`:''}</b><p>${esc(s.over?'今晚的每一手，都记在这本记录里。':(s.cfg.fast&&s.phase==='commit'?(s.r===1?cast[k][3]:s.speech):s.feedback||s.speech||cast[k][3]))}</p></div></aside>`}<div class="play stack">${end}${m.view(s)}<small data-save>${persistent?'进度已保存在本机':'仅本页暂存'}　·　${s.cfg.humans} 位真人${s.cfg.n>s.cfg.humans?' + '+(s.cfg.n-s.cfg.humans)+' 个电脑席位':''}</small></div></section>`}`;
 }
 function render(top=false){
   const pool=root.querySelector('.smallpool')?.scrollTop||0;
@@ -202,7 +202,7 @@ function gallery(k){
     ${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}
   </div>`,'artbook');
 }
-function choose(k){host=k;remember();const el=document.getElementById(screen==='setup'?'setup-host':'hero');if(el){el.innerHTML=hero();mountImages(el);seatsInfo()}}
+function choose(k){host=k;window.RoundTable?.syncHost();remember();const el=document.getElementById(screen==='setup'?'setup-host':'hero');if(el){el.innerHTML=hero();mountImages(el);seatsInfo()}}
 function start(id,cfg,force=false){
   if(saved&&!force&&(!saved.over||saved.id==='mirror')){pending={id,cfg};show('replace','替换当前存档？',`<div class="stack"><p>${titleOf(saved)}。开新局会覆盖这份存档。${saved.id==='mirror'?'请先保存需要的手记。':''}</p><div class="row">${btn('返回','@close')}${btn('覆盖并开始','@replace','','danger')}</div></div>`);return}
   closePanel();pending=null;game=make(id,cfg);screen='play';sound('glass');step(-2,true);

@@ -85,6 +85,11 @@ const TableChat=(()=>{
     }
     warning('');update();
   }
+  function interact(text){
+    if(!remote||sending||!remote.send(text,''))return false;
+    remote.stampOnly=true;sending=true;
+    return true;
+  }
   function send(code=''){
     if(sending)return;
     const input=field(),text=code?'':input.value.trim();
@@ -190,5 +195,5 @@ const TableChat=(()=>{
         return send(b.dataset.code);
     }
   },true);
-  return {attach,open,close,reset,room,sent,stamp,get visible(){return !!panelEl}};
+  return {attach,open,close,reset,room,sent,stamp,interact,get visible(){return !!panelEl}};
 })();
