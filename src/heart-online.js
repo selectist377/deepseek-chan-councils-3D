@@ -7,7 +7,7 @@ const roomTitle=()=>net.definition(room?.mode||preview?.mode||'heart').title;
 for(const key of Object.keys(MODES))if(key!=='heart')MODES[key].onlineEntry=()=>RoomView.entry(key,net.load());
 const id=name=>document.getElementById(name);
 const waiting={
-  connecting:'正在连接',reconnecting:'正在重连',offline:'网络已断开',waiting:'等待好友',
+  connecting:'正在连接',reconnecting:'正在重连',offline:'网络已断开',waiting:'等待好友',paused:'房主暂离',
   finding:'正在寻找房主',early:'等房主上线',connected:'已入座',lost:'等对方重连',watching:'观战中',pending:'待审批'
 };
 const errors={
@@ -29,6 +29,51 @@ let room=null,link=null,model=null,preview=null,epoch=0,submitting=false;
 let selection=[],picked=[],prompt=0,letters=[],answers=[],netState='',statusTimer;
 let stamp='',confirming=false,lastPaint=0,returnFocus=null;
 let seats=[];
+// 亮屏仅在本次临时房内由房主主动开启，切到后台时释放，回到同一张牌桌后按需恢复。
+const screenLight=(()=>{
+  let wanted=false,lock=null,generation=0;
+  const control=()=>id('hn-light');
+  function render(){
+    const b=control();
+    if(!b)return;
+    b.textContent=lock?'已亮屏':wanted?'开启中':'保持亮屏';
+    b.setAttribute('aria-pressed',String(!!lock));
+  }
+  function release(){
+    generation++;
+    const old=lock;lock=null;
+    if(old)old.release().catch(()=>{});
+    render();
+  }
+  function stop(){wanted=false;release()}
+  async function update(){
+    if(!wanted||document.hidden||!control()){release();return}
+    if(lock)return;
+    const n=++generation;
+    render();
+    try{
+      const handle=await navigator.wakeLock.request('screen');
+      if(n!==generation||!wanted||document.hidden||!control()){await handle.release();return}
+      lock=handle;
+      handle.addEventListener('release',()=>{
+        if(handle!==lock)return;
+        lock=null;
+        if(!document.hidden)wanted=false;
+        render();
+      },{once:true});
+    }catch{
+      if(n!==generation)return;
+      wanted=false;info('设备未允许保持亮屏，请避免锁屏。');
+    }
+    render();
+  }
+  document.addEventListener('visibilitychange',()=>{if(wanted)update()});
+  window.addEventListener('pagehide',stop);
+  return {stop,toggle(){
+    if(!room?.peer||room.seat!==0||!control())return;
+    wanted=!wanted;update();
+  }};
+})();
 const isOpen=()=>root.classList.contains('heart-online');
 const button=(label,action,cls='',disabled=false)=>btn(label,'!'+action,'',cls,disabled);
 const words=c=>[c.rounds?c.rounds+' 轮':'打到无牌',c.sea==='open'?'明海':'暗海',c.returned==='keep'?'还牌留海':'还牌可取'].join('　·　');
@@ -40,15 +85,16 @@ mode.onlineEntry=()=>{
   const saved=net.load();
   return `<section class="hn-entry" aria-label="双人联机">
     <div>${headIcon}<div><b>好友联机</b><small>每人一部手机，发链接入座</small></div></div>
-    ${button('创建房间','create','primary hn-create')}
-    ${saved?button('返回上次的房间 · '+net.definition(saved.mode||'heart').title,'resume','hn-resume'):''}
+    ${RoomView.methods()}
+    ${saved?button((saved.peer?'返回临时房 · ':'返回上次的房间 · ')+net.definition(saved.mode||'heart').title,'resume','hn-resume'):''}
     <small>沿用下方轮数和海牌设置。${privacy}</small>
   </section>`;
 };
 function openPage(){
-  RoomView.stop();TableChat.reset();
+  screenLight.stop();RoomView.stop();TableChat.reset();
   seats=[];
   const extra=room?.mode||preview?.mode;
+  const temporary=!!(room?.peer||preview?.peer);
   id('opening-curtain')?.click();closePanel();
   if(game||screen==='world')goHome();
   root.className='heart-active heart-online'+(extra?' hn-shared':'');
@@ -58,20 +104,25 @@ function openPage(){
       <div>${headIcon}<div><b>${roomTitle()}</b><small id="hn-round">${extra?'好友房间':'双人联机'}</small></div></div>
       <span id="hn-status" role="status"></span>${button('离开','exit','small hn-exit')}
     </div>
+    ${temporary?`<div class="hn-temporary"><b>临时房</b>
+      <div><span>${room?.seat===0?'你是房主，请保持本页在前台。':'房主在场才能继续。只和信任的朋友玩。'}</span><small id="hn-routes" hidden></small></div>
+      ${room?.seat===0&&navigator.wakeLock?.request?'<button id="hn-light" type="button" data-a="!light" aria-pressed="false" class="btn small">保持亮屏</button>':''}
+    </div>`:''}
     <div id="hn-seats" aria-label="真人席在线状态" role="list" hidden></div>
     <div id="hn-note" role="status" hidden></div>
     <div id="hn-audience" hidden></div>
     <div id="hn-body"></div>
     <div id="hn-info" aria-live="polite"></div>
     <details class="hn-tips"><summary>规则与重连说明</summary>
+      ${temporary?'<p>临时房有 A、B 两条公共中转线路。房主同时接入可用线路，朋友会自动选线。双方至少要有一条相同的可用线路。如果没有，请其中一方换用 Wi-Fi 或手机流量，再开原链接。无需重新开房。</p>':''}
       <p>真人席旁的绿点表示在线，黄点表示切到后台或暂时没有回应，灰点表示离线。断网约 40 秒后会显示离线，原席位仍保留。看到「待同步」时，请先检查自己的连接。</p>
       ${extra?net.definition(extra).help:`<p>各自看牌，写下想问对方的事。两人都准备好后，红方先去情感海换牌，黑方随后。双方各扣一至两张，一起亮牌。</p>${mode.help}
       <p>大王是红色，小王是黑色，均为 0 点。每轮换色，积分留在原席位。</p>`}
-      <p>${room&&!(room.version>=2)?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到暗牌和私密问答。房间聊天对已入座玩家和获准观战的朋友公开。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从玩法设置页返回房间。主动解散会结束对局。</p>
+      <p>${temporary?'房主浏览器负责发牌并保存完整牌桌，访客只接收本席画面。公共测试中转传递加密消息，可能中断，请勿发送隐私信息。房主离线会暂停联机，回到原浏览器后可续玩。观战需房主同意。':room&&!(room.version>=2)?'旧版房间请让房主保持在线。':'房间服务保留临时牌局，浏览器保存本席恢复凭据。观战需要房主同意，观众看不到暗牌和私密问答。房间聊天对已入座玩家和获准观战的朋友公开。'} 房间从创建起最多开放两小时。断网后可刷新原页面，或从玩法设置页返回房间。主动解散会结束对局。</p>
     </details>
     <dialog id="hn-confirm" aria-labelledby="hn-confirm-title">
       <h3 id="hn-confirm-title">要离开牌桌吗？</h3>
-      <p>结束房间会让所有人离开。${room?.version>=2?'暂时离开会保留你的席位，房间到期前用原浏览器返回即可。':'切换到聊天软件时，保留这个网页就好。'}</p>
+      <p>结束房间会让所有人离开。${room?.peer&&room.seat===0?'你是房主，暂时离开期间朋友无法继续。回来后，请用原浏览器返回临时房。':room?.version>=2?'暂时离开会保留你的席位，房间到期前用原浏览器返回即可。':'切换到聊天软件时，保留这个网页就好。'}</p>
       <div class="heart-buttons">${button('继续玩','cancel')}${room?.version>=2?button('暂时离开','pause'):''}${button('结束房间','leave','danger')}</div>
     </dialog>
   </div>`;
@@ -259,9 +310,10 @@ function presence(list){
   if(!box||!room)return;
   if(Array.isArray(list))seats=list.slice(0,9).map(v=>Object.hasOwn(seatStatus,v)?v:'unknown');
   else if(list===null)seats=[];
-  const pending=['offline','reconnecting','connecting'].includes(netState);
+  const pending=['offline','reconnecting','connecting','paused'].includes(netState);
   const status=seats.map((state,i)=>{
     if(!pending||state==='empty')return state;
+    if(netState==='paused'&&i===0)return 'offline';
     if(i===room.seat&&netState==='offline')return 'offline';
     return 'unknown';
   });
@@ -274,6 +326,12 @@ function presence(list){
     return `<span role="listitem" class="hn-presence" data-status="${state}"><i aria-hidden="true"></i>${label}<small>${seatStatus[state]}</small></span>`;
   }).join('');
 }
+function temporaryTip(){
+  const up=id('hn-routes')?.dataset.up;
+  if(!up)return '临时线路尚未连上，正在自动重试。可换用手机流量或 Wi-Fi 后重连。';
+  if(room?.seat===0)return '正在恢复临时房，请保持网页在前台。';
+  return '未收到房主回应，正在自动重试。请房主切回牌桌。双方需要至少一条相同的可用线路，可换用流量或 Wi-Fi 重连。';
+}
 function stateMessage(value){
   if(!isOpen()||!id('hn-status')||netState===value)return;
   clearTimeout(statusTimer);
@@ -285,14 +343,18 @@ function stateMessage(value){
   function warn(message){
     if(!isOpen()||netState!==value)return;
     note.hidden=false;
-    note.innerHTML=`<span>${message}</span>${button('重连','retry','small')}`;
+    const switchable=room?.seat===0&&room.version>=2&&!room.peer&&!room.started;
+    note.innerHTML=`<span>${message}</span><div>${button('重连','retry','small')}${switchable?button('改开临时房','switchRoom','small hn-allow'):''}</div>`;
   }
   if(value==='offline')warn('网络已断开，联网后会继续。');
+  if(value==='paused')warn('房主暂时离开了，回来后会自动续桌。你也可以先暂离，再用原浏览器返回。');
   if(value==='early')warn('房间还没就绪，正在自动等候。请让房主保持游戏打开。');
   if(value==='lost')warn('对方可能切到了后台，回到网页后会继续。');
-  if(value==='reconnecting')warn('暂时连不上房间服务，正在自动重试。可换个网络后点重连。');
+  const tip=room?.peer?temporaryTip():
+    '暂时连不上房间服务，正在自动重试。'+(room?.seat===0?'':'如持续失败，请让房主另开临时房并发新链接。');
+  if(value==='reconnecting')warn(tip);
   if(['connecting','finding'].includes(value)){
-    statusTimer=setTimeout(()=>warn(value==='finding'?'暂时找不到房主，请让房主切回网页。旧房间可能已结束。':'连接有些慢，请检查网络或重试。'),6000);
+    statusTimer=setTimeout(()=>warn(value==='finding'?'暂时找不到房主，请让房主切回网页。旧房间可能已结束。':room?.peer?temporaryTip():tip),6000);
   }
   lockButtons();
 }
@@ -308,6 +370,7 @@ function lockButtons(){
   }
 }
 function fail(code){
+  screenLight.stop();id('hn-light')?.remove();
   TableChat.reset();RoomView.stop();
   if(!isOpen())openPage();
   presence(null);
@@ -318,7 +381,7 @@ function fail(code){
   info();netState='';model=null;preview=null;
   id('hn-audience').replaceChildren();id('hn-audience').hidden=true;
   if(code==='full'&&room?.version>=2){
-    preview={id:room.id,mode:room.mode,version:room.version,watchOnly:true};room=null;
+    preview={id:room.id,peer:room.peer,mode:room.mode,version:room.version,watchOnly:true};room=null;
     linkTo(new URL(net.watchInvite(preview)).hash);
     paint(panel('玩家席已满',errors.full,button('申请观战','watch','primary')+button('回到大厅','home','quiet')));
     return;
@@ -328,6 +391,7 @@ function fail(code){
   if(!retry)room=null;
 }
 function finish(){
+  screenLight.stop();
   RoomView.stop();TableChat.reset();
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   linkTo('');room=null;preview=null;model=null;netState='';confirming=false;submitting=false;
@@ -347,6 +411,15 @@ function launch(s){
   link=net.connect(s,{
     status:value=>{if(token===epoch)stateMessage(value)},
     presence:list=>{if(token===epoch)presence(list||null)},
+    routes:lines=>{
+      if(token!==epoch||!id('hn-routes'))return;
+      const tag=id('hn-routes');
+      const up=['A','B'].filter((_,i)=>lines[i]==='up').join('、');
+      tag.hidden=false;tag.dataset.up=up;
+      tag.textContent=up?'线路 '+up+' 可用':lines.includes('trying')?'选择线路中':'线路暂不可用';
+      const text=id('hn-note')?.querySelector('span');
+      if(text&&!id('hn-note').hidden&&['connecting','reconnecting'].includes(netState))text.textContent=temporaryTip();
+    },
     data:v=>{if(token===epoch)s.mode?receiveShared(v):receive(v,token)},
     chat:(list,viewer)=>{if(token===epoch)TableChat.room(s,list,viewer,(text,code)=>link?.chat(text,code))},
     sent:error=>{if(token===epoch)TableChat.sent(error)},
@@ -356,7 +429,7 @@ function launch(s){
     error:code=>{if(token===epoch)fail(code)}
   });
 }
-async function start(create){
+async function start(create,temporary=false){
   if(!net.available())return fail('unsupported');
   const token=++epoch;
   try{
@@ -364,13 +437,13 @@ async function start(create){
       const form=id('config');
       if(!form?.reportValidity())return;
       if(chosen!=='heart'){
-        const session=await RoomView.create(chosen,gameConfig());
+        const session=await RoomView.create(chosen,gameConfig(),temporary);
         if(token===epoch)launch(session);
         return;
       }
       const {rounds,opt:{sea,returned}}=gameConfig();
       openPage();
-      const session=await net.create({rounds,sea,returned});
+      const session=await net.create({rounds,sea,returned},temporary);
       if(token===epoch)launch(session);
     }else{
       const session=await net.join(preview);
@@ -399,7 +472,7 @@ function handleHash(){
   if(!preview)return fail('invalid');
   const previous=net.load(preview.id);
   if(previous){
-    if(previous.version!==preview.version||previous.mode!==preview.mode||previous.host!==preview.host)return fail('invalid');
+    if(previous.version!==preview.version||previous.mode!==preview.mode||previous.host!==preview.host||previous.peer!==preview.peer)return fail('invalid');
     return launch(previous);
   }
   openPage();choice();
@@ -523,7 +596,7 @@ async function act(kind){
 async function share(native,watch=false){
   const url=watch?net.watchInvite(room):net.invite(room);
   if(native&&navigator.share){
-    try{await navigator.share({title:roomTitle()+' · 好友邀请',text:watch?'来看看这局'+roomTitle()+'吧。':'来和我玩一局'+roomTitle()+'吧。',url});return}
+    try{await navigator.share({title:roomTitle()+(room.peer?' · 临时房邀请':' · 好友邀请'),text:watch?'来看看这局'+roomTitle()+'吧。':'来和我玩一局'+roomTitle()+'吧。',url});return}
     catch(e){if(e.name==='AbortError')return}
   }
   const notice=id(watch?'hn-watch-notice':'hn-copy-info');
@@ -542,10 +615,19 @@ function askExit(){
     link.leave().catch(()=>{});
     return finish();
   }
-  if(net.spectator(room))return leave();
+  if(net.spectator(room)){
+    if(room.peer&&['offline','reconnecting','paused'].includes(netState))return finish();
+    return leave();
+  }
   const dialog=id('hn-confirm');
   if(!dialog?.showModal){if(confirm('确认结束这个房间？'))leave();return}
   confirming=true;returnFocus=document.activeElement;dialog.showModal();
+}
+async function pause(){
+  const token=epoch;
+  confirming=false;id('hn-confirm')?.close?.();
+  await link?.pause?.();
+  if(token===epoch)finish();
 }
 async function leave(){
   confirming=false;id('hn-confirm')?.close?.();
@@ -553,9 +635,23 @@ async function leave(){
   if(await link?.leave()===false||token!==epoch)return;
   finish();
 }
+async function switchRoom(){
+  if(!room||room.peer||room.seat!==0||room.started||room.version<2)return;
+  if(!confirm('临时房会生成新链接。请重新发给朋友，并保持本页在前台。'))return;
+  const previous=room,token=epoch;
+  try{
+    const s=await net.create(previous.cfg,true);
+    if(epoch!==token||previous.started)return;
+    if(previous.book)s.book=previous.book;
+    link?.stop();net.forget(previous.id);launch(s);
+  }catch{if(token===epoch)info('无法创建临时房，请使用支持加密的系统浏览器。')}
+}
 function handle(action,value){
   switch(action){
     case '!create':return start(true);
+    case '!temporary':return start(true,true);
+    case '!light':return screenLight.toggle();
+    case '!switchRoom':return switchRoom();
     case '!fill':
       if(room?.seat===0&&model?.phase==='waiting'&&confirm('让电脑补齐空位并立即开局？开局后朋友仍可以申请观战。')){
         if(!link?.manage({op:'fill'}))info('正在同步，请稍后重试。');
@@ -573,7 +669,7 @@ function handle(action,value){
     case '!share':return share(true);
     case '!exit':return askExit();
     case '!leave':return leave();
-    case '!pause':link?.pause?.();return finish();
+    case '!pause':return pause();
     case '!retry':
       if(link){stateMessage('connecting');link.retry()}
       return;
@@ -586,18 +682,23 @@ function handle(action,value){
     case 'ask':case 'passQuestion':case 'next':case 'swap':case 'passSwap':case 'pledge':return act(action);
   }
 }
-async function openArcadeRoom(mode){
+async function openArcadeRoom(mode,temporary){
   if(!Object.hasOwn(INN_GAMES,mode))return;
   if(!net.available())return fail('unsupported');
   const token=++epoch;
-  const session=await net.create({mode,n:1,humans:1,rounds:0,level:1,cast:host,opt:{}});
+  const session=await net.create({mode,n:1,humans:1,rounds:0,level:1,cast:host,opt:{}},temporary);
   if(token===epoch)launch(session);
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('button[data-a]');
-  if(b&&!b.disabled&&overlay.contains(b)&&b.dataset.a==='!miniOffer'){
+  if(b&&!b.disabled&&overlay.contains(b)&&['!miniOffer','!miniCloud','!miniTemp'].includes(b.dataset.a)){
     e.preventDefault();e.stopImmediatePropagation();
-    if(confirm('为「'+net.definition(b.dataset.v).title+'」新开一局，邀请好友旁观和聊天？本轮尚未完成的进度会结束。'))openArcadeRoom(b.dataset.v);
+    if(b.dataset.a==='!miniOffer'){
+      b.outerHTML=btn('临时观战房','!miniTemp',b.dataset.v,'small mini-offer')+btn('云端观战房','!miniCloud',b.dataset.v,'small');
+      return;
+    }
+    const temporary=b.dataset.a==='!miniTemp';
+    if(confirm('为「'+net.definition(b.dataset.v).title+'」新开一局，邀请好友旁观和聊天？本轮尚未完成的进度会结束。'+(temporary?'临时房由你主持，请保持网页在前台。':'')))openArcadeRoom(b.dataset.v,temporary).catch(()=>fail('network'));
     return;
   }
   if(!b||b.disabled||!root.contains(b)||(!isOpen()&&!b.dataset.a.startsWith('!')))return;

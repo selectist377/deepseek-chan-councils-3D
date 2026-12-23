@@ -4,15 +4,21 @@ const RoomView=(()=>{
   const single=mode=>MODES[mode].solo||MODES[mode].max===1;
   const players=(mode,n,humans)=>single(mode)?'':
     `<label class="hn-human"><span>联机真人</span><select id="hn-humans" aria-label="联机真人">${numbers(2,n,humans,' 人')}</select></label>`;
+  function methods(){
+    return `<div class="hn-methods">
+      ${btn('开临时房','!temporary','','primary hn-create hn-temp')}
+      ${btn('开云房','!create','','hn-cloud')}
+    </div><small class="hn-method-hint">临时房走加密中转，由房主发牌，请房主保持网页在前台。只邀请信任的朋友。</small>`;
+  }
   function entry(mode,last){
     const m=MODES[mode],alone=single(mode);
     return `<section class="hn-entry hn-multi" aria-label="好友房间">
       <div><span class="hn-icon" aria-hidden="true"><i>♥</i><i>♠</i></span><div><b>${alone?'观战房间':'好友联机'}</b>
       <small id="hn-seat-info">${alone?'你来玩，朋友旁观、聊天':'按链接顺序入座，房主是 1 号席'}</small></div></div>
-      ${btn('创建房间','!create','','primary hn-create')}
+      ${methods()}
       ${players(mode,m.seats,2)}
       <small>${alone?'保留单人规则。':m.min!==m.max?'可在下方调整总席数。':'使用下方牌局设置。'}观战需房主同意。入座的玩家、获准观战的朋友都能聊天。</small>
-      ${last?btn('返回上次的房间 · '+HeartChannel.definition(last.mode||'heart').title,'!resume','','hn-resume'):''}
+      ${last?btn((last.peer?'返回临时房 · ':'返回上次的房间 · ')+HeartChannel.definition(last.mode||'heart').title,'!resume','','hn-resume'):''}
      </section>`;
   }
   function refresh(){
@@ -25,7 +31,7 @@ const RoomView=(()=>{
     el.closest('label').hidden=trial;
     id('hn-seat-info').textContent=trial?'潮汐试炼 · 本人挑战，好友旁观':`${people} 人入座${n>people?'，电脑补 '+(n-people)+' 席':''} · 房主是 1 号席`;
   }
-  async function create(mode,config){
+  async function create(mode,config,temporary=false){
     const {n,level,cast,rounds,opt}=config,humans=single(mode)||opt.trial?1:+id('hn-humans').value;
     let book;
     if(mode==='mirror'){
@@ -33,7 +39,7 @@ const RoomView=(()=>{
       book={topic:topic||'我愿意试一次新的选择吗？',left:left||'愿意',right:right||'再想一想',pages:{}};
       delete opt.topic;delete opt.left;delete opt.right;
     }
-    const s=await HeartChannel.create({mode,n,humans,level,cast,rounds,opt});
+    const s=await HeartChannel.create({mode,n,humans,level,cast,rounds,opt},temporary);
     if(book)s.book=book;
     return s;
   }
@@ -144,5 +150,5 @@ const RoomView=(()=>{
     id('hn-cards').replaceChildren(fragment(old?v.html:v.previous,false));
     button.dataset.old=old?'0':'1';button.textContent=old?'看旋移前':'返回棋面';mountImages(id('hn-cards'));
   }
-  return {entry,refresh,create,draw,flip,stop,get elapsed(){return aimTime}};
+  return {methods,entry,refresh,create,draw,flip,stop,get elapsed(){return aimTime}};
 })();

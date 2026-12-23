@@ -221,3 +221,19 @@ body #stage #config:has(.hn-entry)>.row:last-child{position:static}
  .hn-spectators{font-size:13px;padding-inline:6px}
  .hn-watch-request .heart-buttons{gap:7px}
 }
+/* 两种房间始终并列。线路说明在复制链接前和受邀入座前均可见。 */
+#config .hn-entry .hn-methods{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:8px}
+#stage #config .hn-methods .btn{font-size:16px;min-height:46px;min-width:0;padding:10px 15px;white-space:nowrap}
+#stage #config .hn-entry .hn-method-hint{color:#b0f4e7}
+.hn-temporary{display:flex;gap:5px 9px;align-items:center;color:#d3ebe8;margin:0 0 10px;font-size:13px;line-height:1.6;flex-wrap:wrap}
+.hn-temporary>div{flex:1 1 115px}
+.hn-temporary span,#hn-routes:not([hidden]){display:block}
+#stage.heart-online #hn-light{font-size:13px;min-height:40px;padding:7px 10px;border-color:#75d5c464;white-space:nowrap}
+#stage.heart-online #hn-light[aria-pressed="true"]{color:#08343d;background:#92ead8}
+#hn-routes{color:#ffdcaa;font-size:12px}
+#hn-routes:not([data-up=""]){color:#9df0d4}
+.hn-temporary b{flex:none;color:#a5f5df;border-radius:9px;background:#11453f;border:1px solid #51b69770;padding:2px 9px}
+#hn-note{flex-wrap:wrap;gap:9px}
+#hn-note>span{flex:1 1 185px}
+#hn-note>div{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:380px){#stage #config .hn-methods .btn{padding-inline:6px;font-size:15px}}

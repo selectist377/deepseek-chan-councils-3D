@@ -4,12 +4,13 @@ const {chromium}=require('playwright');
 const base=path.resolve(__dirname,'..');
 const remote=process.argv.slice(2).find(a=>a.startsWith('https://'));
 const hidden=process.argv.includes('--hidden');
+const temporary=process.argv.includes('--temporary');
 const shots=process.env.ROOM_SHOTS;
 const issues=[];
 const pref='/deepseek-chan-councils-3D/';
 const warn=(...a)=>console.log(...a);
 const site='https://selectist377.github.io'+pref;
-// 预览时只替换待发布的站点静态文件，房间请求始终发往真实独立服务。
+// 预览只替换网页静态文件。临时房访问真实中转，并主动阻断云房，避免误用另一条线路。
 async function staticPreview(route){
   const rel=new URL(route.request().url()).pathname.slice(pref.length)||'index.html';
   const file=path.resolve(base,rel);
@@ -33,11 +34,12 @@ async function openPage(p,target){
 async function snap(p,name){
   if(!shots)return;
   fs.mkdirSync(shots,{recursive:true});
-  await p.screenshot({path:path.join(shots,name+'.png'),fullPage:true});
+  await p.screenshot({path:path.join(shots,name+'.png'),fullPage:true,mask:[p.locator('#hn-url:visible,#hn-watch-url:visible')]});
 }
 async function page(b,w,h){
   const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'zh-CN'});
   if(!remote)await p.route(site+'**',staticPreview);
+  if(temporary)await p.route('https://*.chatgpt.site/**',r=>{issues.push('临时房请求了云房');return r.abort()});
   p.setDefaultTimeout(55000);
   p.on('pageerror',e=>{issues.push(e.message);warn('pageerror',e.message)});
   p.on('response',r=>{if(r.status()>=400)issues.push([r.status(),new URL(r.url()).pathname])});
@@ -57,30 +59,36 @@ async function page(b,w,h){
     await a.fill('[name=rounds]','2');
     if(hidden)await a.selectOption('[name=sea]','hidden');
     assert.equal(await a.evaluate(()=>!!window.mqtt),false);
-    await snap(a,'01-setup');await click(a,'!create');
+    await snap(a,'01-setup');await click(a,temporary?'!temporary':'!create');
     await see(a,'#hn-url');
     const link=await a.inputValue('#hn-url');
-    assert.ok(link.startsWith(url.split('?')[0]+'#heart=2.'));
+    assert.ok(link.startsWith(url.split('?')[0]+(temporary?'?room=4#heart=4.':'#heart=2.')));
     // 直达链接可能带版本参数。复制给好友的地址只需游戏路径和同一份入座邀请。
     const address=new URL(a.url());
-    address.search='';
+    address.search=temporary?'?room=4':'';
     assert.ok(address.href===link,'候场页也可用手机浏览器的分享功能');
     await a.context().grantPermissions(['clipboard-write','clipboard-read'],{origin:new URL(url).origin});
     await click(a,'!copy');
     await a.waitForFunction(()=>document.getElementById('hn-copy-info').textContent.includes('已复制'));
     assert.ok(await a.evaluate(async link=>await navigator.clipboard.readText()===link,link));
     warn('房主已开房，复制出完整链接');await snap(a,'02-lobby');
+    await a.waitForSelector('#hn-watch-url',{state:'attached'});
     const watchUrl=await a.inputValue('#hn-watch-url');
-    assert.ok(watchUrl.startsWith(url.split('?')[0]+'#watch=2.'));
+    assert.ok(watchUrl.startsWith(url.split('?')[0]+(temporary?'?room=4#watch=4.':'#watch=2.')));
     assert.ok(!watchUrl.includes(link.split('.').pop()));
     // 邀请地址在建房请求前就可复制；等服务确认房主已入座，再模拟房主断网。
     const seats=(page,value)=>see(page,'#hn-seats[data-states="'+value+'"]');
     await seats(a,'online.empty');
     await a.context().setOffline(true);
     await openPage(b,link);await see(b,'[data-a="!join"]');await snap(b,'03-join');
-    await click(b,'!join');await see(b,'.heart-look');
+    await click(b,'!join');
+    if(temporary){
+      await see(b,'#hn-status[data-state="connecting"]');
+      await a.context().setOffline(false);
+    }
+    await see(b,'.heart-look');
     await a.context().setOffline(false);
-    await see(a,'.heart-look');warn('房主暂时掉线时也能入座');
+    await see(a,'.heart-look');warn(temporary?'房主恢复网络后好友顺利入座':'房主暂时掉线时也能入座');
     await Promise.all([seats(a,'online.online'),seats(b,'online.online')]);
     warn('两边都拿到牌');await snap(a,'04-host');await snap(b,'05-guest');
     const text=(p,q)=>p.locator(q).first().textContent();
@@ -209,7 +217,10 @@ async function page(b,w,h){
     assert.deepEqual(await board(visitor),await board(a));assert.deepEqual(await score(visitor),await score(a));
     await snap(visitor,'15-public-done');
     await click(a,'!exit');await click(a,'!pause');await see(a,'.heart-home');
-    await Promise.all([seats(b,'offline.online'),seats(visitor,'offline.online')]);
+    if(temporary){
+      await Promise.all([b,visitor].map(p=>see(p,'#hn-status[data-state="paused"]')));
+      assert.equal(await b.locator('.hn-final').count(),1);
+    }else await Promise.all([seats(b,'offline.online'),seats(visitor,'offline.online')]);
     await a.locator('.heart-home').click();await click(a,'!resume');await ready(a,'.hn-final');
     await Promise.all([seats(b,'online.online'),seats(visitor,'online.online')]);
     assert.deepEqual(await score(a),await score(b));warn('房主暂离和原浏览器续桌通过');
@@ -227,10 +238,13 @@ async function page(b,w,h){
     assert.deepEqual(issues,[]);warn('通过双浏览器联机验证');
   }catch(e){
     for(const [n,p] of [a,b,c,visitor].entries()){
-      if(p&&!p.isClosed()){warn(n,(await p.locator('body').innerText()).slice(0,200));await snap(p,'err-'+n)}
+      if(p&&!p.isClosed()){
+        warn(n,await p.locator('#hn-status').textContent({timeout:1000}).catch(()=>'无状态'));
+        await snap(p,'err-'+n);
+      }
     }
     throw e;
   }finally{
     await browser?.close();await other?.close();
   }
-})().catch(e=>{console.error(e.message.split('#heart=')[0]);process.exitCode=1});
+})().catch(e=>{console.error(e.message.replace(/#(?:heart|play|watch|table)=[^\s]+/g,'#…').slice(0,700));process.exitCode=1});

@@ -44,7 +44,7 @@
 
 | 依赖 | 用途 | 版本与许可证 |
 | --- | --- | --- |
-| [MQTT.js](https://github.com/mqttjs/MQTT.js) | 兼容第一版倾心夜临时邀请，旧链接按需加载。新房间通过独立服务联机 | 5.18.0，MIT，[随附许可证](vendor/mqtt-LICENSE.md) |
+| [MQTT.js](https://github.com/mqttjs/MQTT.js) | 临时房与旧邀请按需加载，连接 [EMQX](https://www.emqx.com/zh/mqtt/public-mqtt5-broker) 和 [Eclipse Mosquitto](https://test.mosquitto.org/) 公共测试中转。云房独立运行 | 5.18.0，MIT，[随附许可证](vendor/mqtt-LICENSE.md) |
 | Three.js | 随成品内置的 WebGL 三维引擎 | 0.160.1，MIT；[随附许可证](vendor/three-LICENSE.txt) |
 | Electron | Windows x64 便携版运行时 | 45.8.1，MIT 及 Chromium 等依赖；原始 LICENSE 与 LICENSES.chromium.html 保留在 Windows 包内 |
 | Android SDK / WebView | APK 构建 API 与设备提供的运行组件 | 依固定工具链构建；系统 WebView 由设备提供 |

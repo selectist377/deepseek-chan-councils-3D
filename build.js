@@ -6,7 +6,7 @@ const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
 const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','narrative','guidebook','manual-rules','music','display','pictures','world','portraits','shell','arcade','tea-ui','controls','court','social','expedition'];
-const ONLINE=['rooms/table.js','src/heart-channel.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
+const ONLINE=['rooms/table.js','src/heart-channel.js','src/temporary.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const POSES=['thumb','poster','stand','table','guess-still','smile-still','idle-lite','guess-lite','smile-lite','idle-wide','guess-wide','smile-wide'];
 const CAST_FILES=ART.slice(0,-1).flatMap(id=>POSES.map(pose=>({id,pose,file:'characters/motion/'+id+'/'+pose+'.webp'})));
@@ -85,7 +85,9 @@ function buildHtml(web=false){
  `;
  const third=web?'':readText('vendor/three.min.js');
  const engine=web?'<script src="vendor/three.min.js"></script>':animated.join('\n')+'\n<script>\n'+third+'\n</script>';
- const js="'use strict';\n"+data+SCRIPTS.map(n=>readText('src/'+n+'.js')).join('\n')+(web?'\n'+ONLINE.map(readText).join('\n'):'');
+ // 临时房只在房主开房时初始化独立规则，复用云房裁定，避免手机再次下载脚本。
+ const judge=web?'\nfunction createTemporaryJudge(){\n'+require('./tools/build-rooms.cjs').authoritySource()+'\nreturn dispatchRoom;\n}\n':'';
+ const js="'use strict';\n"+data+SCRIPTS.map(n=>readText('src/'+n+'.js')).join('\n') +judge+(web?'\n'+ONLINE.map(readText).join('\n'):'');
  if((js+third).toLowerCase().includes('</script'))throw new Error('Unsafe embedded script close tag');
  const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10232d"><meta name="description" content="对议牌 · 鲸灯酒馆 B2。七位动态立绘角色，十二种牌局，四款小游戏，十三间可探索的厅室。可在好友房观战聊天，或在酒馆邀请角色聊剧情。"><title>对议牌</title>'+favicon+'<style>'+css+'</style></head><body><canvas id="world3d" aria-label="鲸灯酒馆三维场景"></canvas><div id="game-scroll"><main id="stage"></main></div><div id="overlay" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><noscript>请在支持 JavaScript 的浏览器中打开本文件。</noscript>'+payloads+audio+plates+'\n'+engine+'\n<script>\n'+js+'\n</script></body></html>\n';
  if(web){
@@ -102,7 +104,7 @@ function buildHtml(web=false){
 function sourceFiles(){
  const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md'];
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
-  fixed.push('qa/manual-page-helpers.js','rooms/modes.js','rooms/worker.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
+  fixed.push('qa/manual-page-helpers.js','rooms/modes.js','rooms/worker.js','rooms/authority.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
  fixed.push('src/social.css','src/heart.css','src/winter.css',FILM,POSTER,'src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
  fixed.push(...ART.map(n=>'characters/'+n+'.png'));
  fixed.push('src/portraits.css',...CAST_FILES.map(p=>p.file));

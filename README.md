@@ -4,7 +4,7 @@
 
 ## 好友房、沙发邀约和七席花牌
 
-从[经典对议](https://selectist377.github.io/deepseek-chan-councils-3D/#open-classic)开始，或者在首页点「选择玩法」。十二种牌局都有房间。多人玩法先选总席数和「联机真人」人数，再点「创建房间」。将玩家邀请链接私发给朋友，大家按加入顺序入座。已有两位真人时，房主能让电脑补空位。单人玩法和潮汐试炼由房主挑战，朋友在旁边观战。四款酒馆小游戏从「开观战房」另起一局。
+从[经典对议](https://selectist377.github.io/deepseek-chan-councils-3D/#open-classic)开始，或者在首页点「选择玩法」。十二种牌局都有房间。多人玩法先选总席数和「联机真人」人数，再点「开临时房」或「开云房」。将玩家邀请链接私发给朋友，大家按加入顺序入座。已有两位真人时，房主能让电脑补空位。单人玩法和潮汐试炼由房主挑战，朋友在旁边观战。四款酒馆小游戏从「开观战房」另起一局。
 
 观众用观战链接申请，等房主同意后看公开桌面、发文字和表情。批准后可以看到房间最近 40 条消息。暗牌、倾心夜的私密问答和无声镜室的反思手记留给当事人。房间两小时后过期。玩家中途离开请点「暂时离开」，原浏览器可回到自己的席位。
 
@@ -44,17 +44,24 @@
 
 ## 用两部手机开一桌
 
-1. 房主打开[倾心夜开房页](https://selectist377.github.io/deepseek-chan-councils-3D/#open-heart)。可以先设置轮数和明海或暗海，点「创建房间」。
+1. 房主打开[倾心夜开房页](https://selectist377.github.io/deepseek-chan-councils-3D/?room=4#open-heart)。选好轮数和明海或暗海，点「开临时房」。已能连接云房的朋友也可选「开云房」。
 2. 点「复制邀请链接」或「分享给朋友」，把生成的整条链接私发给一个人。朋友用另一部手机打开它，再点「加入房间」。两边都无需注册。不要把地址栏里的本席恢复地址发出去。 即使房主还在连接，也能先复制链接。房主需保持页面打开，客人提前到达时会短暂自动等候。
 3. 房主先执红。双方可以同时看牌、留问题、回复和暗扣。换牌仍按红方、黑方顺序，问题和结算等两边确认后再继续。终局双方点「再来一局」可留在原房间。
 4. 断网后可以用原来的手机和浏览器刷新，或在「倾心夜」里返回上次房间。「暂时离开」会保留本席，玩家选择「结束房间」才会关闭整间房。房间从创建起两小时后过期，浏览器禁止存储时刷新可能丢失席位。
+
+### 临时房连不上时
+
+- 房主发完链接要切回游戏，保持页面在前台。设备支持时，房主可点「保持亮屏」，离开房间后自动释放。临时房由房主浏览器发牌、裁定并保存完整牌桌，请只和信任的朋友玩。房主主动暂离时，全桌等房主从原浏览器「返回临时房」。
+- 房主和每位来宾至少要有一条共同可用的 A 或 B 线路。手机会自动选线。没有共同线路时，可切换 Wi-Fi 或手机流量后点「重连」。公共测试中转可能中断，无法承诺各地区运营商的可用性。
+- 玩家与观战者只接收获准查看的画面。中转能看到连接和消息大小等信息，转发的游戏内容已加密。勿发敏感内容，也不要公开邀请链接。
+- 云房一直在重连时，尚未建成房间的房主可以点「改开临时房」，再把新链接发给朋友。两种房间的链接和牌局相互独立。
 
 ## 邀请观战与申请
 
 - 房主在候场页或牌桌上方展开「邀请观战」，用「复制观战链接」或「分享观战」邀请旁观者。这条链接不能占用玩家席位。
 - 朋友打开普通玩家邀请也能选择「申请观战」，即使两位玩家已入座仍可申请。填写可选昵称后点「发送申请」，房主同意后自动进入观战席。昵称只给房主看，建议使用别名。
 - 每个房间最多 8 人同时观战，另有 8 个待审批名额。未获批时看不到牌局。观众只能看阶段、回合、双方颜色与积分、已亮牌和胜负。房主可拒绝申请、移出个别观众或关闭观战。观众主动退出不会结束对局。
-- 新房间由[独立服务](https://qingxin-night-rooms.maplejoy8192.chatgpt.site)裁定。服务端按席位发放数据，短期保存房间状态。问答由玩家浏览器加密，进入换牌后清除。房主暂时切到后台不影响入座和申请。没有公开的房间列表。请只给朋友发送完整链接，避免在问题或昵称中填写个人信息。
+- 云房由[独立服务](https://qingxin-night-rooms.maplejoy8192.chatgpt.site)裁定。服务端按席位发放数据，短期保存房间状态。问答由玩家浏览器加密，进入换牌后清除。房主暂时切到后台不影响入座和申请。没有公开的房间列表。请只给朋友发送完整链接，避免在问题或昵称中填写个人信息。
 
 ## 新玩法「倾心夜」
 
@@ -107,16 +114,18 @@
 
 ## 房间服务开发
 
-执行 `node tools/build-rooms.cjs` 可在 `dist/rooms` 得到独立 Worker 模块及 SQLite 迁移文件。服务部署使用名为 `DB` 的 D1 绑定。首次部署时应用 `rooms/schema.sql`，已有数据库无需重复建表。网页入口通过 `src/heart-service.js` 调用 HTTPS 服务。自行托管时要相应更新该服务地址，以及 `rooms/worker.js` 中的允许来源和游戏路径。不要把管理凭据写入网页或仓库。
+执行 `node tools/build-rooms.cjs` 可在 `dist/rooms` 得到独立 Worker 模块及 SQLite 迁移文件。服务部署使用名为 `DB` 的 D1 绑定。首次部署时应用 `rooms/schema.sql`，已有数据库无需重复建表。云房入口通过 `src/heart-service.js` 调用 HTTPS 服务。自行托管时要相应更新该服务地址，以及 `rooms/worker.js` 中的允许来源和游戏路径。不要把管理凭据写入网页或仓库。
 
 `node qa/room-service.test.cjs` 使用 Node.js 22.13 或更高版本的内置 SQLite 模拟 D1。`node qa/room-browser.cjs` 使用 Chrome、Edge 和真实房间接口，运行后会结束测试房间。可传入完整游戏站点根地址验证线上版本，追加 `--hidden` 检查暗海。
+
+`node qa/temporary.test.cjs` 在内存中转中验证全部玩法。真实中转测试使用临时测试牌桌，运行 `node qa/room-browser.cjs --temporary` 验证倾心夜，运行 `node qa/temporary-browser.cjs` 验证多人跨线路入座。后者可加 `--fallback` 或 `--split` 模拟房主仅能连 B 或双方没有共同线路。
 
 ## 从源码构建
 
 解压后在 `whale-night` 目录运行 `node build.js`。需要 Node.js 18 或更高版本，构建本身只用内置模块，插图、手册、Ogg 原声、MP3 歌单与影片随包提供。可直接打开 `dist/game.html` 或根目录的 `对议牌.html`。可选的 `python build.py` 调用同一构建器。运行 `python tools/verify-release.py` 可校验两份 HTML、内置资源、离线包和源码清单。
 
 - `src/world.js` 负责 Three.js 酒馆、碰撞、立绘和画质控制。`src/expedition.js` 管理入口、存档、菜单与互动，`src/arcade.js` 实现四款小游戏。`src/heart.js` 和 `src/heart.css` 是倾心夜逻辑和样式。
-- `rooms/table.js` 负责双人动作校验和席位可见范围。`rooms/worker.js` 是独立服务，`src/heart-service.js` 管理新房间，`src/heart-online.js` 和 `src/heart-online.css` 展示牌局和观战审批。`src/heart-channel.js` 只用于兼容已有的第一版邀请，新房间不连接公共测试节点。
+- `rooms/table.js` 负责双人动作校验和席位可见范围。`rooms/worker.js` 是独立服务，`src/heart-service.js` 管理新房间，`src/heart-online.js` 和 `src/heart-online.css` 展示牌局和观战审批。`rooms/authority.js` 让两种房间共用同一套校验。`src/temporary.js` 负责临时房，按需使用 `src/heart-channel.js` 的连接库和加密工具。旧版邀请仍可识别。
 - `src/narrative.js` 存放角色、结局及曲目信息。`src/music.js` 负责循环播放与切歌。`tools/score.py` 可用 Python、NumPy、SciPy 和 FFmpeg 重新渲染六首酒馆原声。只想导出这六首的 WAV 时运行 `python tools/render-music.py`，需要 Node.js 与 FFmpeg。
 - `qa/manual-plan-*.cjs` 定义图示步骤和标注目标。改 UI 后先构建，运行 `node qa/manual-capture.cjs --audit` 检查，再去掉 `--audit` 重拍，最后重新构建。截图会覆盖 `src/plates` 中对应的图片。
 - 脚本、实测结果和局限见 [验收报告](TEST-REPORT.md)。另附 [规则书](docs/GUIDEBOOK.md)、[规则映射](RULES-MAP.md) 和 [调试接口](API.md)。
