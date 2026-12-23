@@ -198,7 +198,7 @@ const HeartChannel=(()=>{
       networkOK=true;connected=true;watching=data.role==='spectator';currentView=data.view;
       status();
       events.presence?.(data.seats);
-      if(data.role!=='waiting')events.chat?.(data.messages||[],data.viewer);
+      if(data.role!=='waiting')events.chat?.(data.messages||[],data.viewer,data.mail,data.view);
       const meta={role:data.role,people:data.people||[],open:data.open,count:data.count||0};
       const metaJSON=JSON.stringify(meta);
       if(metaJSON!==lastPublic){lastPublic=metaJSON;events.audience(meta)}
@@ -336,7 +336,7 @@ const HeartChannel=(()=>{
     }
     start().catch(()=>fatal('network'));
     return {submit:move=>enqueue({op:'move',move}),manage:enqueue,leave,stop,retry:()=>wake(true),away,pause:()=>leaveScreen('offline'),read,write,
-      chat:(text,stamp)=>enqueue({op:'chat',text,stamp,nonce:encode(random(16))}),
+      chat:(text,stamp,to)=>enqueue({op:'chat',text,stamp,to,nonce:encode(random(16))}),
       get persistent(){return persistent},get connected(){return connected}};
   }
   return {available,load,save,forget,invite,watchInvite,invitation,create,join,watch,connect,spectator,definition};

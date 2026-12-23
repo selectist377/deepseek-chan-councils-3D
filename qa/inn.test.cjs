@@ -1,9 +1,9 @@
 
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {JSDOM,VirtualConsole}=require('jsdom');
+const {VirtualConsole}=require('jsdom');
 const errors=[];
-const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../dist/game.html'),'utf8'),{
+const dom=require('./dom-offline.cjs')({
  url:'https://example.invalid/whale',pretendToBeVisual:true,runScripts:'dangerously',
  virtualConsole:new VirtualConsole().on('jsdomError',e=>errors.push(e)),
  beforeParse(w){

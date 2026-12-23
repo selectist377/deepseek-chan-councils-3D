@@ -115,8 +115,17 @@ window.RoundArt = (() => {
       c.rotate(tau/16);star(c,0,178,5,edge);
       c.fillStyle=edge;c.beginPath();c.moveTo(0,156);c.lineTo(9,124);c.lineTo(0,214);c.lineTo(-9,124);c.closePath();c.fill();
     }
-    const mark=({heart:0,duel:1,night:2,salon:3})[id]??4;
-    c.scale(2.7,2.7);c.fillStyle='#ffebad';c.fill(new Path2D(CourtArt.pips[mark]));
+    if(id==='harmony'){
+      c.fillStyle='#ffdf91';
+      for(const [x,y] of [[-66,47],[37,20]]){
+        c.beginPath();c.ellipse(x,y,36,25,-.45,0,tau);c.fill();
+        c.fillRect(x+24,y-114,10,114);
+      }
+      c.fill(new Path2D('M-42 -70 L71 -99 L71 -69 L-42 -40Z'));
+    }else{
+      const mark=({heart:0,duel:1,night:2,salon:3})[id]??4;
+      c.scale(2.7,2.7);c.fillStyle='#ffebad';c.fill(new Path2D(CourtArt.pips[mark]));
+    }
     c.restore();
     c.restore();
     // 固定织纹种子，不取牌局的随机数。
@@ -200,7 +209,23 @@ window.RoundArt = (() => {
         box(wood,xx,2.16,-5.69,.25,7.01,.35);
         for(const dx of [-.1,.1])box(brass,xx+dx,2.16,-5.5,.023,7.01,.025);
         for(let j=0;j<4;j++)box(brass,xx,3.5-j*1.11,-5.45,.107,.107,.037,0,0,.785);
-        for(let shelf=0;shelf<4;shelf++){
+        if(id==='harmony'){
+          // 金色管风琴取代酒瓶架。中间留出视线看清对席和琴弦窗画。
+          const sx=side*6.72;
+          box(wood,sx,1.99,-5.79,3.16,5.3,.188);
+          for(let j=0;j<11;j++){
+            const x=sx+(j-5)*.262*side,h=2.57+j*.207;
+            drum(0xe5ad6f,x,.261+h*.5,-5.543,.114,h,.114);
+            for(const offset of [.152,h-.11])drum(gold,x,.261+offset,-5.543,.125,.072,.125);
+            box(0x4e3040,x,1.084,-5.423,.116,.201,.015);
+          }
+          for(const y of [.242,-.276])box(brass,sx,y,-5.32,3.2,.091,.236);
+          for(let k=0;k<21;k++){
+            const x=sx+(k-10)*.139;
+            box(0xffedd0,x,.025,-5.226,.128,.334,.123);
+            if(![2,6].includes(k%7))box(0x151628,x+.067,.081,-5.121,.084,.215,.102);
+          }
+        }else for(let shelf=0;shelf<4;shelf++){
           const y=.02+shelf*1.13;
           const sx=side*6.84;
           box(wood,sx,y,-5.58,2.84,.14,.58);box(brass,sx,y+.025,-5.273,2.87,.026,.033);

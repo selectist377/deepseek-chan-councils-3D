@@ -24,7 +24,7 @@ window.RoundSocial = (() => {
   }
   function decode(entry,total){
     if(entry?.role!=='player'||!Number.isInteger(entry.seat)||entry.seat<0||entry.seat>=total||typeof entry.text!=='string')return;
-    const m=/^〔酒馆〕向 ([1-9]|10) 号席/.exec(entry.text);
+    const m=/^〔酒馆〕向 ([1-9]|1[0-2]) 号席/.exec(entry.text);
     if(!m)return;
     const target=Number(m[1])-1;
     if(target<0||target>=total||target===entry.seat)return;

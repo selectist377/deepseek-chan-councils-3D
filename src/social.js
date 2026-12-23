@@ -4,6 +4,43 @@ const TableChat=(()=>{
   let remote=null,panelEl=null,local=null,selected=0,read=0,sending=false,previous='',draft='',mute=false;
   const byId=id=>document.getElementById(id);
   const field=()=>byId('tc-input');
+  // 公聊和密信始终分开。切换收件人时收起当前草稿，绝不把密信转成全房发言。
+  let peer=-1,boxKey='';
+  const drafts=new Map(),mailSeen=new Map();
+  function mailbox(){
+    if(remote){
+      const v=remote.view;
+      if(remote.role!=='player'||v?.mode!=='harmony'||v.phase==='waiting'||!Number.isInteger(v.n)||v.n<4||v.n>12)return;
+      return {seat:remote.seat,n:v.n,humans:v.humans,cast:v.cast,mail:remote.mail,over:!!v.over,key:v.match+'-'+remote.seat};
+    }
+    if(local?.id!=='harmony'||covered||local.turn<0&&local.cfg.humans>1)return;
+    const seat=Math.max(0,local.turn);
+    return {seat,n:local.cfg.n,humans:local.cfg.humans,cast:local.cfg.cast,mail:local.letters,over:!!local.over,key:'local-'+seat};
+  }
+  const ownMail=box=>(Array.isArray(box?.mail)?box.mail:[]).filter(e=>e&&Number.isSafeInteger(e.seq)&&
+    (e.to===box.seat||e.from===box.seat)&&Number.isInteger(e.to)&&Number.isInteger(e.from)&&typeof e.text==='string');
+  function channels(box){
+    const el=byId('tc-channels');
+    if(!el)return;
+    el.hidden=!box;
+    if(!box)return;
+    const unseen=ownMail(box).filter(m=>m.to===box.seat&&m.seq>(mailSeen.get(m.from)||0));
+    const key=box.key+','+box.over+','+peer+','+unseen.map(x=>x.seq).join(',');
+    if(el.dataset.key===key)return;
+    el.dataset.key=key;
+    const opts=Array.from({length:box.n},(_,i)=>{
+      if(i===box.seat)return '';
+      const caption=(i+1)+' 号席'+(i>=box.humans?' · '+who({cfg:box},i):'');
+      return '<option value="'+i+'">私信 '+esc(caption)+(unseen.some(x=>x.from===i)?' · 新消息':'')+'</option>';
+    }).join('');
+    el.innerHTML='<select id="tc-to" aria-label="发给谁"><option value="-1">全桌公聊</option>'+opts+'</select>'+
+      '<small>'+(peer<0?'在座玩家和获准观众可见':box.over?'本局密信已封存':!remote?'只在当前席位显示，记录保存在本机。':remote.session?.peer?'仅双方界面可见，由房主设备处理。请勿发送敏感内容。':'仅双方界面可见，由房间服务处理。请勿发送敏感内容。')+'</small>';
+    byId('tc-to').value=String(peer);
+    const note=panelEl.querySelector('.tc-note');if(note)note.hidden=true;
+    field().placeholder=peer<0?'发到全桌…':'私信 '+(peer+1)+' 号席…';
+    field().disabled=peer>=0&&box.over;
+    byId('tc-send').disabled=sending||field().disabled;
+  }
   const artFor=(id,pose)=>window.DeepseaPortraits?.staticArt(id,pose)||art(id);
   function stamp(code){
     const item=TableVoices.sticker(code);
@@ -33,12 +70,15 @@ const TableChat=(()=>{
   }
   function reset(){
     close();remote=null;local=null;sending=false;draft='';read=0;previous='';selected=0;
+    peer=-1;mailSeen.clear();boxKey='';drafts.clear();
   }
   function rows(){
+    if(peer>=0)return ownMail(mailbox()).filter(m=>m.from===peer||m.to===peer);
     const entries=remote?.messages||local?.tableMessages;
     return Array.isArray(entries)?entries.slice(-40).filter(e=>e&&typeof e==='object'&&Number.isSafeInteger(e.seq)&&Number.isSafeInteger(e.seat)&&typeof e.text==='string'&&(!mute||e.role!=='ai')):[];
   }
   function describe(item){
+    if(peer>=0&&item.from!=null)return [(item.from+1)+' 号席',item.from!==peer,'私信'];
     const i=Number(item.seat);
     const self=remote?item.role===remote.role&&i===remote.seat:item.role==='player'&&i===local.turn;
     if(item.role==='ai')return [cast[i]?.[1]||'议席',false,'角色'];
@@ -47,10 +87,17 @@ const TableChat=(()=>{
     return [local?.cfg.humans===1?'我':(i+1)+' 号席',self,i===0&&remote?'房主':'玩家'];
   }
   function update(){
+    const box=mailbox();
+    if(boxKey!==(box?.key||'')){
+      if(boxKey){close();peer=-1;mailSeen.clear();drafts.clear();draft=''}
+      boxKey=box?.key||'';
+    }
     const list=rows(),latest=list.at(-1)?.seq||0;
     const badge=byId('tc-badge');
     if(panelEl){
-      const box=byId('tc-feed'),key=latest+'/'+list.length+'/'+mute;
+      if(peer<0)read=latest;else mailSeen.set(peer,Math.max(mailSeen.get(peer)||0,latest));
+      channels(mailbox());
+      const box=byId('tc-feed'),key=peer+'/'+latest+'/'+list.length+'/'+mute;
       if(previous!==key){
         const last=list.at(-1),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
         const scroll=!previous||atEnd||last&&describe(last)[1];
@@ -59,14 +106,14 @@ const TableChat=(()=>{
           const [name,self,role]=describe(e);
           return `<div class="tc-row ${self?'tc-self':''}"><div class="tc-who">${esc(name)} <small>${self?'我':role}</small></div>
            ${stamp(e.stamp)||`<p>${esc(e.text)}</p>`}</div>`;
-        }).join('')||`<div class="tc-empty">桌上还很安静。发张表情，或者选一位角色打个招呼吧。<div class="row">${button('askStyle','问问牌风')}${button('askRule','这局怎么玩？')}</div></div>`;
+        }).join('')||(peer>=0?'<div class="tc-empty">可以商量阵营、提案和投票。对方的回答不一定是实话。</div>':`<div class="tc-empty">桌上还很安静。发张表情，或者选一位角色打个招呼吧。<div class="row">${button('askStyle','问问牌风')}${button('askRule','这局怎么玩？')}</div></div>`);
         box.scrollTop=scroll?box.scrollHeight:Math.max(0,box.scrollHeight-gap);
         previous=key;
       }
-      read=latest;
+
     }
     if(badge){
-      const count=list.filter(e=>e.seq>read&&!describe(e)[1]).length;
+      const count=(peer<0?list.filter(e=>e.seq>read&&!describe(e)[1]).length:0)+ownMail(box).filter(e=>e.to===box.seat&&e.seq>(mailSeen.get(e.from)||0)).length;
       badge.hidden=!count;badge.textContent=count>9?'9+':String(count);
     }
   }
@@ -75,7 +122,7 @@ const TableChat=(()=>{
   }
   function sent(error){
     sending=false;
-    const submit=byId('tc-send');if(submit)submit.disabled=false;
+    const submit=byId('tc-send');if(submit)submit.disabled=!!field()?.disabled;
     if(error){
       warning(error==='slow'?'发得有点快，稍等一下再发。':'这条没发出去，请重试。');return;
     }
@@ -93,11 +140,16 @@ const TableChat=(()=>{
   function send(code=''){
     if(sending)return;
     const input=field(),text=code?'':input.value.trim();
+    if(peer>=0&&(!mailbox()||mailbox().over))return warning('本局私信已关闭。');
     if(!code&&!text)return warning('写一句话或挑一张表情。');
     if(remote){
-      if(!remote.send(text,code))return warning('正在同步，等连接恢复后再发。');
+      if(!remote.send(text,code,peer<0?undefined:peer))return warning('正在同步，等连接恢复后再发。');
       remote.outgoing=input.value;remote.stampOnly=!!code;
       sending=true;input.blur();byId('tc-send').disabled=true;warning('发送中…');
+    }else if(peer>=0&&local&&game===local&&!covered){
+      if(!MODES.harmony.whisper(local,mailbox().seat,peer,text,code))return warning('请重新选收件席位。');
+      if(!code)input.value='';
+      save();warning('');update();
     }else if(local&&game===local&&!covered){
       const msgs=local.tableMessages=Array.isArray(local.tableMessages)?local.tableMessages.filter(e=>e&&typeof e==='object'&&Number.isSafeInteger(e.seq)&&typeof e.text==='string'):[];
       const push=(role,seat,text,stamp='')=>msgs.push({seq:(Number(msgs.at(-1)?.seq)||0)+1,role,seat,text,stamp});
@@ -123,7 +175,7 @@ const TableChat=(()=>{
     const note=remote?'全房可见，含已批准的观众。保留最近 40 条，随房间清除。':'仅在这台设备上保存，传手机时同席也能看到。';
     dialog.innerHTML=`<div class="tc-top"><div><small>鲸灯酒馆</small><h2>牌桌聊天</h2></div>${button('mute',mute?'显示角色':'隐藏角色')}${button('close','关闭 ×')}</div>
       <p class="tc-note">${note}角色用预设台词回应，点「表情」可以 @ 她。</p>
-      <div role="log" aria-live="polite" id="tc-feed"></div>
+      <div id="tc-channels" hidden></div><div role="log" aria-live="polite" id="tc-feed"></div>
       <div id="tc-picker" hidden></div><div id="tc-status" role="status"></div>
       <form class="tc-compose" autocomplete="off">${button('tray','表情')}<input id="tc-input" aria-label="聊天内容" placeholder="说点什么…" maxlength="160" enterkeyhint="send"><button type="submit" class="btn small primary" id="tc-send">发送</button></form>`;
     document.body.append(dialog);document.body.classList.add('chat-showing');
@@ -131,6 +183,13 @@ const TableChat=(()=>{
     dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
     dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
     dialog.addEventListener('keydown',e=>e.stopPropagation());
+    dialog.addEventListener('change',e=>{
+      if(e.target.id!=='tc-to')return;
+      if(sending){e.target.value=String(peer);return}
+      drafts.set(peer,field().value);peer=Number(e.target.value);
+      draft=drafts.get(peer)||'';field().value=draft;
+      previous='';warning('');update();
+    });
     dialog.querySelector('form').addEventListener('submit',e=>{e.preventDefault();send()});
     if(dialog.showModal)dialog.showModal();else dialog.open=true;
     fit();update();
@@ -144,14 +203,14 @@ const TableChat=(()=>{
   window.visualViewport?.addEventListener('resize',fit);
   window.visualViewport?.addEventListener('scroll',fit);
   const trigger=()=>button('toggle','聊天<span hidden id="tc-badge"></span>','tc-toggle');
-  function room(session,messages,viewer,send){
+  function room(session,messages,viewer,send,mail,view){
     if(remote?.session!==session){
       reset();
       remote={session,role:viewer?'watch':'player',seat:viewer||session.seat,send};
       selected=session.cfg?.cast||0;
     }
     if(!byId('tc-badge'))document.querySelector('.hn-nav .hn-exit')?.insertAdjacentHTML('beforebegin',trigger());
-    remote.messages=messages;update();
+    remote.mail=mail;remote.view=view;remote.messages=messages;update();
   }
   function attach(){
     if(remote)reset();

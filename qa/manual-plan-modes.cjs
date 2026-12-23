@@ -129,6 +129,7 @@ module.exports=[
    setup:H=>{const s=make('heart',{humans:2,cast:1});s.h=[[12,52,8,15],[34,7,40,3]];s.pile=deck().filter(k=>!s.h.flat().includes(k));const move=(a,v)=>MODES.heart.act(s,a,v);move('ask');move('ask');move('next');move('passSwap');move('passSwap');move('select',0);move('select',1);move('pledge');move('select',0);move('pledge');H.show(s);return s.phase},
    ann:[{sel:'.heart-reveal-pair',label:'只展示双方扣下的牌'},{sel:'.heart-calc',label:'先分别计算红黑均点'},{sel:'.heart-reason',label:'一张王让均点交换一次'},{sel:'[data-a="next"]',label:'下一轮交换阵营'}]}
  ]},
+ require('./manual-plan-harmony.cjs'),
  {key:'mode:world',shots:[
   {file:'rule-mode-world-1.jpg',title:"在橘猫身边试试互动",
    caption:"点「逛逛」能直达人物或摆件旁。看到提示后按 E、点提示或点实物，都能和它互动。",

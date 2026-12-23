@@ -172,6 +172,8 @@ body.rt-live.rt-expanded .rt-commands{display:block}
 .rt-dock .rt-state span{overflow-wrap:anywhere}
 .rt-dock .rt-state button[data-rt=detail]{min-height:37px;color:#a1f7e5}
 .rt-frame[data-heads="8"] .rt-tag,.rt-frame[data-heads="9"] .rt-tag{padding-inline:2px;font-size:clamp(10px,1.86cqw,13px)}
+.rt-frame:is([data-heads="10"],[data-heads="11"],[data-heads="12"]) .rt-tag{padding-inline:2px;font-size:clamp(10px,1.8cqw,13px)}
+.rt-frame .rt-tag.rt-index{padding-inline:2px;min-width:22px;letter-spacing:0;font-variant-numeric:tabular-nums}
 @media(max-width:580px){
   .rt-dock .rt-frame[data-camera=board]{aspect-ratio:1}
   .rt-dock .rt-frame[data-camera=board] button[data-rt=back]{display:none}

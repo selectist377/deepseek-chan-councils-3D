@@ -109,7 +109,7 @@ window.RoundTable = (() => {
       !n.closest('.sea-grid,.sea-preview,.smallpool,[hidden],details:not([open]),.court-shelf,.tc-dialog'));
     const clickable=candidates.filter(n=>n.matches('button[data-a]')&&!n.closest('.scores'));
     if(!info.reveal&&info.me>=0){
-      const row=clickable[0]?.closest('.hand')||el.querySelector('.heart-hand');
+      const row=clickable[0]?.closest('.hand')||el.querySelector('.heart-hand,.hy-hand');
       if(row){
         for(const n of candidates)if(row.contains(n)&&hand.length<10)hand.push(pick(n,true));
       }else if(info.mode==='salon'){
@@ -126,7 +126,7 @@ window.RoundTable = (() => {
       for(const n of rows[1]?.querySelectorAll('.pc')||[])middle.push(pick(n,false));
     }else if(info.reveal||info.mode==='salon'){
       for(const n of candidates){
-        if(middle.length>=10||!info.reveal&&!n.closest('.hand'))continue;
+        if(middle.length>=12||!info.reveal&&!n.closest('.hand'))continue;
         middle.push(pick(n,false));
       }
     }
@@ -167,7 +167,7 @@ window.RoundTable = (() => {
       shortcuts.set(copy,source);groups[group].append(copy);
     }
     const commands=[...board.querySelectorAll('button[data-a]')].filter(b=>
-      /^(ok|clear|move|stake|pledge|next|!nextRound|!rematch|!again|!previous|special|draw|confirm|preview|drink|peek|buy|num|side|pass|bid|keep|replace|withdraw|swap|passSwap)$/.test(b.dataset.a)&&!b.closest('details,[hidden]'));
+      /^(seal|vote|ok|clear|move|stake|pledge|next|!nextRound|!rematch|!again|!previous|special|draw|confirm|preview|drink|peek|buy|num|side|pass|bid|keep|replace|withdraw|swap|passSwap)$/.test(b.dataset.a)&&!b.closest('details,[hidden]'));
     const extras=visible.middle.filter(c=>c.button);
     const form=board.querySelector('.heart-letter,.heart-sea,input#heart-question');
     if(!commands.length&&!extras.length&&!form)return;
@@ -178,9 +178,11 @@ window.RoundTable = (() => {
     const publicFaces=visible.middle.filter(c=>c.value>=0).map(c=>face(c.value)).join(' ');
     if(pot)caption.textContent='公共牌 '+publicFaces+'　·　你的暗牌 '+(pot.value<0?'暗置':face(pot.value));
     else caption.textContent=title?.textContent?.trim().slice(0,44)||(info.reveal?'本轮亮牌 · '+publicFaces:'本席行动');
+    const hyHeader=()=>[board.querySelector('.hy-id b')?.textContent,board.querySelector('.hy-proposal b')?.textContent,title?.textContent.trim()].filter(Boolean).join(' · ');
+    if(info.mode==='harmony'&&!info.reveal)caption.textContent=hyHeader();
     const clock=title?.querySelector('#clock');
     if(clock){
-      const syncClock=()=>{caption.textContent=title.textContent.trim().slice(0,44)};
+      const syncClock=()=>{caption.textContent=info.mode==='harmony'?hyHeader():title.textContent.trim().slice(0,44)};
       clockObserver=new MutationObserver(syncClock);
       clockObserver.observe(clock,{childList:true,subtree:true,characterData:true});
     }
@@ -195,7 +197,9 @@ window.RoundTable = (() => {
     const sea=board.querySelector('.heart-sea');
     if(sea)caption.textContent='已选手牌 '+visible.hand.filter(c=>c.selected).length+' 张 · 海牌 '+sea.querySelectorAll('.picked').length+' 张';
     line.append(caption);
-    const entry=sea?'去情感海 ↓':form?'提问或跳过 ↓':'看详情 ↓';
+    const section=board.querySelector('.hy-switch [data-a="vote"]')?'看表决条件 ↓':
+      board.querySelector('.hy-plans')?'选方针或换身份 ↓':board.querySelector('.hy-switch [data-a="plan"]')?'换身份 ↓':'看牌局 ↓';
+    const entry=info.mode==='harmony'&&!info.reveal?section:sea?'去情感海 ↓':form?'提问或跳过 ↓':'看详情 ↓';
     line.insertAdjacentHTML('beforeend',control('detail',entry));bar.prepend(line);
     for(const [i,c] of [...visible.hand,...extras].entries()){
       if(c.button){
@@ -418,6 +422,8 @@ window.RoundTable = (() => {
 
   function track(s,from,phase,action,bot){
     if(!enabled||!scene||s!==game||from<0||!Number.isInteger(from))return;
+    if(s.id==='harmony'&&(phase!=='commit'||s.turn>=0||!s.outcome))return;
+    if(s.id==='harmony'){actionList.push(...s.outcome.shown.flatMap((c,k)=>c==null?[]:[k]));return}
     if(bot||(s.turn!==from||s.phase!==phase)&&!/^(select|mark|draft|talk|chat|answer|ask|skip|say|undo|hint|next|again|previous)$/.test(action)){
       if(actionList.at(-1)!==from&&actionList.length<12)actionList.push(from);
     }
@@ -433,7 +439,7 @@ window.RoundTable = (() => {
     const slot=$('hn-stage');
     if(!slot||!valid(mode))return;
     const cfg=v.mode?{n:v.n,humans:v.humans,cast:v.cast}:{n:2,humans:2,cast:0};
-    if(!Number.isInteger(cfg.n)||cfg.n<1||cfg.n>10||!Number.isInteger(cfg.humans))return;
+    if(!Number.isInteger(cfg.n)||cfg.n<1||cfg.n>12||!Number.isInteger(cfg.humans))return;
     const me=HeartChannel.spectator(s)?-1:s.seat;
     const info={mode,room:valid(s.salon3d)?s.salon3d:choice(mode),me,
       seats:lineup(cfg,me),humans:cfg.humans,turn:v.mode?v.turn:v.active?me:-1,
@@ -448,9 +454,10 @@ window.RoundTable = (() => {
     }
     const actions=[];
     if(previous&&previous.match===info.match&&previous.round===info.round&&!previous.reveal){
-      if(previous.turn>=0&&previous.turn!==info.turn)actions.push(previous.turn);
+      if(mode==='harmony'&&info.reveal){for(const el of root.querySelectorAll('.hy-open'))if(el.querySelector('.pc'))actions.push(parseInt(el.querySelector('small').textContent,10)-1)}
+      if(mode!=='harmony'&&previous.turn>=0&&previous.turn!==info.turn)actions.push(previous.turn);
       if(!v.mode&&info.reveal)actions.push(0,1);
-      if(v.mode&&cfg.n>cfg.humans&&previous.step!=null&&v.step!=null&&v.step>previous.step+1){
+      if(mode!=='harmony'&&v.mode&&cfg.n>cfg.humans&&previous.step!=null&&v.step!=null&&v.step>previous.step+1){
         for(let i=cfg.humans;i<cfg.n;i++)actions.push(i);
       }
     }

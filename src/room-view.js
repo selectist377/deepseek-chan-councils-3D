@@ -56,6 +56,7 @@ const RoomView=(()=>{
         if(attributes.has(name))continue;
         if(tag==='button'&&name==='data-a'&&/^[a-zA-Z]+$/.test(value))continue;
         if(tag==='button'&&name==='type'&&value==='button')continue;
+        if(tag==='details'&&name==='open')continue;
         if(tag==='img'&&name==='data-art'&&cast.some(c=>c[0]===value))continue;
         if(name==='data-court'&&/^[0-5]?\d$/.test(value))continue;
         if(name==='id'&&((tag==='textarea'&&value==='reflection')||(tag==='span'&&value==='clock')))continue;
@@ -130,6 +131,7 @@ const RoomView=(()=>{
           old.getAttribute('aria-label')===next.getAttribute('aria-label')&&old.classList.contains('mini')===next.classList.contains('mini');
         if(face)next.classList.add('illustrated');
         for(const {name} of Array.from(old.attributes)){
+          if(name==='open'&&old.matches('details.hy-plans,details.hy-tips'))continue;
           if(!next.hasAttribute(name)&&!(art&&['src','loading','decoding'].includes(name)))old.removeAttribute(name);
         }
         for(const {name,value} of Array.from(next.attributes))if(old.getAttribute(name)!==value)old.setAttribute(name,value);
@@ -158,7 +160,7 @@ const RoomView=(()=>{
       ${v.previous?btn('看旋移前','!previous','','small'):''}
       ${btn(v.confirmed?'已确认，等其他席位':v.over?'同规则再来':'确认并继续',v.over?'!rematch':'!nextRound','','primary',v.confirmed)}
       <small>${v.ready} / ${v.humans} 席已确认</small></div>`:'';
-    const headline=watch?'观战席':v.phase==='play'?'轮到你了':v.over?'本局结束':ready?'全席公开':'等待其他席位';
+    const headline=watch?'观战席':v.phase==='play'?(v.mode==='harmony'?'同时密选':'轮到你了'):v.over?'本局结束':ready?'全席公开':'等待其他席位';
     const board=fragment(v.html,!watch&&(v.phase==='play'||v.mode==='mirror'));
     const markup=`<section class="hn-board stack"><div class="hn-round-label"><b>${headline}</b>
       <small>${v.humans} 位玩家${v.n>v.humans?' · '+(v.n-v.humans)+' 位电脑':''}　/　第 ${v.match} 局</small></div>
@@ -166,6 +168,7 @@ const RoomView=(()=>{
       <div id="hn-cards" class="play stack"></div>${confirm}</section>`;
     const reuse=before&&before.match===v.match&&before.mode===v.mode&&!!id('hn-cards');
     updateBox(box,markup,reuse,board);
+    if(v.over&&!watch&&v.mode===s.mode)window.DeepseaApp?.creditMode?.(v.mode);
     if(v.mode==='tea'&&!watch)TeaControls.bind(box);
     if(v.aim)aim(v.aim,watch);
     if(Object.hasOwn(INN_GAMES,v.mode)&&v.over&&!watch&&s.credited!==v.match){

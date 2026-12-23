@@ -102,6 +102,15 @@ MODES.id = {
 
 `src/social.js` 为本机和好友房提供聊天面板，`src/voices.js` 定义七位角色的接话和表情。聊天只同步文字或表情编号。私密问答、手记和牌面不作为接话输入。`npm run test:service` 检查入座、观战、重连、并发、房间边界和各模式结算。
 
+## 风华合韵
+
+`#open-harmony` 打开设置，加上 `?view=3d` 可直接选中 3D。`#hall-harmony` 和 `#guide-harmony` 分别直达合韵乐馆与图示手册。
+
+- `make('harmony', { n: 6, humans: 1, rounds: 6, opt: { minutes: '10', revealEvery: '3', variation: '0' } })`。总席数限 4、6、8、10、12。联机至少两位真人。限时可设 10、15、20 或 off，公布间隔 0 到 99，变奏索引 0 到 2，选项值为字符串。
+- `counsel → ballot（多人提案时） → commit → result / done`。本机沿用遮罩交接，房间支持全席同时提交。服务端按席位和阶段核对动作序号，迟到的重复提交不会覆盖新选择。多席玩家全部确认后才翻篇。
+- `MODES.harmony.viewFor(s, seat, true)` 产生席位画面。观众传 -1。只在终局公开全部身份。消息的 `to` 是从零开始的席位编号，缺省为公聊。响应中的 `mail` 只含与该席有关的消息，整局最多保留全桌最近 72 条私信。观众无此字段。
+- 本局最终胜席保存在 `winningSeats`。全员不扣次数是 `emptyCount`。旧的 `world-tour` 与 `allmodes` 键保持不变，按实际厅室列表与玩法列表取交集，不统计重复或已移除的项。
+
 ## 倾心夜
 
 `MODES.heart` 的 `rounds` 为 0 时以手牌耗尽为结束条件。双人界面默认 `humans=2`。`opt.sea` 取 `open` 或 `hidden`，后者在每席选牌结束时混洗。`opt.returned` 的 `keep` 表示换入海里的牌保留到终局，`free` 表示可以再次选取。

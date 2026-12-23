@@ -58,7 +58,10 @@ for (const [kind, list] of [['word', RoundSocial.words.map((_,i) => i)],
     assert(!RoundSocial.decode(msg, 8));
   }
 }
-for (let n = 2; n <= total; n++) {
+const toTwelve={role:'player',seat:10,text:RoundSocial.message(11,'word',0)};
+assert.equal(RoundSocial.decode(toTwelve,12).target,11);
+assert(!RoundSocial.decode(toTwelve,11));
+for (let n = 2; n <= 12; n++) {
   const seats = Array.from({length:n}, (_,seat) => ({seat}));
   for (let viewer = -1; viewer < n; viewer++) {
     const {list,rx,rz} = RoundScene.layout(seats, viewer);
@@ -102,7 +105,7 @@ for (const compact of [true,false]) {
 // 记录真实摆放调用，先算牌绕 Y 旋转后的外接矩形，再比较与筹码、杯盘、天球和罗盘的净距。
 const world = read('world');
 const rooms = vm.runInNewContext('('+world.split('const SCENES=')[1].split('};')[0]+'})');
-const source = world.slice(world.indexOf('function mainTable('), world.indexOf('function whale('));
+const source = world.slice(world.indexOf('function scoreInlay('), world.indexOf('function whale('));
 const blank = () => {};
 function boxes(x,y,z,a,card) {
   const sin = Math.abs(Math.sin(a)), cos = Math.abs(Math.cos(a));
@@ -111,7 +114,7 @@ function boxes(x,y,z,a,card) {
 function separated(a,b) {
   return Math.abs(a.x-b.x) > a.w+b.w || Math.abs(a.z-b.z) > a.d+b.d;
 }
-assert.equal(Object.keys(rooms).length,13);
+assert.equal(Object.keys(rooms).length,14);
 for (const [id,room] of Object.entries(rooms)) {
   const cards=[], solids=[], chairs=[];
   const add = (x,z,r) => solids.push({x,z,r});
@@ -126,7 +129,7 @@ for (const [id,room] of Object.entries(rooms)) {
       if (r === .21) add(x,z,.25);
       if (r === .22) add(x,z,.47);
     },
-    pad:blank,shadow:blank,orb:blank,box:blank,gem:blank,soft:blank,hoop:blank
+    nest:(x,y,z,a,fn)=>fn(),pad:blank,shadow:blank,orb:blank,box:blank,gem:blank,soft:blank,hoop:blank
   };
   for (const name of 'walnut cherry wood rug gilt brushed honey brass seafoam indigo ivory coral pine dielectric lit'.split(' ')) scope[name]=0;
   vm.runInNewContext(source+'\nmainTable(room)',scope,{filename:id});
@@ -146,6 +149,7 @@ for (const [id,room] of Object.entries(rooms)) {
     assert(Math.hypot(a.x-b.x,a.z-b.z)>a.r+b.r,id+' 道具相交');
   }
   const top=scope.collisions[0];
+  if(id==='harmony')assert.equal(chairs.length,8);
   for(const {x,z} of chairs) {
     if(top.w===5.46) assert(Math.hypot(x,z)>2.71+.45);
     else assert(Math.abs(x)>top.w/2+.4||Math.abs(z)>top.d/2+.4);
@@ -160,4 +164,4 @@ for (const a of pairs) {
   assert(a.bottom>1.3225&&Math.abs(a.x)+a.w<1.209&&Math.abs(a.z)+a.d<.75);
   for(const b of pairs)if(a!==b)assert(separated(a,b));
 }
-console.log('围桌检查通过 · 13 厅与翻牌台，2–9 席，54 个牌面与统一牌背，96 张独立动图及互动范围');
+console.log('围桌检查通过 · 14 厅与翻牌台，2–12 席，54 个牌面与统一牌背，96 张独立动图及互动范围');

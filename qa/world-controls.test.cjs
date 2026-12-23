@@ -46,7 +46,7 @@ for(const id of Object.keys(W.SCENES)){
   const machines=W._test.hotspots.filter(h=>h.type==='arcade'&&h.zone===side);assert.equal(machines.length,2);
   for(const m of machines){const p=W._test.project(m);assert(p);assert.equal(W._test.objectAt(p.x,p.y),m)}
  }
- for(const prop of ['cat','music','bar','fire','glass','light',...W._test.actors.map(a=>a.id)]){
+ for(const prop of ['cat','music','bar','fire','glass',...(id==='harmony'?['piano']:[]),'light',...W._test.actors.map(a=>a.id)]){
   assert(W.visit(prop),id+' cannot visit '+prop);frame();
   assert.equal(nearby?.id,prop,id+' E at '+prop);
   const p=W._test.project(nearby);assert(p);assert.equal(W._test.objectAt(p.x,p.y),nearby);
@@ -84,4 +84,4 @@ const walkAt=eco=>{
 const full=walkAt(false),compact=walkAt(true);
 console.log('WALK',full,compact);
 assert(Math.abs(full-compact)<.0001&&full>3.25);
-W.dispose();dom.window.close();console.log('WORLD CONTROLS: 13 scenes, Claude placement/feet, real sit/stand height, facing, distance guards, 78 prop visits, 91 character visits, 52 machine projections, 9360 plant recoveries and movement passed. Renderer mocked; no GPU claim.');
+W.dispose();dom.window.close();console.log('WORLD CONTROLS: 14 scenes, Claude placement/feet, real sit/stand height, facing, distance guards, 85 prop visits, 98 character visits, 56 machine projections, 10080 plant recoveries and movement passed. Renderer mocked; no GPU claim.');

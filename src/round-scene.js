@@ -9,8 +9,8 @@ window.RoundScene = (() => {
     const local=seats.find(s=>s.seat===viewer), other=seats.filter(s=>s!==local);
     if(local)other.sort((a,b)=>((a.seat-viewer+seats.length)%seats.length)-((b.seat-viewer+seats.length)%seats.length));
     const n=other.length;
-    const rx=n===1?2.26:n===2?2.55:n===3?2.89:n===4?3.17:n===5?3.54:3.85;
-    const rz=n<=2?1.84:n<=4?2:2.23;
+    const rx=n===1?2.26:n===2?2.55:n===3?2.89:n===4?3.17:n===5?3.54:n<=9?3.85:(n-1)*.545-.30;
+    const rz=n<=2?1.84:n<=4?2:n<=9?2.23:2.44;
     const tall=n===1?2.62:n===2?2.43:n===3?2.28:n===4?2.16:n===5?2.05:n===6?1.84:n===7?1.66:1.52;
     const spread=n<=2?.56:n===3?.772:n===4?.86:n===5?.936:n===6?.981:1;
     const list=other.map((s,i)=>{
@@ -333,7 +333,7 @@ window.RoundScene = (() => {
         if(s.label.hidden!==hidden)s.label.hidden=hidden;
         if(hidden)continue;
         const tag=temp.set(s.x,s.self?-.13:n>=6?-.283:n>=4?-.131:-.01,s.z).project(camera);
-        s.tagX=(1+tag.x)*W*.5;s.tagY=clamp((1-tag.y)*H*.5,18,H-15);
+        s.tagX=(1+tag.x)*W*.5;s.tagY=clamp((1-tag.y)*H*.5+(n>=10&&!s.self&&shown.length%2?28:0),18,H-15);
         shown.push(s);
       }
       for(const s of shown){
@@ -344,7 +344,9 @@ window.RoundScene = (() => {
         }
         width=Math.max(24,Math.floor(width));
         const short=s.short||(s.self?'你':(s.seat+1)+'席');
-        const content=!s.self&&width<29?String(s.seat+1):width<48?short.slice(0,2):
+        const indexed=!s.self&&(width<29||n>=10&&width<48);
+        s.label.classList.toggle('rt-index',indexed);
+        const content=indexed?String(s.seat+1):width<48?short.slice(0,2):
           width<76||width<89&&s.name.length>=7?short:s.name;
         if(s.label.textContent!==content)s.label.textContent=content;
         s.label.style.maxWidth=width+'px';

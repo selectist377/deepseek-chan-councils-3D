@@ -8,7 +8,7 @@ function authoritySource(){
   const secure='const rnd=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]*n/4294967296)';
   const core=read('src/core.js');
   if(!core.includes(local))throw Error('需要核对洗牌函数');
-  const modes=['voices','duel','orbit','seats','tokens','banquet','heart','arcade'];
+  const modes=['voices','duel','orbit','seats','tokens','banquet','heart','harmony','arcade'];
   return [core.replace(local,secure),'function sound(){} function say(){}',
     ...modes.map(id=>read('src/'+id+'.js')),read('rooms/table.js'),read('rooms/modes.js'),read('rooms/authority.js')].join('\n');
 }

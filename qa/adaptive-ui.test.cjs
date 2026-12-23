@@ -1,11 +1,11 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 let jsdom;try{jsdom=require('jsdom')}catch{jsdom=require(process.env.JSDOM_PATH||'../../work5/testenv/node_modules/jsdom')}
-const {JSDOM,VirtualConsole}=jsdom,html=fs.readFileSync(path.join(__dirname,'../dist/game.html'),'utf8');
+const {VirtualConsole}=jsdom;const openOffline=require('./dom-offline.cjs');
 let env,interaction,downloads=[],groups=0;
 function load(url='file:///offline/game.html'){
  env?.window.close();const errors=[];interaction=null;
- env=new JSDOM(html,{url,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:new VirtualConsole().on('jsdomError',e=>errors.push(e)),beforeParse(w){
+ env=openOffline({url,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:new VirtualConsole().on('jsdomError',e=>errors.push(e)),beforeParse(w){
   w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.URL.createObjectURL=()=> 'blob:local';w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){if(this.download)downloads.push(this.download)};
   let world;Object.defineProperty(w,'DeepseaWorld',{configurable:true,get:()=>world,set(v){world=v;const init=v.init;v.init=c=>{interaction=c.onInteract;return init(c)}}});

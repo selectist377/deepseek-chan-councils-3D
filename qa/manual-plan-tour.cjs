@@ -10,14 +10,14 @@ const mini=(id,title,caption,ann,post)=>page('mini-'+id,title,caption,(H,id)=>{H
 module.exports=[
  {key:'tour:start',heading:'从首页开始',shots:[
   page('home','第一局从这里开始','点头像选对手，点人物看立绘。点「快速对局」直接打五轮经典对议。「七席花牌」里可以看全 14 张角色牌或换回素面。',home,[
-   action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),action('modes','查看十二种玩法'),action('world','进入酒馆'),action('court','查看七席花牌'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
-  ],{height:906,fixed:true}),
+   action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),mark('.hy-home','风华合韵 · 4 到 12 席'),action('modes','查看十三种玩法'),action('world','进入酒馆'),action('court','查看七席花牌'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
+  ],{height:1000,fixed:true}),
   page('cast','让七席换个表情','点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。',H=>{H.home();DeepseaApp.route('@gallery',3);DeepseaApp.route('@pose','smile')},[
    mark('.cast-tabs','切换动作或查看原画'),mark('.gallery .roster','切换七位议席'),mark('.gallery [data-a="@choose"]','选作本局对手')
   ],{height:940,wait:220}),
-  page('select','从十二种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
-   mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜')
-  ],{fixed:true,height:950,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
+  page('select','从十三种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
+   mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜'),mark('#modes [data-v="harmony"]','风华合韵')
+  ],{fixed:true,height:1230,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
   page('tutorial','跟着教学先认牌','互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。',H=>{H.home();DeepseaApp.route('@tutorialplay')},[
    mark('.tut-hero','当前教学步骤'),mark('#overlay .hand','示例牌'),action('tutnext','进入下一步')
   ],{tutorial:true}),
@@ -40,8 +40,8 @@ module.exports=[
   room('wander','不用自己找路','点「逛逛」找摆件、约朋友到沙发聊天，或从下方的「鲸灯画廊」选一幅画。每位朋友的故事进度分别保存在当前航程。',()=>DeepseaApp.route('@wander'),[
    mark('#overlay .sofa-link','去沙发继续剧情'),mark('#overlay .inn-options','六处摆件'),mark('.visit-friends','七名角色'),mark('#overlay [data-a="@close"]','返回当前视角')
   ]),
-  room('halls','十三间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
-   mark('.room-grid [data-v="hall"]','酒馆大厅'),mark('.room-grid [data-v="classic"]','经典对议所在厅室'),mark('.room-grid [data-v="banquet"]','荒宴所在厅室'),mark('.room-grid [data-v="heart"]','蔷薇夜阁 · 倾心夜')
+  room('halls','十四间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
+   mark('.room-grid [data-v="hall"]','酒馆大厅'),mark('.room-grid [data-v="classic"]','经典对议所在厅室'),mark('.room-grid [data-v="banquet"]','荒宴所在厅室'),mark('.room-grid [data-v="heart"]','蔷薇夜阁 · 倾心夜'),mark('.room-grid [data-v="harmony"]','合韵乐馆 · 风华合韵')
   ],{height:1140,fixed:false}),
   room('quality','电脑吃力时先开流畅优先','打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。',()=>DeepseaApp.route('@innMenu'),[
    mark('#overlay [data-a="@quality"]','切换自动与流畅优先'),mark('#overlay [data-a="@music"]','打开留声机'),mark('#overlay [data-a="@journal"]','查看手记')
@@ -87,9 +87,9 @@ module.exports=[
   room('dialogue','与角色聊聊第八席','点角色会打开对话。选不同回应，可以看到别的线索、获得纪念物或作出约定。关闭后还能回来补走其他分支。',()=>DeepseaApp.route('@talk','deepseek'),[
    mark('.dialogue-portrait','正在交谈的角色'),mark('.dialogue-text','当前剧情'),mark('.dialogue-choices','点击回应继续')
   ]),
-  page('journal','在手记里查看收集进度','物品、约定和结局随航程保存，等级和成就由八份航程共享。向下滚动可以查看物品和结局。',H=>{H.home();DeepseaApp.route('@journal')},[
-   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :first-child','查看成就条件')
-  ],{fixed:true})
+  page('journal','在手记里查看收集进度','物品、约定和结局随航程保存，等级和成就由八份航程共享。厅室巡礼含大厅和全部玩法厅，百戏通览统计实际完成的主玩法。旧版成就保留。',H=>{H.home();DeepseaApp.route('@journal')},[
+   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :nth-child(9)','完成 13 种主玩法'),mark('.ach-grid > :nth-child(12)','走遍 14 间厅室')
+  ],{fixed:true,height:1160})
  ]},
  {key:'tour:settings',heading:'音乐和存档',shots:[
   page('record','选一首伴你走完整间酒馆的曲子','从页面上方的配乐按钮或酒馆菜单进入。两个歌单共十二首。点歌后走动、换厅、开局均继续播放。《圣诞轻响》专辑为 AI 生成音乐，禁止商用。',H=>{H.home();DeepseaApp.route('@music')},[

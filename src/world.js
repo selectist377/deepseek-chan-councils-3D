@@ -15,7 +15,8 @@ const SCENES={
  solo:{name:'沉书档案室',sub:'孤芳自赏 · 独自校准一场潮汐',wood:0x3f302c,cloth:0x32423b,glow:0xe8c99b,sea:0x162e3a,layout:'archive',track:5},
  mirror:{name:'无声镜室',sub:'自我重演 · 对面也是你',wood:0x303846,cloth:0x3b455c,glow:0xcec8ee,sea:0x213b59,layout:'mirror',track:5},
  heart:{name:'蔷薇夜阁',sub:'倾心夜 · 今天想问你一句话',wood:0x512938,cloth:0x773952,glow:0xffb7a6,sea:0x422847,layout:'heart',track:0},
- banquet:{name:'荒宴长厅',sub:'荒宴记 · 看得见彼此，看不清自己',wood:0x332727,cloth:0x4a3038,glow:0xf2b179,sea:0x302939,layout:'feast',track:3}
+ banquet:{name:'荒宴长厅',sub:'荒宴记 · 看得见彼此，看不清自己',wood:0x332727,cloth:0x4a3038,glow:0xf2b179,sea:0x302939,layout:'feast',track:3},
+ harmony:{name:'合韵乐馆',sub:'风华合韵 · 同奏一席，谁执尾声',wood:0x462439,cloth:0x284752,glow:0xffcc83,sea:0x262643,layout:'concert',track:5}
 };
 let renderer,scene,camera,group,active='hall',view='walk',raf=0,last=0,elapsed=0,blocked=false,supported=false,dead=false;
 let config={},batch=new Map(),collisions=[],actors=[],hotspots=[],particles,sea,look={yaw:0,pitch:0},position={x:0,z:8},keys=new Set(),move={x:0,y:0},drag=null,near=null,seated=null,seatReturn=null,sceneEvent=null,eventConsumed=false;
@@ -677,10 +678,27 @@ function compass(x,y,z,r){
  }
  drum(x,y+.014,z,r*.187,.03,brass,r*.187,20);
 }
+// 乐馆圆桌内圈是五线谱。所有装饰在两排手牌以内，保持牌边平整。
+function scoreInlay(){
+ for(let row=-2;row<=2;row++)box(0,1.191,row*.139,1.92,.007,.013,brass);
+ for(const x of [-.96,.96])box(x,1.191,0,.018,.007,.57,gilt);
+ for(const [x,z] of [[-.71,.14],[-.31,0],[.11,.21],[.56,-.07]]){
+   orb(x,1.201,z,.111,.012,.067,ivory);
+   box(x+.088,1.204,z-.174,.018,.009,.345,gilt);
+ }
+ box(-.421,1.204,-.272,.432,.009,.048,gilt,.337);
+ for(let k=0;k<12;k++){
+   const a=k*tau/12;
+   nest(0,1.19,0,a,()=>{
+     box(0,.001,2.281,.065,.01,.123,ivory);
+     for(const j of [-1,1])box(j*.088,.001,2.306,.049,.009,.074,brass);
+   });
+ }
+}
 function mainTable(def){
- const round=['salon','observatory','council'].includes(def.layout),long=def.layout==='feast';
+ const round=['salon','observatory','council','concert'].includes(def.layout),long=def.layout==='feast';
  const w=long?2.93:4.72,d=long?6:3.55,level=1.19;
- pad(0,0,8.34,8.34,def.layout==='duel'?0x512d42:0x823b42);
+ pad(0,0,8.34,8.34,def.layout==='concert'?0x463057:def.layout==='duel'?0x512d42:0x823b42);
  shadow(0,0,w*1.68,d*1.77,.093);
  if(round){
   drum(0,.2,0,1.27,.26,walnut,1.02,32);drum(0,.71,0,.82,.98,cherry,.45,24);
@@ -722,7 +740,7 @@ function mainTable(def){
     for(const b of [-1,1])box(x+b*.16,1.218,0,.36,.01,.018,brass,-b*.47);
     drum(x,1.23,.07,.075,.037,0xb13252,.075,16);
    }
-  }else compass(0,1.202,0,long?.56:.78);
+  }else if(def.layout==='concert')scoreInlay();else compass(0,1.202,0,long?.56:.78);
   for(const a of [-1,1]){
    // 牌边同高。每张牌的旋转外接宽度小于 .31，最远角不触及桌沿。
    const z=a*(long?2.32:1.157);
@@ -740,7 +758,7 @@ function mainTable(def){
    drum(x,level+.021,dz,.21,.04,ivory,.25);orb(x,level+.141,dz,.16,.1,.15,0xe09b52);
   }
  }
- const n=round?6:4;
+ const n=def.layout==='concert'?8:round?6:4;
  if(long){
   for(const side of [1,-1]){
    chair(0,side*3.72,side===1?Math.PI:0);
@@ -1033,8 +1051,52 @@ function wings(){
   hotspots.push({type:'sofa',id:side<0?'west':'east',x,z:sofaZ-.25,y:1.25,top:1.72,radius:1.86,label:'沙发邀约'});
  }
 }
+// 立式风琴、谱架、双侧铜管和悬挂的八音风铃，随厅室成批创建或卸载。
+function concertHall(){
+ const lacquer=0x242336,rose=0xac5459,pipe=0xf1b863;
+ nest(0,0,-8.93,0,()=>{
+  soft(0,.16,0,4.54,.25,1.04,wood,.08);
+  soft(0,.84,-.16,4.33,1.23,.63,lacquer,.09);
+  box(0,.71,.166,3.12,.85,.08,0x6a3d4c);
+  for(let i=-6;i<=6;i++)box(i*.23,.713,.216,.016,.764,.016,brass);
+  for(const dx of [-.19,0,.19])soft(dx,.319,.315,.112,.049,.247,gilt,.017);
+  for(const y of [.293,1.08,1.52])box(0,y,-.019,4.42,.071,.91,brass);
+  soft(0,1.139,.35,3.47,.12,.681,wood,.03);
+  for(let k=0;k<28;k++){
+    const x=(k-13.5)*.113;
+    box(x,1.235,.412,.107,.072,.478,ivory);
+    if(k<27&&![2,6].includes(k%7))box(x+.0565,1.305,.327,.065,.079,.294,ink);
+  }
+  for(const dir of [-1,1]){
+    soft(dir*1.74,.798,.43,.17,1.08,.201,wood,.04);
+    soft(dir*.264,1.764,.104,.51,.418,.037,ivory,.01,dir*.14,dielectric,-.185);
+    for(let j=0;j<5;j++)box(dir*.26,1.684+j*.042,.181-j*.008,.376,.007,.007,0x733a35,dir*.115);
+    for(let j=0;j<4;j++)orb(dir*(.12+j*.083),1.709+j%3*.048,.216,.022,.016,.013,ink);
+    box(dir*1.949,1.96,-.206,.402,2.89,.45,rose);
+    for(let j=0;j<6;j++){
+      const x=dir*(1.266+j*.171),base=1.589,h=1.15+j*.285;
+      drum(x,base+h/2,-.153,.078,h,pipe,.078,10,brushed);
+      for(const offset of [.08,h-.108])drum(x,base+offset,-.153,.084,.047,brass,.084,10);
+      box(x,base+.296,-.074,.089,.117,.012,ink);
+      drum(x,base+h,-.153,.069,.012,ink,.069,10);
+    }
+    box(dir*2.277,2.32,-.238,.16,4.28,.42,wood);
+    gem(dir*2.277,4.591,-.233,.145,gilt);
+    rod([dir*1.13,2.86,-.18],[dir*2.269,4.38,-.18],.071,brass,brushed);
+    for(let n=0;n<4;n++){
+      const x=dir*(.33+n*.452),y=4.324-.236*n;
+      rod([x,y,-.31],[x,5.29,-.31],.011,brass);
+      drum(x,y,-.31,.129,.189,n%2?gilt:ivory,.052,12,lit);
+      orb(x,y-.131,-.31,.045,.054,.045,brass);
+    }
+  }
+ });
+ collisions.push({x:0,z:-8.85,w:4.73,d:1.27});
+ hotspots.push({id:'piano',type:'prop',zone:'main',x:0,z:-8.442,y:1.279,radius:1.62,top:1.914,label:'弹奏海风琴'});
+}
 function accents(def){
  const id=def.layout;
+ if(id==='concert')concertHall();
  if(id==='court'||id==='archive'){shelf(5.59,10.99,3.08,Math.PI);if(id==='court')shelf(-5.55,10.99,3.55,Math.PI)}
  if(['chess','council','observatory'].includes(id)){
   const x=-6.49;
@@ -1195,7 +1257,8 @@ function build(id){
  spot('fire',6.39,-4.2,1.16,1.32,'拨动壁炉',2.91);
  spot('bar',-6.29,-3.48,1.44,1.43,'调一杯茶',2.67);
  spot('light',0,0,3.66,1.13,'切换鲸灯',4.5);
- spot('glass',0,-9.47,2.66,1.67,'眺望海湾',3.18);
+ if(def.layout==='concert')spot('glass',0,-9.47,3.08,.98,'眺望海湾',3.62);
+ else spot('glass',0,-9.47,2.66,1.67,'眺望海湾',3.18);
  // 探索物在地毯上方发光，拾取后连同提示一起隐藏。
 
  const eventMesh=capturedEvent=model(group,0,.49,3.5,()=>{
@@ -1329,7 +1392,7 @@ function visit(key){
  if(!h||!supported||!['walk','seated'].includes(view))return false;
  if(seated!==null)stand();
  const [x,z]=h.type==='painting'?[h.zone==='main'?-4.34:h.zone==='west'?-13.45:13.45,h.z]:({
-  cat:[-3.93,6.29],music:[3.99,6.35],fire:[5.01,-2.11],bar:[-5.04,-1.42],glass:[.03,-7.16],light:[0,4.92],
+  piano:[0,-6.46],cat:[-3.93,6.29],music:[3.99,6.35],fire:[5.01,-2.11],bar:[-5.04,-1.42],glass:[.03,-7.16],light:[0,4.92],
   deepseek:[-1.831,5.723],chatgpt:[4.39,-1.81],claude:[-3.211,-5.702],gemini:[1.876,5.724],
   qianwen:[-4.085,-2.13],zhipu:[-5.8,2.384],grok:[5.591,2.297]
  })[key];
@@ -1404,6 +1467,11 @@ function updateCamera(){
    // 视线朝向人物时优先与对方交谈，避免被侧面的椅子截走操作。
    const score=d-.28*toward-(['prop','character'].includes(h.type)?1.19*Math.max(0,toward)**6:0);
    if(score<dist){best=h;dist=score}
+  }
+  // 琴键和海湾上下相邻，视线抬到琴谱以上时优先选择窗景。
+  if(active==='harmony'&&look.pitch>.22&&Math.hypot(position.x,position.z+9.47)<3.8){
+   const bay=hotspots.find(h=>h.id==='glass'),p=bay&&project(bay);
+   if(p&&Math.hypot(p.x-frameBox().cols/2,p.y-frameBox().rows/2)<p.radius)best=bay;
   }
   // 抬头时按视线选取吊灯，防止附近的牌桌抢走交互。
   if(look.pitch>.10&&Math.hypot(position.x,position.z)<6.5){

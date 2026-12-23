@@ -60,7 +60,7 @@ async function run(){
   let count=0;
   try{
     for(const mode of [...Object.keys(MODES),...Object.keys(mini)]){
-      const m=MODES[mode]||{solo:true,seats:1},humans=m.solo||m.max===1?1:mode==='guess'?9:2;
+      const m=MODES[mode]||{solo:true,seats:1},humans=m.solo||m.max===1?1:mode==='guess'?9:mode==='harmony'?12:2;
       const cfg=mode==='heart'?{rounds:2,sea:'open',returned:'keep'}:
         {mode,humans,n:Math.max(m.seats,humans),rounds:m.rounds?1:0,cast:1,level:1,opt:{}};
       const owner=await net.create(cfg,true);
@@ -99,6 +99,27 @@ async function run(){
       assert.ok(!v.view.hand&&!v.view.prompts&&!v.view.notes&&!v.people);
       assert.equal((await viewer.send('move',{move:{}})).error,'unauthorized');
       assert.equal((await host.send('sync')).seats.join(','),Array(humans).fill('online').join(','));
+      if(mode==='harmony'){
+        const all=[host,...guests];
+        const together=async a=>{
+          const before=await Promise.all(all.map(p=>p.send('sync')));
+          assert(before.every(r=>r.view.phase==='play'));
+          await Promise.all(all.map(async(p,i)=>{
+            const {match,step}=before[i].view;
+            assert.ok(!(await p.send('move',{move:{a,v:'',match,step}})).error);
+          }));
+        };
+        const text='合韵密信'+token(8);sensitive.push(text);
+        await host.send('chat',{to:11,text,nonce:token(16)});
+        const inbox=await Promise.all(guests.map(p=>p.send('sync')));
+        assert.equal(inbox.find(m=>m.seat===11).mail[0].text,text);
+        assert(inbox.filter(m=>m.seat!==11).every(m=>!m.mail.length));
+        assert(!JSON.stringify(await viewer.send('sync')).includes(text));
+        await together('seal');await together('pass');
+        const end=(await viewer.send('sync')).view;
+        assert.equal(end.over.headline,'全桌共同获胜');
+        assert.equal((end.html.match(/hy-won/g)||[]).length,12);
+      }
       if(mode==='heart'){
         const guest=guests[0],msg={nonce:token(16),text:'ONLY_PRIVATE_'+token(12)};
         sensitive.push(msg.text,msg.nonce);
@@ -127,8 +148,8 @@ async function run(){
       }
       assert.equal((await host.send('review',{key,action:'remove'})).count,0);
       assert.equal((await viewer.send('sync')).error,'removed');
-      if(mode==='guess'){
-        // 九人桌房主刷新后立即结束，八位来宾都还没有发出刷新后的首次心跳。
+      if(mode==='guess'||mode==='harmony'){
+        // 大桌房主刷新后立即结束，来宾还没有发出刷新后的首次心跳。
         const recovered=JSON.parse(JSON.stringify(owner));
         host.close();host=await connect(recovered);
         await host.send('sync');
@@ -145,7 +166,7 @@ async function run(){
       assert.match(body,/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/);
     }
     assert.ok(closed.size>0);
-    console.log('临时房通过 · '+count+' 种玩法，含九人同桌，审批、丢包、重复消息、恢复和密文检查');
+    console.log('临时房通过 · '+count+' 种玩法，含九人和十二人同桌，审批、丢包、重复消息、恢复和密文检查');
   }finally{rooms.forEach(c=>c.close())}
 }
 run().catch(e=>{console.error(e.message.slice(0,150),e.stack.split('\n').filter(l=>l.includes('temporary.test.cjs')).slice(0,2));process.exitCode=1});

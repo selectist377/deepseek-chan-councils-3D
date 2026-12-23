@@ -89,7 +89,9 @@ function annotate(items){
  const W=innerWidth,V=innerHeight;
  const layer=document.createElement('div');layer.id='manual-ann';
  layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:99990;font-family:var(--text-face)';
- document.body.appendChild(layer);
+ const chat=document.querySelector('.tc-dialog[open]');
+ (chat||document.body).appendChild(layer);
+ if(chat){const r=chat.getBoundingClientRect();layer.style.translate=(-r.x-chat.clientLeft)+'px '+(-r.y-chat.clientTop)+'px'}
  const issues=[],recs=[],labels=[];
  const bounds=(l,t,r,b)=>({l,t,r,b});
  const area=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
@@ -110,7 +112,8 @@ function annotate(items){
  for(const {outer:r,num} of recs){
    const candidates=[[r.l-10,r.t+4],[r.r+10,r.t+4],[r.l-10,r.b-4],[r.r+10,r.b-4],[r.l,r.t],[r.r,r.t],[r.l,r.b],[r.r,r.b],[r.l,(r.t+r.b)/2],[r.r,(r.t+r.b)/2],[(r.r+r.l)/2,r.t],[(r.r+r.l)/2,r.b]];
    const options=candidates.map(([x,y],k)=>{
-    const a=Math.max(3,Math.min(W-37,x-17)),b=Math.max(3,Math.min(V-37,y-17));
+    let a=Math.max(3,Math.min(W-37,x-17)),b=Math.max(3,Math.min(V-37,y-17));
+     if(chat){const d=chat.getBoundingClientRect();a=Math.max(d.left+4,Math.min(d.right-38,a));b=Math.max(d.top+4,Math.min(d.bottom-38,b))}
     const badge=bounds(a,b,a+34,b+34);
     const cost=labels.reduce((s,i)=>s+area(i,badge)*200,0)+recs.reduce((s,j)=>s+area(j.r,badge),0)+k*21;
     return {badge,cost};
@@ -174,5 +177,50 @@ function playCase(id, reveal=false){
 function home(){
  game=null;covered=false;saved=null;host=0;goHome();neutral();window.scrollTo(0,0);
 }
-window.H={home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
+// 固定示例牌和身份，计分、揭示、共享胜利全部通过真实模式的操作推进。
+function harmony(which){
+ document.querySelector('.tc-dialog [data-chat="close"]')?.click();
+ const h=MODES.harmony,n=which==='ballot'||which==='table'||which==='chat'?6:4;
+ const s=make('harmony',{n,humans:1,cast:0,rounds:which==='unique'?2:6,opt:{minutes:'off',revealEvery:'0'}});
+ s.side=Array.from({length:n},(_,k)=>k%2);
+ s.job=n===6?[0,0,1,1,0,1]:which==='unique'?[1,0,0,1]:[0,1,1,0];
+ const fixed=[[38,36],[8,7],[42,41],[14,15],[52,10],[23,12]].slice(0,n);
+ const rest=[...s.h.flat(),...s.pile];
+ for(const c of fixed.flat())rest.splice(rest.indexOf(c),1);
+ s.h=fixed;s.pile=rest;
+ function act(i,a,v){
+   if(!h.actAs(s,i,a,v))throw Error('示例牌局行动未被接受 '+[i,s.r,s.phase,a,v]);
+ }
+ function council(plans=[]){s.side.forEach((_,i)=>{if(plans[i])act(i,'plan',plans[i]);act(i,'seal')})}
+ function play(cards=[]){s.side.forEach((_,i)=>{if(cards[i]===undefined)act(i,'pass');else{act(i,'card',String(cards[i]));act(i,'ok')}})}
+ const next=()=>act(0,'next');
+ if(which==='ballot')council(['p2','p2']);
+ if(which==='plans')act(0,'plan','p2');
+ if(['shown','commit','empty','tie','unique'].includes(which)){
+   council();
+   if(which==='commit')act(0,'card','0');
+   else{
+     play([0,0,0,0]);
+     if(which==='unique'){
+       next();council(['switch',null,'defect','defect']);play([0]);
+     }
+     if(which==='empty'||which==='tie'){
+       for(let i=0;i<(which==='tie'?4:3);i++){next();council();play()}
+     }
+   }
+ }
+ if(!h.valid(s))throw Error('图解状态无效 '+which);
+ if(which==='table'){
+   home();DeepseaApp.route('@setup','harmony');
+   document.querySelector('[data-rt="three"]').click();
+ }else document.querySelector('[data-rt="flat"]')?.click();
+ show(s);
+ if(which==='chat'){
+   document.querySelector('.tc-toggle').click();
+   const target=document.getElementById('tc-to');target.value='1';target.dispatchEvent(new Event('change',{bubbles:true}));
+   document.getElementById('tc-input').value='想一起结盟吗？你打算帮哪边？';document.getElementById('tc-send').click();
+ }
+ return s.phase;
+}
+window.H={harmony,home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
 })();

@@ -68,7 +68,7 @@ async function check(p){
   await tap('close');await settle();await p.keyboard.press('e');
   assert.equal(await change.textContent(),'回到白昼');
   await tap('close');
-  // 逐厅走到 39 个机位，排除家具拦路、隔墙点选和错厅。
+  // 逐厅走到 42 个机位，排除家具拦路、隔墙点选和错厅。
   for(const room of await p.evaluate(()=>InnGallery.rooms)){
     await route('room',room);
     await settle();
@@ -108,7 +108,7 @@ async function check(p){
   assert.equal(await p.locator('.empty-scoop select').count(),0);
   assert(await target('miniAct','serve').isEnabled());
   assert.deepEqual(errors,[]);
-  console.log('PASS 画幅与捏合缩放、七人表情、东西厅沙发邀约、39 个赏画位置、换景与触摸、连续加茶');
+  console.log('PASS 画幅与捏合缩放、七人表情、东西厅沙发邀约、42 个赏画位置、换景与触摸、连续加茶');
 }
 (async()=>{
   const b=await chromium.launch({channel:args.includes('--edge')?'msedge':'chrome',headless:true,args:['--disable-background-networking','--enable-unsafe-swiftshader']});

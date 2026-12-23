@@ -315,7 +315,7 @@ const seatStatus={online:'在线',away:'暂离',offline:'离线',empty:'待入�
 function presence(list){
   const box=id('hn-seats');
   if(!box||!room)return;
-  if(Array.isArray(list))seats=list.slice(0,9).map(v=>Object.hasOwn(seatStatus,v)?v:'unknown');
+  if(Array.isArray(list))seats=list.slice(0,12).map(v=>Object.hasOwn(seatStatus,v)?v:'unknown');
   else if(list===null)seats=[];
   const pending=['offline','reconnecting','connecting','paused'].includes(netState);
   const status=seats.map((state,i)=>{
@@ -429,7 +429,7 @@ function launch(s){
       if(text&&!id('hn-note').hidden&&['connecting','reconnecting'].includes(netState))text.textContent=temporaryTip();
     },
     data:v=>{if(token===epoch)s.mode?receiveShared(v):receive(v,token)},
-    chat:(list,viewer)=>{if(token===epoch){TableChat.room(s,list,viewer,(text,code)=>link?.chat(text,code));window.RoundTable?.messages(s,list)}},
+    chat:(list,viewer,mail,view)=>{if(token===epoch){TableChat.room(s,list,viewer,(text,code,to)=>link?.chat(text,code,to),mail,view);window.RoundTable?.messages(s,list)}},
     sent:error=>{if(token===epoch)TableChat.sent(error)},
     watch:v=>{if(token===epoch)watchTable(v)},
     audience:v=>{if(token===epoch)audience(v)},
@@ -460,6 +460,13 @@ async function start(create,temporary=false){
   }catch{if(token===epoch)fail('invalid')}
 }
 function handleHash(){
+  if(location.hash==='#guide-harmony'||location.hash==='#hall-harmony'){
+    const guide=location.hash==='#guide-harmony';
+    id('opening-curtain')?.click();linkTo('');
+    if(guide)DeepseaApp.route('@help','mode:harmony');
+    else DeepseaApp.enterWorld('harmony',true);
+    return;
+  }
   const target=/^#open-([a-z]+)$/.exec(location.hash)?.[1];
   if(location.hash==='#court'||target&&Object.hasOwn(MODES,target)){
     id('opening-curtain')?.click();
@@ -525,6 +532,7 @@ function draw(top=false){
       const b=root.querySelector('[data-a="ask"]');if(b)b.textContent='确认提问';
     }
     if(v.phase==='done'){
+      if(!net.spectator(room))window.DeepseaApp?.creditMode?.('heart');
       const win=v.winner===-1?'今夜平分秋色':v.winner===v.seat?'你赢下了倾心夜':'对方赢下了倾心夜';
       root.querySelector('.heart-reveal').insertAdjacentHTML('beforeend',
         `<div class="hn-final"><h2>${win}</h2><p>总分　你 ${v.score[v.seat]}　·　对方 ${v.score[1-v.seat]}</p></div>

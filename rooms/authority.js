@@ -45,6 +45,9 @@ function responseFor(room,who,until){
       view:room.cfg.mode?roomModes.project(room,-1):rules.publicView(room.table)};
   }
   const result={role:'player',until,seat,count,messages,view:room.cfg.mode?roomModes.project(room,seat):room.table?rules.project(room.table,seat):null};
+  if(room.table?.s?.id==='harmony'){
+    result.mail=room.table.s.letters.filter(x=>x.from===seat||x.to===seat);
+  }
   if(seat===0){
     result.open=room.open;
     result.people=visiblePeople(room).map(({key,label,status})=>({key,label,status}));
@@ -73,6 +76,12 @@ function sendChat(room,seat,viewer,m,now){
   const last=author[key];
   if(last?.ids.includes(m.nonce))return '';
   if(last&&now-last.time<420)return 'slow';
+  if(m.to!=null){
+    const s=room.table?.s;
+    if(seat<0||s?.id!=='harmony'||!MODES.harmony.whisper(s,seat,m.to,text,stamp))return 'chatInvalid';
+    author[key]={time:now,ids:[...(last?.ids||[]).slice(-7),m.nonce]};
+    return '';
+  }
   author[key]={time:now,ids:[...(last?.ids||[]).slice(-7),m.nonce]};
   const messages=room.messages??=[];
   function append(item){

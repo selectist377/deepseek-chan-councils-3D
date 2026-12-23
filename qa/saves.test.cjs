@@ -15,7 +15,7 @@ try{
   let count=0;
   for(let k=0;k<12;k++){
    const opt=['night','classic','duel'].includes(id)?{base:['plain','court','pass','snatch','die','coin','binary','tide'][k%8],policy:k%3?'random':'',...Object.fromEntries(['return','ask','show','link','again','invert','color','browse','gift','bet','invest'].filter((_,i)=>(k+i)%3===0).map(key=>[key,'1']))}:{};
-   let s=api.make(id,{n:m.min+k%(m.max-m.min+1),humans:Math.min(2,m.min),level:k%3,opt});
+   let s=api.make(id,{n:m.sizes?m.sizes[k%m.sizes.length]:m.min+k%(m.max-m.min+1),humans:Math.min(2,m.min),level:k%3,opt});
    let steps=0;
    for(;;){
     s=clone(s);
