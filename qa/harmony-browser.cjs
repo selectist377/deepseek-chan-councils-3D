@@ -185,7 +185,10 @@ async function run(browser){
      if(!state.quiet)await rt(p,'quiet').tap();
    }
    console.log('好友入座与观战审批通过，三端同厅，只有本人可见两张手牌');
-   await host.tap('.tc-toggle');await host.fill('#tc-input','公聊草稿');
+   await host.tap('.tc-toggle');
+   // 电脑席可能已经来信，这时会直接翻到那一页。真人来信不会自动翻开。
+   assert([-1,2,3].includes(Number(await host.inputValue('#tc-to'))));
+   await host.selectOption('#tc-to','-1');await host.fill('#tc-input','公聊草稿');
    await host.selectOption('#tc-to','1');assert.equal(await host.inputValue('#tc-input'),'');
    await send(host,'我打算提换位思考');
    await host.selectOption('#tc-to','-1');assert.equal(await host.inputValue('#tc-input'),'公聊草稿');

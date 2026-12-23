@@ -516,8 +516,9 @@ const Deepsea=(()=>{
  }
  function ruleFigures(key){
   const shots=Guide.shots?.[key]||[];
-  const booklet=key==='mode:harmony'&&window.DEEPSEA_MEDIA?'<a class="btn small" href="docs/Fenghua-Heyun.pdf" target="_blank" rel="noopener">竖版手册 PDF</a>':'';
-  return shots.length?`<div class="plate-top"><span>${key==='mode:harmony'?'风华合韵 · '+shots.length+' 张实机图解，点图放大。':'示例牌局相互独立，点图可放大。'}</span>${booklet}${btn('图解目录','@manual','rules','small')}</div>${plateGroup(shots)}`:'';
+  const book={'mode:harmony':['风华合韵','Fenghua-Heyun'],'mode:pursuit':['永恒追讨','Yongheng-Zhuitao']}[key];
+  const booklet=book&&window.DEEPSEA_MEDIA?'<a class="btn small" href="docs/'+book[1]+'.pdf" target="_blank" rel="noopener">竖版手册 PDF</a>':'';
+  return shots.length?`<div class="plate-top"><span>${book?book[0]+' · '+shots.length+' 张实机图解，点图放大。':'示例牌局相互独立，点图可放大。'}</span>${booklet}${btn('图解目录','@manual','rules','small')}</div>${plateGroup(shots)}`:'';
  }
 
  function currentTutorialKeys(){if(!game||game.cfg.fast)return [];const opt=game.cfg.opt||{},keys=['mode:'+game.id];if(['night','classic','duel'].includes(game.id)){keys.push('base:'+(opt.base||'plain'));for(const k of ['return','ask','show','link','again','invert','color','browse','gift','bet','invest'])if(opt[k])keys.push('extra:'+k)}if(/^[0-8]$/.test(opt.policy))keys.push('policy:'+opt.policy);const pk=game.policy?.k??game.policy?.id;if(Number.isInteger(pk))keys.push('policy:'+pk);return keys}
@@ -527,7 +528,7 @@ const Deepsea=(()=>{
   if(['notes','changes','credit'].includes(id)){old.help(id);return}
   if(id==='glossary'){show('help','酒馆规则书',`<label class="lookup">章节<select id="chapter">${options(chapterList(),'glossary')}</select></label><article><h2>术语速查</h2><p>界面中带虚线下划线的词都可以点按或悬停查看解释。这里集中列出当前玩法会用到的词。</p>${glossaryBody()}<p>${btn('重新看渐进提示','@hintreset','','small')}</p></article>`,'manual');return}
    const key=Guide.specials[id]?id:id.startsWith('mode:')&&Guide.modes[id.slice(5)]?id:'mode:'+(Guide.modes[id]?id:'world'),d=chapterData(key),chapterId=key.startsWith('mode:')?key.slice(5):key;if(!d)return old.help(id);
-   show('help','酒馆规则书',`<label class="lookup">章节<select id="chapter">${options(chapterList(),chapterId)}</select></label><article><h2>${esc(d.title)}</h2><p>${esc(d.intro)}</p>${key==='mode:harmony'?'<div class="row">'+btn('跳到详细规则','@hyJump','rules','small')+btn('看胜负示例','@hyJump','finish','small')+'</div>':''}${ruleFigures(key)}${btn('重新看分步教学','@tutorial',key,'small primary')}<h3>按顺序玩</h3><ol>${d.steps.map(s=>`<li><b>${esc(s.title)}</b><p>${esc(s.text)}</p></li>`).join('')}</ol><h3 id="hy-rule-text">详细规则与边界</h3>${d.rules.map(t=>`<p>${esc(t)}</p>`).join('')}${d.example?'<h3>完整例子</h3><p>'+esc(d.example)+'</p>':''}<p>${btn('术语速查','@glossary','','small')}${btn('重置渐进提示','@hintreset','','small quiet')}</p></article>`,'manual')
+   show('help','酒馆规则书',`<label class="lookup">章节<select id="chapter">${options(chapterList(),chapterId)}</select></label><article><h2>${esc(d.title)}</h2><p>${esc(d.intro)}</p>${['mode:harmony','mode:pursuit'].includes(key)?'<div class="row">'+btn('跳到详细规则','@hyJump','rules','small')+btn('看胜负示例','@hyJump','finish','small')+'</div>':''}${ruleFigures(key)}${btn('重新看分步教学','@tutorial',key,'small primary')}<h3>按顺序玩</h3><ol>${d.steps.map(s=>`<li><b>${esc(s.title)}</b><p>${esc(s.text)}</p></li>`).join('')}</ol><h3 id="hy-rule-text">详细规则与边界</h3>${d.rules.map(t=>`<p>${esc(t)}</p>`).join('')}${d.example?'<h3>完整例子</h3><p>'+esc(d.example)+'</p>':''}<p>${btn('术语速查','@glossary','','small')}${btn('重置渐进提示','@hintreset','','small quiet')}</p></article>`,'manual')
  };
  // 与开局设置联动：只显示当前规则真正需要的数值，并实时更新说明。
  function syncRules(){
@@ -858,7 +859,7 @@ const Deepsea=(()=>{
    case '@stand':World?.stand?.();return render();
     case '@quicksave':save();return say(persistent?'已保存到存档 '+(meta.slot+1)+(game?' · '+titleOf(game):''):'当前环境仅本页暂存，请用「存档」导出备份');
     case '@manual':return manual(v);
-    case '@hyJump':return overlay.querySelector(v==='rules'?'#hy-rule-text':'[data-plate="rule-mode-harmony-9"]')?.scrollIntoView({block:'start'});
+    case '@hyJump':return overlay.querySelector(v==='rules'?'#hy-rule-text':'[data-plate="rule-mode-harmony-9"],[data-plate="rule-mode-pursuit-10"]')?.scrollIntoView({block:'start'});
     case '@zoom':return inspectPlate(v);
     case '@tutorialplay':return interactiveTutorial();
     case '@tutpick':tutPick(+v);return;

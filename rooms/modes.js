@@ -23,7 +23,7 @@ const roomModes=(()=>{
     seat:['attack','judge'],timer:['on','off'],reshuffle:['draft','short'],flip:['on','off'],
     roundParity:['0','1'],cardParity:['0','1'],
     minutes:['10','15','20','off'],variation:['0','1','2'],
-    boss:['ai','me','random'],balance:['base','even'],faces:['on','off']
+    boss:['ai','me','random'],faces:['on','off']
   };
   const flags=['return','ask','show','link','again','invert','color','browse','gift','bet','invest','trial'];
   const within=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;

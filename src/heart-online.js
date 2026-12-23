@@ -460,11 +460,11 @@ async function start(create,temporary=false){
   }catch{if(token===epoch)fail('invalid')}
 }
 function handleHash(){
-  if(location.hash==='#guide-harmony'||location.hash==='#hall-harmony'){
-    const guide=location.hash==='#guide-harmony';
+  const page=/^#(guide|hall)-(harmony|pursuit)$/.exec(location.hash);
+  if(page){
     id('opening-curtain')?.click();linkTo('');
-    if(guide)DeepseaApp.route('@help','mode:harmony');
-    else DeepseaApp.enterWorld('harmony',true);
+    if(page[1]==='guide')DeepseaApp.route('@help','mode:'+page[2]);
+    else DeepseaApp.enterWorld(page[2],true);
     return;
   }
   const target=/^#open-([a-z]+)$/.exec(location.hash)?.[1];

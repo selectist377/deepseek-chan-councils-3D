@@ -134,7 +134,7 @@ function sourceFiles(){
  fixed.push('src/portraits.css',...CAST_FILES.map(p=>p.file));
  fixed.push('src/round-table.css','src/harmony.css','src/pursuit.css','src/lounge.css',...GIF_FILES.map(p=>p.file),...CLOSE_FILES.map(p=>p.file),...COMIC_FILES.map(p=>p.file));
  fixed.push('native/icons/councils.svg','native/icons/councils.png','native/icons/councils.ico');
- fixed.push('docs/Fenghua-Heyun.pdf');
+ fixed.push('docs/Fenghua-Heyun.pdf','docs/Yongheng-Zhuitao.pdf');
  const missing=fixed.filter(n=>!fs.existsSync(path.join(ROOT,n)));
  if(missing.length)throw new Error('Missing required source files: '+missing.join(', '));
  const paths=new Set(fixed);
@@ -177,8 +177,8 @@ function buildPlayable(){
  fs.mkdirSync(path.join(ROOT,'dist/media'),{recursive:true});
  fs.writeFileSync(path.join(ROOT,'dist',FILM),film);
  fs.writeFileSync(path.join(ROOT,'dist',POSTER),poster);
- const entries=[{name:POSTER,data:poster},{name:FILM,data:film},{name:'对议牌.html',data:fs.readFileSync(HTML)},{name:'开始阅读.txt',data:Buffer.from('对议牌 · 鲸灯酒馆 B2 永恒追讨版（离线）\n解压后用现代 Chrome、Edge 或 Firefox 打开「对议牌.html」。所有图片、规则、WebGL 引擎与十二首配乐均已内置，无需联网。保留旁边的 media 文件夹即可离线观看宣传片。\n首页选「永恒追讨」，一人当魔王，其余人来讨伐，想要势均力敌就把「双方数值」改成均衡。选「风华合韵」，新手推荐六席、六轮、原谱。想与七位 AI 娘同桌，选八席和 3D 对战，在合韵乐馆一人开局。点「图示手册」查看实机图解，也可打开同目录的「风华合韵-图文手册.pdf」。\n选好玩法，在开局设置点「3D 对战」，选厅室和首位 AI 娘。开局后点对席，使用「表情」「道具」「喊话」，每次间隔 1.8 秒。「主视角」看自己的双手，「看我」看贴有 user 的角色。点击「切回 2D」保留当前牌局。\n点人物查看待机、猜牌、笑眼和原画。游戏设置里可把角色动画调为轻量或静态。\n点头像选择对手，再点「快速对局」打五轮。点「3D 酒馆」自由探索。点击「逛逛」走近摆件，西厅翻牌投镖，东厅调茶点灯。WASD移动、拖动空白处看四周、E交互。触屏用摇杆移动，拖动空白处看四周。在「调摇杆」里改位置和尺寸。「逛逛」里可以邀请一位角色来沙发旁继续剧情。\n首页点「七席花牌」翻看 J、Q、K 和 Grok 双王。桌内可以跟角色聊天、发表情。房间、入座和观战请使用网页版 https://selectist377.github.io/deepseek-chan-councils-3D/ 。\n如浏览器不支持WebGL，可用牌桌兼容模式游玩全部规则与剧情。\n点「配乐」切换圣诞轻响与酒馆原声。圣诞轻响专辑的六首歌均为 AI 生成音乐，禁止商用。作者原创玩法允许自由借鉴、直接使用，此说明仅适用于玩法。八份独立航程可在「读取存档」切换与导入导出；主界面还有「互动教学」与带真实截图编号标注的「图示手册」。\n')}];
- entries.push({name:'风华合韵-图文手册.pdf',data:read('docs/Fenghua-Heyun.pdf')});
+ const entries=[{name:POSTER,data:poster},{name:FILM,data:film},{name:'对议牌.html',data:fs.readFileSync(HTML)},{name:'开始阅读.txt',data:Buffer.from('对议牌 · 鲸灯酒馆 B2 永恒追讨版（离线）\n解压后用现代 Chrome、Edge 或 Firefox 打开「对议牌.html」。所有图片、规则、WebGL 引擎与十二首配乐均已内置，无需联网。保留旁边的 media 文件夹即可离线观看宣传片。\n首页选「永恒追讨」，一人当魔王，其余人来讨伐。魔王的信念是总人数 × 20，每轮只出手一次。选「风华合韵」，新手推荐六席、六轮、原谱。想与七位 AI 娘同桌，选八席和 3D 对战，在合韵乐馆一人开局。点「图示手册」查看实机图解，也可打开同目录的两本 PDF 图文手册。\n选好玩法，在开局设置点「3D 对战」，选厅室和首位 AI 娘。开局后点对席，使用「表情」「道具」「喊话」，每次间隔 1.8 秒。「主视角」看自己的双手，「看我」看贴有 user 的角色。点击「切回 2D」保留当前牌局。\n点人物查看待机、猜牌、笑眼和原画。游戏设置里可把角色动画调为轻量或静态。\n点头像选择对手，再点「快速对局」打五轮。点「3D 酒馆」自由探索。点击「逛逛」走近摆件，西厅翻牌投镖，东厅调茶点灯。WASD移动、拖动空白处看四周、E交互。触屏用摇杆移动，拖动空白处看四周。在「调摇杆」里改位置和尺寸。「逛逛」里可以邀请一位角色来沙发旁继续剧情。\n首页点「七席花牌」翻看 J、Q、K 和 Grok 双王。桌内可以跟角色聊天、发表情。房间、入座和观战请使用网页版 https://selectist377.github.io/deepseek-chan-councils-3D/ 。\n如浏览器不支持WebGL，可用牌桌兼容模式游玩全部规则与剧情。\n点「配乐」切换圣诞轻响与酒馆原声。圣诞轻响专辑的六首歌均为 AI 生成音乐，禁止商用。作者原创玩法允许自由借鉴、直接使用，此说明仅适用于玩法。八份独立航程可在「读取存档」切换与导入导出；主界面还有「互动教学」与带真实截图编号标注的「图示手册」。\n')}];
+ entries.push({name:'永恒追讨-图文手册.pdf',data:read('docs/Yongheng-Zhuitao.pdf')},{name:'风华合韵-图文手册.pdf',data:read('docs/Fenghua-Heyun.pdf')});
  for(const doc of ['docs/GUIDEBOOK.md','README.md','ATTRIBUTION.md']){const p=path.join(ROOT,doc);if(fs.existsSync(p))entries.push({name:path.basename(doc),data:read(doc)})}
  zipWrite(target,entries);return target;
 }

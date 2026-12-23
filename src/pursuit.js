@@ -2,9 +2,8 @@
 // 永恒追讨：最多八位挑战者围攻一位魔王。本机、临时房和云房共用裁定，密选只写入对应席位。
 // 原稿留白处的读法集中写在 help 的「实现约定」，改规则时请两边一起改。
 MODES.pursuit=(()=>{
-  const HERO=40,BOSS=200,HAND=4;
-  // 均衡数值按电脑互打的胜率调出，下标是挑战者人数。原稿数值始终是默认。
-  const EVEN=[0,40,100,150,180,220,250,270,290];
+  // 魔王的信念按总人数算，魔王自己也算一个。
+  const HERO=40,PER=20,HAND=4;
   const camps=['挑战者方','魔王方'],tones=['红','黑'];
   const phaseName={show:'明察',ask:'互问',answer:'回答',challenge:'信或质疑',commit:'暗扣',bet:'牌注',spark:'议点',deed:'行动',encore:'连辩',link:'共联',linkdrop:'共联弃牌',recover:'弃牌补手',browse:'共览选牌',result:'本轮结算',done:'终局'};
   // 高阶特殊规则沿用针锋相对的名目，双人条款改写成多人可执行的版本。回归始终开启。
@@ -13,7 +12,7 @@ MODES.pursuit=(()=>{
     show:['明察','每轮扣牌前，各席公开至少一张入手后没明察过的牌。一次公开全部手牌得 1 议点。'],
     link:['共联 · 连接','每方每局 3 次。对决结束后执红方可翻开牌堆顶牌，存活各席可弃 1 张同花色或同点的手牌，随后补牌。'],
     again:['连辩','每方每局 3 次。对决结束后执红方可用余牌再打一组，由魔王对一位挑战者，另扣 1–2 张。'],
-    invert:['反述','按选定的轮次奇偶和牌面奇偶，把对应点数改为负数。'],
+    invert:['反述','按选定的轮次奇偶和牌面奇偶，把对应点数改为负数。议事点数为负时，行动值按绝对值算。'],
     color:['调色','牌面与轮次奇偶不同时，红黑互换。'],
     browse:['共览','打平的两席从明置牌堆里秘密挑选补牌。选中同一张则各得 1 议点，那张牌弃掉，缺的牌改为暗摸。'],
     gift:['巧礼','对决后，己色议事点数 ≥ 当前轮数，或 ≤ 自己的余牌数，额外得 1 议点。每席每轮至多一次。'],
@@ -39,9 +38,9 @@ MODES.pursuit=(()=>{
   const camp=(s,i)=>+(i===s.boss);
   const tone=(s,i)=>camp(s,i)^s.rouge;
   const rule=(s,k)=>!!s.cfg.opt[k]||s.temp===k;
-  const even=s=>s.cfg.opt.balance==='even';
-  // 魔王两种攻击的实际数值。均衡档群攻减半、单体按一倍算。
-  const wide=(s,hit)=>even(s)?Math.ceil(hit/2):hit,focus=(s,hit)=>even(s)?hit:hit*2;
+  // 魔王每轮只出手一次，群攻减半，单体按一倍算。旧存档里选过原稿数值的那一局照旧打完。
+  const once=s=>s.cfg.opt.balance!=='base';
+  const wide=(s,hit)=>once(s)?Math.ceil(hit/2):hit,focus=(s,hit)=>once(s)?hit:hit*2;
   const magic=s=>s.cfg.opt.faces!=='off';
   const name=(s,i)=>(s.cfg.humans===1&&i===0?'你':who(s,i));
   const title=(s,i)=>(i===s.boss?'魔王 · ':'')+name(s,i);
@@ -51,8 +50,9 @@ MODES.pursuit=(()=>{
   function init(s){
     const n=s.cfg.n,seat=s.cfg.opt.boss;
     s.boss=seat==='me'?0:seat==='random'?rnd(n):n-1;
-    const base=even(s)?EVEN[n-1]:BOSS;
-    s.max=row(s,i=>i===s.boss?base:HERO);
+    // 旧存档的「再来一局」会带着已取消的数值选项。
+    delete s.cfg.opt.balance;
+    s.max=row(s,i=>i===s.boss?n*PER:HERO);
     s.hp=s.max.slice();
     s.shield=row(s,()=>0);s.score=row(s,()=>0);s.pts=row(s,()=>0);
     s.inv=row(s,()=>0);s.rescue=row(s,()=>2);
@@ -63,7 +63,7 @@ MODES.pursuit=(()=>{
     s.play=row(s,()=>[]);s.bets=row(s,()=>[]);
     s.duels=[];s.order=[];s.at=0;s.queue=[];s.after='';s.acted=0;s.temp='';s.evt={};s.qa=null;s.shown=-1;
     s.gifted=[];s.ties=[];s.told=[];s.rouge=0;s.rival=-1;s.guard={r:0};s.winningSeats=[];
-    s.speech='二百点信念，等你们一张一张来讨。';
+    s.speech='诸多信念，等你们一张一张来讨。';
     refill(s);begin(s);
   }
   // 一次收集若干席位的密选。turn 永远指向尚未提交的第一席，其他席可在联机时同时作答。
@@ -215,9 +215,10 @@ MODES.pursuit=(()=>{
     let win=j.w<0?-1:j.w^s.rouge,crown=false;
     const jokers=[a,b].map(x=>x.some(c=>c>51));
     if(on&&jokers[0]!==jokers[1]){win=jokers[0]?0:1;crown=true}
-    const points=[j.r,j.b],own=win<0?0:points[win^s.rouge];
+    // 反述会让议事点数变负。比大小用原数，行动值一律取绝对值。
+    const points=[j.r,j.b].map(Math.abs),own=win<0?0:points[win^s.rouge];
     // 王牌强制取胜或单色翻转时，己色可能没有点数，改用场上较高的一方。
-    const x=win<0?0:Math.max(0,crown||own<=0?Math.max(...points):own);
+    const x=win<0?0:crown||!own?Math.max(...points):own;
     const shape=on?patterns(list):[],top=Math.max(0,...list.map(val));
     const face=on&&top>10?1+shape.length:1,digit=on&&top>0&&top<11?2:1;
     return {j,win,crown,x,top,shape,hit:x*face*digit,aid:x*digit,suit:on?suits(a,b):{out:[0,0],why:[]}};
@@ -256,7 +257,7 @@ MODES.pursuit=(()=>{
     if(checkOver(s))return;
     const d=s.duels.at(-1),i=d.win<0?-1:d.win?s.boss:d.hero;
     if(i<0||!alive(s,i)||d.hit<=0)return onward(s);
-    if(i===s.boss&&even(s)&&s.acted===s.r){d.deed='本轮已经行动过，这一组不再出手';return onward(s)}
+    if(i===s.boss&&once(s)&&s.acted===s.r){d.deed='本轮已经行动过，这一组不再出手';return onward(s)}
     s.aim[i]=aimDefault(s,i,'deed');
     gather(s,'deed',[i]);
   }
@@ -315,8 +316,8 @@ MODES.pursuit=(()=>{
     if(!heroes(s).length){end(s,'挑战者全部离席',1);return true}
     return false;
   }
-  // 均衡数值下魔王一轮只出手一次，可以先忍住，等更高的一组。
-  const canHold=(s,i)=>i===s.boss&&even(s)&&s.after==='duel'&&s.order.slice(s.at+1).some(k=>alive(s,k));
+  // 魔王一轮只出手一次，可以先忍住，等更高的一组。
+  const canHold=(s,i)=>i===s.boss&&once(s)&&s.after==='duel'&&s.order.slice(s.at+1).some(k=>alive(s,k));
   function carry(s,i,act,to){
     const d=s.duels.at(-1);let text='';
     if(act==='hold'){d.deed='按住不动，等下一组';return}
@@ -645,7 +646,7 @@ MODES.pursuit=(()=>{
       const worth=(k,n)=>Math.min(n,tough(k))+(n>=tough(k)?22:0);
       const single=hurt.map(k=>[k,worth(k,spark?hit:focus(s,hit))]).sort((a,b)=>b[1]-a[1])[0];
       const all=hurt.reduce((a,k)=>a+worth(k,wide(s,hit)),0),lost=s.max[i]-s.hp[i];
-      const care=Math.min(aid,lost)*(s.hp[i]<50?1.7:s.hp[i]<100?.8:.4);
+      const care=Math.min(aid,lost)*(s.hp[i]<s.max[i]*.25?1.7:s.hp[i]<s.max[i]*.5?.8:.4);
       if(!level&&rnd(3)===0)return spark?['calm',i]:pick([['sweep',-1],['mend',i],['strike',single[0]]]);
       if(!spark&&canHold(s,i)&&d.hit<13&&single[1]<20)return ['hold',-1];
       if(spark)return care>single[1]?['calm',i]:['bolt',single[0]];
@@ -744,13 +745,13 @@ MODES.pursuit=(()=>{
   }
 
   const ruleText=Object.values(extra).map(([t,d])=>`<p><b class="gold">${t}</b>　${d}</p>`).join('');
-  const help=`<p>2–9 人，两副牌共 108 张。一人当魔王，其余都是挑战者。挑战者每人 ${HERO} 点信念，魔王 ${BOSS} 点。信念归零就离席，不再摸牌。一方全部离席，另一方立刻获胜。</p>
+  const help=`<p>2–9 人，两副牌共 108 张。一人当魔王，其余都是挑战者。挑战者每人 ${HERO} 点信念，魔王是总人数 × ${PER} 点，魔王自己也算一人，比如五人局是 ${5*PER} 点。信念归零就离席，不再摸牌。一方全部离席，另一方立刻获胜。</p>
     <h3>每轮怎么走</h3>
     <p>每人 4 张手牌。全员暗扣 1–2 张，魔王的这组牌依次和每位挑战者翻牌对决。先结算花色效果，再比议事点数，点数高的一方执行一项行动。全部对决结束后补到 4 张，两方互换红黑。第一轮挑战者执红。</p>
     <p>议事点数把双方的牌合在一起算：红色牌点数总和 ÷ 红色牌张数，黑色同理，都向上取整。A 为 1，J、Q、K 为 11、12、13，王为 0。大王算红，小王算黑。只出现一种颜色时该色获胜。同点则这一组没有行动。</p>
     <h3>行动值 x</h3>
     <p>x 等于胜方的议事点数乘以加成倍率，倍率看这一组场上点数最大的牌。最大牌为 A 至 10，伤害和回复都翻倍。最大牌为 J、Q、K，每满足一组牌型，伤害增加一倍。</p>
-    <p><b class="gold">挑战者</b>　攻击魔王 x 点、为一名挑战者回复 x 点，或加 x 点临时盾。<br><b class="gold">魔王</b>　群攻全体 x 点、单体攻击 2x 点，或给自己回血 x 点。</p>
+    <p><b class="gold">挑战者</b>　攻击魔王 x 点、为一名挑战者回复 x 点，或加 x 点临时盾。<br><b class="gold">魔王</b>　每轮只出手一次。群攻全体各 x 的一半、单体攻击 x 点，或给自己回血 x 点。赢下一组后可以先不出手，留给后面的对决。</p>
     <p><b class="gold">殊对</b>　双方出示的牌里，最大与最小点数相差不小于 10。<br><b class="gold">环律</b>　双方出示的牌里，有两张点数相加正好等于 13。</p>
     <h3>花色效果</h3>
     <p><b class="red">♥ 红桃</b>　双方各恰有一张红桃，点数大的一方得 1 议点。<br><b class="red">♦ 方片</b>　只有你出了方片，且它是场上最大的红牌，得 1 议点。<br><b class="black">♠ 黑桃</b>　双方各恰有一张黑桃，点数小的一方得 1 议点。<br><b class="black">♣ 梅花</b>　只有你出了梅花，且它是场上最小的黑牌，得 1 议点。</p>
@@ -759,11 +760,10 @@ MODES.pursuit=(()=>{
     <p><b class="gold">回归</b>　始终开启。每 4 轮把弃牌洗回牌堆。以下规则可在开局时任意叠加。</p>${ruleText}
     <h3>执行方针</h3>${policies.map(([t,d])=>`<p><b class="gold">${t}</b>　${d}</p>`).join('')}
     <h3>实现约定</h3>
-    <p>王牌的「直接获胜」指赢下当前这一组，行动值取双方较高的议事点数。倍率只由最大的一张牌决定，不逐张累乘。花色和牌型都看原牌面，不受方针和反述影响。红桃、黑桃按「各恰有一张」判断，同时亮出的其他花色不影响。</p>
-    <p><b class="gold">双方数值</b>　原稿数值下魔王每胜一组都能出手，优势很大，适合想当魔王或挑战极限的时候。均衡数值下魔王每轮只出手一次，群攻为 x 的一半，单体为 x，信念随挑战者人数取 ${EVEN.slice(1).join('、')}。</p>
+    <p>王牌的「直接获胜」指赢下当前这一组，行动值取双方较高的议事点数。反述让议事点数变成负数时，比大小仍按负数，行动值 x 取绝对值，例如 −9 对 −5，−5 获胜，x 从 5 算起。倍率只由最大的一张牌决定，不逐张累乘。花色和牌型都看原牌面，不受方针和反述影响。红桃、黑桃按「各恰有一张」判断，同时亮出的其他花色不影响。</p>
+    <p><b class="gold">魔王出手</b>　每轮只有一次，群攻的一半向上取整。连辩赢下的那组也占用这一次。用议点打出的 10 点伤害不算出手。</p>
     <p>临时盾按点数抵消伤害，用到下一轮结束。回复不超过信念上限。被群攻打离席的挑战者，本轮尚未翻开的牌不再对决。设了轮数上限时，到限按两方剩余信念的比例裁定。</p>`;
   const options=`<label>谁来当魔王<select name="boss"><option value="ai">最后一席（通常是电脑）</option><option value="me">我来当魔王</option><option value="random">随机</option></select></label>
-    <label>双方数值<select name="balance"><option value="base">原稿 · 魔王 ${BOSS}，每胜一组都能出手</option><option value="even">均衡 · 魔王每轮只出手一次</option></select></label>
     <label>牌面特殊效果<select name="faces"><option value="on">开启 · 花色、点数、牌型</option><option value="off">关闭 · 只比议事点数</option></select></label>
     <label>执行方针<select name="policy"><option value="">关闭</option><option value="random">每轮随机</option>${policies.map(([t],i)=>`<option value="${i}">固定 · ${t}</option>`).join('')}</select></label>
     <details class="rules-pick wide advanced"><summary><span>高阶特殊规则 · 可任意叠加</span><small id="extra-summary">当前未启用</small></summary>

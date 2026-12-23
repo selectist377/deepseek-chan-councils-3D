@@ -131,9 +131,16 @@ window.InnReactions = (() => {
         if(item.frames.length===1)invalidate();
       };
       try {
-        const response=await fetch(item.key,{signal:controller.signal,cache:'force-cache'});
-        if(!response.ok)throw Error('动图不可用');
-        const buffer=await response.arrayBuffer();
+        // 连接偶尔会半途断开，多取两次再放弃。
+        let buffer;
+        for(let i=0;!buffer;i++)try{
+          const response=await fetch(item.key,{signal:controller.signal,cache:'force-cache'});
+          if(!response.ok)throw Error('动图不可用');
+          buffer=await response.arrayBuffer();
+        }catch(error){
+          if(i>1||closed)throw error;
+          await new Promise(resolve=>setTimeout(resolve,500*(i+1)));
+        }
         if(!done()){
           if(typeof ImageDecoder==='function'){
             try{await decodeNative(buffer,put,done)}

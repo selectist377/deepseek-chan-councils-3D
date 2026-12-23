@@ -170,7 +170,7 @@ def verify_offline():
         require(file_digest(original) == checksum, '原图校验失败 ' + name)
         expected['art-' + name] = checksum
     for directory, pattern, prefix, count in (
-        ('src/plates', '*.jpg', 'shot-', 123),
+        ('src/plates', '*.jpg', 'shot-', 133),
         ('src/audio', '*.ogg', 'music-', 6),
         ('src/audio', '*.mp3', 'music-', 6)
     ):
@@ -219,9 +219,10 @@ def verify_offline():
         require(digest(archive.read('media/shengdan.mp4')) == file_digest(ROOT/'media/shengdan.mp4'), '离线包宣传片不一致')
         require(digest(archive.read('media/cover.jpg')) == file_digest(ROOT/'media/cover.jpg'), '离线包封面不一致')
         require(archive.read('对议牌.html') == html, '离线包内的游戏未更新')
-        manual = (ROOT / 'docs/Fenghua-Heyun.pdf').read_bytes()
-        require(manual.startswith(b'%PDF-') and archive.read('风华合韵-图文手册.pdf') == manual,
-                '风华合韵离线手册不一致')
+        for title, stem in (('风华合韵', 'Fenghua-Heyun'), ('永恒追讨', 'Yongheng-Zhuitao')):
+            manual = (ROOT / 'docs' / (stem + '.pdf')).read_bytes()
+            require(manual.startswith(b'%PDF-') and archive.read(title + '-图文手册.pdf') == manual,
+                    title + '离线手册不一致')
     source = ROOT / '对议牌-源码.zip'
     with zipfile.ZipFile(source) as archive:
         require(archive.testzip() is None, '源码 ZIP 损坏')
@@ -242,7 +243,8 @@ def verify_offline():
                     '打包文件未更新 ' + name)
         require(set(motions) <= names, '源码包缺少立绘')
         require('whale-night/src/saloon.css' in names, '源码包缺少酒馆样式 saloon.css')
-        require('whale-night/docs/Fenghua-Heyun.pdf' in names, '源码包缺少风华合韵手册')
+        for stem in ('Fenghua-Heyun', 'Yongheng-Zhuitao'):
+            require('whale-night/docs/' + stem + '.pdf' in names, '源码包缺少图文手册 ' + stem)
         require(len(names) == len(archive.namelist()) == len(rows) + 1 and
                 names == set(archive.namelist()), '清单条目不匹配')
     return {'version': 'B2', 'embedded': len(expected), 'sources': len(rows),

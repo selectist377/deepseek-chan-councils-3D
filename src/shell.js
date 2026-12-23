@@ -199,6 +199,7 @@ function gallery(k){
   const [tabs,strip]=[controls,clips].map(list=>list.map(([key,title])=>`<button type="button" data-a="@pose" data-v="${key}" aria-pressed="${key===pose}">${title}</button>`).join(''));
   show('gallery',`${label} · ${tag}`,`<div class="gallery" data-pose="${pose}" data-cue="preview">
     <img data-art="${id}" alt="${label} 完整立绘" draggable="false">
+    <p class="cast-state" role="status" hidden></p>
     <div class="cast-tabs" role="group" aria-label="选择立绘动作">${tabs}</div>
     <div class="cast-clips" role="group" aria-label="选择表情动图">${strip}</div>
     ${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}
@@ -225,7 +226,7 @@ function route(a,v){
     case '@erase':return show('erase','删除本局和手记？',`<p>删除后无法继续这局。</p><div class="row">${btn('保留','@close')}${btn('确认删除','@delete','','danger')}</div>`);
     case '@delete':saved=null;store('save',null);goHome();return say(persistent?'本局已删除':'已清除本页记录，浏览器存储不可用');
     case '@host':return choose(+v);case '@choose':closePanel();return choose(+v);
-    case '@gallery':return gallery(+v);case '@pose':return window.DeepseaPortraits?.preview(v);
+    case '@gallery':return gallery(+v);case '@pose':return window.DeepseaPortraits?.preview(v);case '@posePlay':return window.DeepseaPortraits?.replay();
     case '@help':return help(v);case '@close':return closePanel();
     case '@setup':closePanel();if(game)save();game=null;chosen=v;screen='setup';return render(true);
     case '@rush':return start(v,{cast:host,level:0,opt:{base:'plain',return:'1',target:'30'}});

@@ -222,5 +222,48 @@ function harmony(which){
  }
  return s.phase;
 }
-window.H={harmony,home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
+// 永恒追讨的示例牌局。手牌指定，其余全部走真实裁定。
+function pursuit(which,size){
+ document.querySelector('.tc-dialog [data-chat="close"]')?.click();
+ const m=MODES.pursuit,{h,d,s:sp,c,small}=C,me=which==='boss'||which==='spent';
+ const n=size||(which==='table'?6:4);
+ const s=make('pursuit',{n,humans:1,cast:0,level:1,rounds:30,opt:{boss:me?'me':'ai',...(which==='invert'?{invert:'1',roundParity:'1',cardParity:'1'}:{})}});
+ const plan={
+  table:[[h(12),d(8),sp(5),c(3)]],
+  commit:[[h(12),d(8),sp(5),c(3)]],
+  hit:[[h(12),d(8),sp(5),c(3)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[sp(4),d(1),c(7),h(8)]],
+  boss:[[sp(9),c(11),h(4),d(5)],[h(2),h(7),sp(8),c(9)],[h(3),d(6),sp(2),c(10)],[h(6),d(9),sp(6),c(2)]],
+  spark:[[d(10),h(9),sp(5),c(3)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[h(4),sp(3),c(7),h(8)]],
+  crown:[[h(2),small,sp(5),d(8)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[sp(13),d(4),c(7),h(8)]],
+  invert:[[h(5),d(8),sp(6),c(4)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[sp(9),d(4),c(7),h(8)]],
+  done:[[h(9),d(8),sp(5),c(3)],[h(6),h(7),sp(8),c(9)],[],[sp(4),d(2),c(7),h(8)]]
+ };
+ plan.spent=plan.boss;
+ const rest=[...s.h.flat(),...s.pile],hands=[];
+ for(let i=0;i<n;i++){
+  const fixed=plan[which][i];
+  if(fixed)for(const x of fixed)rest.splice(rest.indexOf(x),1);
+  hands.push(fixed||null);
+ }
+ s.h=hands.map(x=>x||rest.splice(-4));s.pile=rest;
+ if(which==='spark')s.hp=[22,16,40,s.hp[3]];
+ if(which==='hit')s.hp=[31,24,40,s.hp[3]];
+ if(which==='done'){s.hp=[27,18,0,12];s.picks[2]=[]}
+ const act=(i,a,v='')=>{if(!m.actAs(s,i,a,String(v)))throw Error('示例牌局行动未被接受 '+[which,i,s.phase,a,v])};
+ const cover=(i,...picks)=>{for(const k of picks)act(i,'card',k);act(i,'ok')};
+ if(which==='commit')act(0,'card',0);
+ else if(which!=='table'){
+  const two={hit:[[0],[0],[0],[0,1]],spark:[[0,1],[0],[0],[0,1]],crown:[[0,1],[0],[0],[0]]}[which]||[[0],[0],[0],[0]];
+  two.forEach((p,i)=>{if(s.hp[i]>0)cover(i,...p)});
+  if(which==='spent')act(0,'deed','sweep');
+  if(which==='done')act(0,'deed','hit');
+ }
+ const want={table:'commit',commit:'commit',spark:'spark',spent:'result',done:'done'}[which]||'deed';
+ if(s.phase!==want||!m.valid(s))throw Error('图解状态无效 '+which+' '+s.phase);
+ if(which==='table'){
+  home();DeepseaApp.route('@setup','pursuit');document.querySelector('[data-rt="three"]').click();
+ }else document.querySelector('[data-rt="flat"]')?.click();
+ show(s);return s.phase;
+}
+window.H={harmony,pursuit,home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
 })();

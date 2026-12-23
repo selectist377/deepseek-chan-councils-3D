@@ -37,7 +37,7 @@ async function run(){
   let total=0;
   try{
     for(const item of [...Object.keys(MODES).filter(k=>k!=='heart').map(mode=>({mode})),
-        {mode:'team',humans:4},{mode:'guess',humans:9},{mode:'harmony',humans:12},{mode:'pursuit',humans:9},{mode:'pursuit',humans:3,opt:{boss:'me',balance:'even',policy:'random',ask:'1',again:'1',bet:'1'}},{mode:'salon',humans:6},{mode:'referee',humans:3},
+        {mode:'team',humans:4},{mode:'guess',humans:9},{mode:'harmony',humans:12},{mode:'pursuit',humans:9},{mode:'pursuit',humans:3,opt:{boss:'me',policy:'random',ask:'1',again:'1',bet:'1'}},{mode:'salon',humans:6},{mode:'referee',humans:3},
         {mode:'duel',humans:1,opt:{trial:'1'}},{mode:'team',humans:2,fill:true}]){
       const {mode}=item,m=MODES[mode],id=token(16),access=token(32),observer=token(32);
       const humans=item.humans||(m.solo||m.max===1?1:2),players=Array.from({length:humans},()=>token(32));

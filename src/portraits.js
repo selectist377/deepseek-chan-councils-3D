@@ -8,8 +8,11 @@ window.DeepseaPortraits=(()=>{
   let reduceMotion=!!reduced?.matches,compact=!!mobile?.matches;
   const stills=new Map(), cache=new Map(), played=new WeakMap();
   let preference='auto', active=null, observed=null, visible=false, pending=false, bytesCached=0;
-  const blocked=()=>preference==='still'||document.body.classList.contains('no-motion')||
-    reduceMotion||!!network?.saveData||['2g','slow-2g'].includes(network?.effectiveType);
+  // 立绘册里点过「播放动图」就按玩家的意思来，关掉立绘册后恢复原来的设置。
+  let allowed=false;
+  const calm=()=>preference==='still'||document.body.classList.contains('no-motion')||reduceMotion;
+  const thrifty=()=>!!network?.saveData||['2g','slow-2g'].includes(network?.effectiveType);
+  const blocked=()=>calm()||thrifty();
   const light=()=>preference==='lite'||!window.DEEPSEA_MEDIA||compact||
     (navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4||
     network?.effectiveType==='3g';
@@ -125,8 +128,38 @@ window.DeepseaPortraits=(()=>{
     setImage(img,'stand');
   }
 
+  // 连接常会半途断开。立绘册里的动图最多取四次，十二秒没有新数据就换一条连接。
+  async function pull(url,signal,{tries=1,progress,retry}={}){
+    let last;
+    for(let i=0;i<tries&&!signal.aborted;i++){
+      if(i){
+        retry?.();
+        await new Promise(resolve=>setTimeout(resolve,350*2**i));
+        if(signal.aborted)break;
+      }
+      const once=new AbortController(),quit=()=>once.abort();
+      let idle=setTimeout(quit,12000);
+      signal.addEventListener('abort',quit,{once:true});
+      try{
+        const response=await fetch(url,{signal:once.signal,priority:tries>1?'high':'low'});
+        if(!response.ok)throw Error('动态立绘加载失败');
+        if(!progress||!response.body?.getReader)return await response.blob();
+        const total=Number(response.headers.get('content-length'))||0,reader=response.body.getReader(),parts=[];
+        for(let got=0;;){
+          const {done,value}=await reader.read();
+          if(done)return new Blob(parts,{type:'image/webp'});
+          clearTimeout(idle);idle=setTimeout(quit,12000);
+          parts.push(value);got+=value.length;
+          progress(total?Math.min(99,Math.floor(got/total*100)):0);
+        }
+      }catch(error){last=error}
+      finally{clearTimeout(idle);signal.removeEventListener('abort',quit)}
+    }
+    throw last||Error('已换席');
+  }
+
   // 只保留压缩后的少量最近动作，换席或退出时立刻释放解码器及 GPU 贴图。
-  async function getClip(key,signal){
+  async function getClip(key,signal,options){
     if(cache.has(key)){
       const blob=cache.get(key);
       cache.delete(key);cache.set(key,blob);
@@ -134,9 +167,7 @@ window.DeepseaPortraits=(()=>{
     }
     let blob;
     if(window.DEEPSEA_MEDIA){
-      const response=await fetch(key,{signal,priority:'low'});
-      if(!response.ok)throw Error('动态立绘加载失败');
-      blob=await response.blob();
+      blob=await pull(key,signal,options);
       if(!blob.type.startsWith('image/webp'))blob=blob.slice(0,blob.size,'image/webp');
     }else blob=embedded(key);
     if(signal.aborted)throw Error('已换席');
@@ -149,18 +180,43 @@ window.DeepseaPortraits=(()=>{
     return blob;
   }
 
+  // 立绘册画框底部的一行说明。没有动起来时，写清原因并给出下一步。
+  function hint(host,text='',button=''){
+    const line=host?.matches('.gallery')&&host.querySelector('.cast-state');
+    if(!line||line.dataset.text===text)return;
+    line.dataset.text=text;line.hidden=!text;
+    line.innerHTML=text?`<span>${text}</span>${button?`<button type="button" data-a="@posePlay">${button}</button>`:''}`:'';
+  }
+  const reason=()=>preference==='still'?'角色动画设成了静态':calm()?'「减少动态效果」已开启':network?.saveData?'省流量模式已开启':'网络较慢';
+
+  // 取图时的进度与重试。只在立绘册里显示，牌桌上的动作失败就安静地留在静态图。
+  function fetching(s){
+    if(!s.host.matches('.gallery'))return undefined;
+    const since=performance.now();
+    return {tries:4,
+      progress:part=>{if(active===s&&performance.now()-since>240)hint(s.host,'动图载入中'+(part?' '+part+'%':'…'))},
+      retry:()=>{if(active===s){galleryStill(s.host);hint(s.host,'连接断了，正在重新载入…')}}};
+  }
+  function failed(s){
+    const host=s.host;
+    galleryStill(host);stop();
+    hint(host,'动图没有载入成功','再试一次');
+  }
+
   function stop(){
     const s=active;
     if(!s)return;
     active=null;
     clearTimeout(s.timer);
+    hint(s.host);
     s.request.abort();
     if(s.img){
       s.img.remove();
-      if(s.strip){s.img.width=s.img.height=1;s.sheet?.removeAttribute('src')}
+      if(s.strip)s.img.width=s.img.height=1;
       else s.img.removeAttribute('src');
       s.host?.removeAttribute('data-playing');
     }
+    s.sheet?.removeAttribute('src');
     if(s.url)URL.revokeObjectURL(s.url);
     if(s.decoder&&!s.decoder.closed)s.decoder.close();
     if(s.world)s.paint(null);
@@ -199,9 +255,15 @@ window.DeepseaPortraits=(()=>{
     nap:[12,210],dance:[12,100],play:[10,110],tomato:[10,140],egg:[10,140],cake:[10,140],glass:[10,140],duck:[10,140]};
   async function showStrip(s){
     try{
+      const blob=window.DEEPSEA_MEDIA?await getClip(s.key,s.request.signal,fetching(s)):null;
+      if(active!==s)return;
       const sheet=s.sheet=new Image();
-      sheet.decoding='async';sheet.src=s.key;
-      await sheet.decode();
+      sheet.decoding='async';
+      await new Promise((resolve,reject)=>{
+        sheet.onload=resolve;sheet.onerror=reject;
+        sheet.src=blob?s.url=URL.createObjectURL(blob):s.key;
+      });
+      await sheet.decode().catch(()=>{});
       if(active!==s||!s.host.isConnected)return;
       const [count,delay]=strips[s.action],canvas=s.img=document.createElement('canvas');
       canvas.className='cast-live';canvas.width=408;canvas.height=340;canvas.setAttribute('aria-hidden','true');
@@ -213,6 +275,7 @@ window.DeepseaPortraits=(()=>{
       let frame=s.still?Math.floor(count*.55):0,next=performance.now();
       draw(frame);
       s.ready=true;bind(s,s.host);
+      hint(s.host,s.still?reason()+'，先显示静态画面':'',s.still?'播放动图':'');
       if(s.still)return;
       (function step(){
         if(active!==s)return;
@@ -223,14 +286,14 @@ window.DeepseaPortraits=(()=>{
         }
         s.timer=setTimeout(step,Math.max(16,next-now));
       })();
-    }catch(_){if(active===s)stop()}
+    }catch(_){if(active===s)failed(s)}
   }
 
   async function showClip(s){
     if(s.strip)return showStrip(s);
     try{
       const gallery=s.host.matches('.gallery');
-      let blob=await getClip(s.key,s.request.signal);
+      let blob=await getClip(s.key,s.request.signal,fetching(s));
       if(gallery&&s.action!=='idle')blob=await endless(blob);
       if(active!==s)return;
       const img=s.img=new Image();
@@ -239,9 +302,10 @@ window.DeepseaPortraits=(()=>{
       img.src=s.url=URL.createObjectURL(blob);
       await img.decode();
       if(active!==s)return;
-      if(!s.host.isConnected||document.hidden||blocked())return stop();
+      if(!s.host.isConnected||document.hidden||blocked()&&!(gallery&&allowed))return stop();
       s.ready=true;
       bind(s,s.host);
+      hint(s.host);
       if(s.table)played.set(s.table,s.cue);
       if(s.action!=='idle'&&!gallery){
         // 两段表情均自行回到原始姿势。到时释放播放资源，不驱动任何游戏事件。
@@ -251,8 +315,7 @@ window.DeepseaPortraits=(()=>{
       if(active===s){
         // 弱网时保留静态图；同一公开回合不因继续点牌而重复请求坏文件。
         if(s.table)played.set(s.table,s.cue);
-        galleryStill(s.host);
-        stop();
+        failed(s);
       }
     }
   }
@@ -276,6 +339,7 @@ window.DeepseaPortraits=(()=>{
     const modal=popup&&!popup.hidden;
     const holder=modal?popup.querySelector('.gallery,.dialogue-portrait'):
       stage?.querySelector('.figure[data-pose]');
+    if(!holder?.matches('.gallery'))allowed=false;
     if(!holder||document.hidden||!hasURLs()){
       watch(null);
       if(active?.world&&(!modal||popup.querySelector('.sofa-story'))&&!document.hidden&&!blocked()&&stage?.classList.contains('world'))return;
@@ -284,18 +348,23 @@ window.DeepseaPortraits=(()=>{
     const img=holder.querySelector('img[data-art]'),id=img?.dataset.art;
     const action=holder.dataset.pose;
     const strip=holder.matches('.gallery')&&Object.hasOwn(strips,action);
-    if(!id||holder.dataset.expression||!strip&&(!['idle','guess','smile'].includes(action)||blocked())){
+    const clip=['idle','guess','smile'].includes(action),halt=blocked()&&!allowed;
+    holder.toggleAttribute('data-allowed',allowed);
+    if(!id||holder.dataset.expression||!strip&&(!clip||halt)){
       watch(null);stop();
       if(id)galleryStill(holder);
+      hint(holder,clip?reason()+'，先显示静态画面':'','播放动图');
       return;
     }
+    // 这些动作整张帧图一次取完，只有玩家要求减少动态时才停在一帧。
+    const still=strip&&calm()&&!allowed;
     const table=holder.closest('.companion')?game:null;
     const cue=holder.dataset.cue||'';
     const variant=light()?'lite':'wide',key=strip?window.InnReactions?.src(id,action,true):source(id,action+'-'+variant);
     if(!key)return stop();
     watch(holder);
     // 扣选手牌会重建界面。相同公开回合沿用当前图片，既不重发请求，也不重新起播。
-    if(active&&!active.world&&active.key===key&&active.cue===cue&&active.table===table&&!!active.still===(strip&&blocked())){
+    if(active&&!active.world&&active.key===key&&active.cue===cue&&active.table===table&&!!active.still===still){
       bind(active,holder);
       return;
     }
@@ -303,7 +372,7 @@ window.DeepseaPortraits=(()=>{
     if(table&&played.get(table)===cue)return;
     // 在浏览器排版后接收可见性，避免每次点选手牌都同步计算整页尺寸。
     if(observer?!visible:!inView(holder))return;
-    const s=active={host:holder,key,action,cue,table,strip,still:strip&&blocked(),request:new AbortController()};
+    const s=active={host:holder,key,action,cue,table,strip,still,request:new AbortController()};
     s.timer=setTimeout(()=>{if(active===s)showClip(s)},holder.matches('.gallery')?20:light()?210:110);
   }
   function sync(){
@@ -339,6 +408,12 @@ window.DeepseaPortraits=(()=>{
     delete poster.dataset.still;
     mount(poster);
     sync();
+  }
+  // 立绘册里的「播放动图」和「再试一次」。
+  function replay(){
+    const holder=document.querySelector('#overlay .gallery');
+    if(!holder)return;
+    allowed=blocked();stop();hint(holder);sync();
   }
   // Three.js 的普通图片贴图不会随 WebP 换帧。等玩家停下再解码，始终只留一个待显示帧。
   const unavailable=new WeakSet();
@@ -406,7 +481,7 @@ window.DeepseaPortraits=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else sync()});
   window.addEventListener('pagehide',()=>{stop();cache.clear();bytesCached=0});
   window.addEventListener('pageshow',sync);
-  return {mount,sync,strips,configure,preview,staticArt,expression,world,stopWorld,
+  return {mount,sync,strips,configure,preview,replay,staticArt,expression,world,stopWorld,
     get state(){return {mode:blocked()?'still':light()?'lite':'wide',preference,
       action:active?.world?'world':active?.action||'',ready:!!active?.ready,
       actor:active?.world?.id||active?.host?.querySelector('img[data-art]')?.dataset.art||'',

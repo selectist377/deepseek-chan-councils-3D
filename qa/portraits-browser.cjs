@@ -292,6 +292,54 @@ async function testFallbacks(browser,url){
   await p.close();
   console.log('PASS 省流量与 2G 不下载动作，损坏资源保留静态表情，慢请求不串席，加载失败仍可出牌');
 }
+// 立绘册里的十四种表情动图：逐席逐个播放；断线会重试；系统减少动态时说明原因，由玩家决定是否播放。
+async function testReactions(browser,url){
+  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  p.setDefaultTimeout(12000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const route=(a,v)=>p.evaluate(([k,val])=>DeepseaApp.route('@'+k,val),[a,v]);
+  const pose=v=>p.locator('.gallery [data-a="@pose"][data-v="'+v+'"]').click();
+  const playing=v=>p.waitForFunction(v=>{const s=DeepseaPortraits.state;return s.ready&&s.action===v&&!!document.querySelector('.gallery>.cast-live')},v);
+  const line=()=>p.locator('.gallery .cast-state');
+  const text=t=>p.waitForFunction(t=>{const e=document.querySelector('.gallery .cast-state');return !e.hidden&&e.textContent.includes(t)},t);
+  const quiet=()=>p.waitForFunction(()=>document.querySelector('.gallery .cast-state').hidden);
+  // 画面真的在变，而不只是有一层画布。
+  const moves=()=>p.evaluate(async()=>{
+    const el=document.querySelector('.gallery>.cast-live'),c=document.createElement('canvas');c.width=102;c.height=85;
+    if(getComputedStyle(el).visibility!=='visible')return 0;
+    const x=c.getContext('2d',{willReadFrequently:true}),seen=new Set();
+    for(let i=0;i<8;i++){x.clearRect(0,0,102,85);x.drawImage(el,0,0,102,85);let h=0;for(const b of x.getImageData(0,0,102,85).data)h=(h*31+b)|0;seen.add(h);await new Promise(r=>setTimeout(r,130))}
+    return seen.size;
+  });
+  let broken=0,tries=0;
+  await p.route(/\/reactions\/[a-z]+\/(love|nap)\.webp/,r=>{tries++;return broken-->0?r.abort('connectionreset'):r.continue()});
+  await p.goto(url,{waitUntil:'domcontentloaded'});await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
+  await route('gallery',0);
+  const strips=await p.evaluate(()=>Object.keys(DeepseaPortraits.strips));assert.equal(strips.length,14);
+  for(let i=0;i<actors.length;i++){
+    if(i)await p.locator('.gallery [data-a="@gallery"][data-v="'+i+'"]').click();
+    for(const v of strips){await pose(v);await playing(v);await singleArt()}
+  }
+  async function singleArt(){assert.equal(await p.locator('.gallery>img[data-art]').evaluate(e=>getComputedStyle(e).visibility),'hidden')}
+  await pose('dance');await playing('dance');assert(await moves()>3,'动图应当在动');
+  if(await p.evaluate(()=>!!window.DEEPSEA_MEDIA)){
+    // 换一席避开缓存。前两次断线，第三次成功。
+    await route('close');await p.reload({waitUntil:'domcontentloaded'});await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
+    await route('gallery',4);tries=0;broken=2;await pose('love');await text('正在重新载入');await playing('love');await quiet();assert.equal(tries,3);
+    broken=99;await pose('nap');await text('没有载入成功');assert.equal(await p.locator('.gallery .cast-live').count(),0);
+    assert(await p.locator('.gallery>img[data-art]').isVisible());
+    broken=0;await line().locator('button').click();await playing('nap');await quiet();assert(await moves()>2);
+  }
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await pose('hello');await playing('hello');await text('减少动态效果');assert.equal(await moves(),1);
+  await line().locator('button').click();await quiet();await playing('hello');assert(await moves()>3);
+  for(const v of ['idle','guess','smile']){await pose(v);await playing(v);await singleArt();assert.equal(await p.locator('.gallery>.cast-live').evaluate(e=>getComputedStyle(e).visibility),'visible')}
+  const box=await p.evaluate(()=>{const a=document.querySelector('.gallery');return a.scrollWidth<=a.clientWidth+1});assert(box);
+  await route('close');await p.waitForTimeout(60);await route('gallery',2);await pose('smile');await text('减少动态效果');
+  assert.equal(await p.locator('.gallery .cast-live').count(),0,'关掉立绘册后恢复系统设置');
+  assert.deepEqual(errors,[]);await p.close();
+  console.log('PASS 七席十四种表情动图逐个播放，断线重试，失败可再试，减少动态时说明原因并可手动播放');
+}
 (async()=>{
   let browser,server;
   try{
@@ -304,6 +352,7 @@ async function testFallbacks(browser,url){
       await testSlowPose(browser,url);
       await testFallbacks(browser,url);
     }
+    if(!remote)await testReactions(browser,url);
   }finally{
     if(browser)await browser.close();
     if(server)server.close();
