@@ -290,7 +290,7 @@ function submitShared(a,v){
 }
 function waitingRoom(view,preparing=false){
   const url=net.invite(room);
-  const previous=id('hn-url')?.value===url?id('hn-copy-info')?.textContent:'';
+  const previous=id('hn-url')?.value===url?window.DeepseaLang?.raw(id('hn-copy-info'))??id('hn-copy-info')?.textContent:'';
   const heading=preparing?'邀请链接已生成':view?'等 '+(view.humans-view.joined)+' 位朋友入座':'为朋友留了一席';
   const detail=preparing?'正在连接房间。可以先发链接，朋友会等你上线。':view?`你在 1 号席。真人坐满 ${view.humans} 席就开局。`:'你先执红，朋友先执黑。对方入座就开局。';
   // 等好友时，手机浏览器自带的分享按钮也能传递可加入的邀请。

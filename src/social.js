@@ -48,7 +48,7 @@ const TableChat=(()=>{
     const talk=byId('tc-topics');
     talk.hidden=peer<0||box.over;
     if(!talk.hidden&&!talk.childElementCount)talk.innerHTML=HarmonyTalk.topics.map(([text,label])=>`<button type="button" class="btn small" data-chat="topic" data-text="${text}">${label}</button>`).join('')+
-      `<select id="tc-plan" aria-label="推荐一条方针"><option value="">推荐方针…</option>${HarmonyTalk.plans.map(n=>'<option>'+n+'</option>').join('')}</select>`;
+      `<select id="tc-plan" aria-label="推荐一条方针"><option value="">推荐方针…</option>${HarmonyTalk.plans.map(n=>'<option value="'+n+'">'+n+'</option>').join('')}</select>`;
     field().placeholder=peer<0?'发到全桌…':'私信 '+(peer+1)+' 号席…';
     field().disabled=peer>=0&&box.over;
     byId('tc-send').disabled=sending||field().disabled;
@@ -117,7 +117,7 @@ const TableChat=(()=>{
         feed.innerHTML=list.map(e=>{
           const [name,self,role]=describe(e);
           return `<div class="tc-row ${self?'tc-self':''}"><div class="tc-who">${esc(name)} <small>${self?'我':role}</small></div>
-           ${stamp(e.stamp)||`<p>${esc(e.text)}</p>`}</div>`;
+           ${stamp(e.stamp)||`<p${e.role==='ai'?'':' data-own'}>${esc(e.text)}</p>`}</div>`;
         }).join('')||(peer>=0?'<div class="tc-empty">可以商量阵营、提案和投票。对方的回答不一定是实话。</div>':`<div class="tc-empty">桌上还很安静。发张表情，或者选一位角色打个招呼吧。<div class="row">${button('askStyle','问问牌风')}${button('askRule','这局怎么玩？')}</div></div>`);
         feed.scrollTop=scroll?feed.scrollHeight:Math.max(0,feed.scrollHeight-gap);
         previous=key;
@@ -200,7 +200,8 @@ const TableChat=(()=>{
   // 等待提示只清除自己写下的那一句，不盖掉发送失败的说明。
   let held='';
   function waiting(text){
-    if(text||byId('tc-status')?.textContent===held)warning(text);
+    const at=byId('tc-status');
+    if(text||at&&(window.DeepseaLang?.raw(at)??at.textContent)===held)warning(text);
     held=text;
   }
   // 角色主动说话。只写进当前这桌的公聊。

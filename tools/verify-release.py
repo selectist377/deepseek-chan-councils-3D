@@ -70,7 +70,7 @@ def verify():
     html = (ROOT/'dist/game.html').read_bytes()
     require(digest(html) == report['html']['sha256'], 'HTML report mismatch')
     require(b'<title>'+'对议牌'.encode()+b'</title>' in html, 'HTML title mismatch')
-    require('<h1>对议<span>牌</span></h1>'.encode() in html, 'Landing title mismatch')
+    require('<h1 data-en="Councils|">对议<span>牌</span></h1>'.encode() in html, 'Landing title mismatch')
     favicon = re.search(rb'<link rel="icon" type="image/png" href="data:image/png;base64,([^"]+)">', html)
     require(favicon is not None and base64.b64decode(favicon[1], validate=True) ==
             (ROOT/'native/icons/councils.png').read_bytes(), 'Embedded favicon mismatch')
@@ -192,6 +192,15 @@ def verify_offline():
             if not pose.endswith('-wide'):
                 expected[f'cast-{actor}-{pose}'] = checksum
     require('type="image/webp" id="cast-' not in page, '网页不应内嵌立绘动画')
+    # 英文词典。网页按需下载，离线包内嵌同一份。
+    pack = (ROOT / 'lang/en.js').read_bytes()
+    words = {zh: en for group in json.loads((ROOT / 'lang/en.json').read_text(encoding='utf-8')).values()
+             for zh, en in group.items() if en is not None}
+    require(json.loads(pack.decode().removeprefix('window.DEEPSEA_EN=').rstrip().rstrip(';')) == words, '英文词典未更新')
+    require('lang/en.js?v=' + digest(pack)[:10] in page, '网页未引用当前英文词典')
+    require('id="lang-en"' not in page, '网页不应内嵌英文词典')
+    inner = re.findall(rb'<script type="application/json" id="lang-en">([^<]+)</script>', html)
+    require(len(inner) == 1 and json.loads(inner[0]) == words, '离线包的英文词典不一致')
     for actor in (ORIGINAL_IMAGES.keys() - {'whale-logo'}) | {'user'}:
         for pose in ('idle', 'guess', 'smile', 'love', 'angry', 'bravo', 'play',
                      'tomato', 'egg', 'cake', 'glass', 'duck',
@@ -243,6 +252,7 @@ def verify_offline():
                     '打包文件未更新 ' + name)
         require(set(motions) <= names, '源码包缺少立绘')
         require('whale-night/src/saloon.css' in names, '源码包缺少酒馆样式 saloon.css')
+        require('whale-night/lang/en.json' in names, '源码包缺少英文词典')
         for stem in ('Fenghua-Heyun', 'Yongheng-Zhuitao'):
             require('whale-night/docs/' + stem + '.pdf' in names, '源码包缺少图文手册 ' + stem)
         require(len(names) == len(archive.namelist()) == len(rows) + 1 and

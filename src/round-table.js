@@ -86,7 +86,7 @@ window.RoundTable = (() => {
         out.push({seat:i,actor:'user',name:i===me?'你':(i+1)+' 号席'});
       }else{
         const index=portraitIndex({cfg},i);
-        const name=who({cfg},i),short=cast[index][2];
+        const name=who({cfg},i),short=cast[index][window.DeepseaLang?.lang==='en'?1:2];
         out.push({seat:i,actor:cast[index][0],name,index,short:i-cfg.humans>=cast.length?short[0]+'Ⅱ':short});
       }
     }
@@ -101,7 +101,7 @@ window.RoundTable = (() => {
     const hand=[],middle=[];
     if(!el)return {hand,middle};
     const pick=(node,allow)=>{
-      const label=node.getAttribute('aria-label');
+      const label=window.DeepseaLang?.label(node)??node.getAttribute('aria-label');
       return {value:InnCards.fromLabel(label),selected:node.getAttribute('aria-pressed')==='true',
         button:allow&&node.matches('button[data-a]')?node:null};
     };
@@ -177,6 +177,10 @@ window.RoundTable = (() => {
     const extras=visible.middle.filter(c=>c.button);
     const form=board.querySelector('.heart-letter,.heart-sea,input#heart-question');
     if(!commands.length&&!extras.length&&!form)return;
+    // 说明栏抄的是桌面上的字，先让译文就位。
+    window.DeepseaLang?.apply(board);
+    // 英文更长，截断时停在单词边界。
+    const latin=window.DeepseaLang?.lang==='en',brief=(t,n)=>!latin?t.slice(0,n):t.length<=n*1.8?t:t.slice(0,t.lastIndexOf(' ',n*1.8))+'…';
     const title=board.querySelector('.felt h2,.heart-box h2,.heart-box h3,.orbitBox h3,.panel h2,.panel h3');
     const line=document.createElement('div');line.className='rt-state';
     const duel=info.mode==='pursuit'&&!info.reveal&&board.querySelector('.pu-duel:not(.pu-brief) .pu-mid');
@@ -184,14 +188,14 @@ window.RoundTable = (() => {
     const pot=info.mode==='salon'&&!info.reveal&&visible.hand[0];
     const publicFaces=visible.middle.filter(c=>c.value>=0).map(c=>face(c.value)).join(' ');
     if(pot)caption.textContent='公共牌 '+publicFaces+'　·　你的暗牌 '+(pot.value<0?'暗置':face(pot.value));
-    else caption.textContent=title?.textContent?.trim().slice(0,44)||(info.reveal?'本轮亮牌 · '+publicFaces:'本席行动');
+    else caption.textContent=brief(title?.textContent?.trim()||'',44)||(info.reveal?'本轮亮牌 · '+publicFaces:'本席行动');
     if(info.mode==='pursuit')caption.textContent=duel?[...duel.children].map(n=>n.textContent).join(' · '):
-      (title?.textContent||'')+' · '+(board.querySelector('.pu-act>p')?.textContent||(info.reveal?'确认后进入下一轮':'')).slice(0,30);
+      (title?.textContent||'')+' · '+brief(board.querySelector('.pu-act>p')?.textContent||(info.reveal?'确认后进入下一轮':''),30);
     const hyHeader=()=>[board.querySelector('.hy-id b')?.textContent,board.querySelector('.hy-proposal b')?.textContent,title?.textContent.trim()].filter(Boolean).join(' · ');
     if(info.mode==='harmony'&&!info.reveal)caption.textContent=hyHeader();
     const clock=title?.querySelector('#clock');
     if(clock){
-      const syncClock=()=>{caption.textContent=info.mode==='harmony'?hyHeader():title.textContent.trim().slice(0,44)};
+      const syncClock=()=>{caption.textContent=info.mode==='harmony'?hyHeader():brief(title.textContent.trim(),44)};
       clockObserver=new MutationObserver(syncClock);
       clockObserver.observe(clock,{childList:true,subtree:true,characterData:true});
     }
@@ -448,7 +452,9 @@ window.RoundTable = (() => {
   }
   // 接入 API 的角色说话、做表情和扔道具都走这里。返回假表示当前没有 3D 牌桌。
   const onStage=()=>!!scene&&!online&&!suspended;
-  function speak(seat,text){if(!onStage())return false;if(!quiet)scene.talk(seat,text.length>26?text.slice(0,25)+'…':text,3600);return true}
+  // 气泡放得下 26 个汉字，或三行左右的英文。英文停在单词边界。
+  const short=t=>/[\u3400-\u9fff]/.test(t)?t.length>26?t.slice(0,25)+'…':t:t.length>84?t.slice(0,Math.max(40,t.lastIndexOf(' ',82)))+'…':t;
+  function speak(seat,text){if(!onStage())return false;if(!quiet)scene.talk(seat,short(text),3600);return true}
   function mood(seat,name){if(!onStage())return false;if(!quiet)scene.react(seat,name,2400);return true}
   function toss(from,to,item){if(!onStage())return false;if(!quiet)social.perform(from,to,'item',item,true,0,true);return true}
   function connect(s){
@@ -477,7 +483,7 @@ window.RoundTable = (() => {
     }
     const actions=[];
     if(previous&&previous.match===info.match&&previous.round===info.round&&!previous.reveal){
-      if(mode==='harmony'&&info.reveal){for(const el of root.querySelectorAll('.hy-open'))if(el.querySelector('.pc'))actions.push(parseInt(el.querySelector('small').textContent,10)-1)}
+      if(mode==='harmony'&&info.reveal){for(const el of root.querySelectorAll('.hy-open'))if(el.querySelector('.pc'))actions.push(parseInt(window.DeepseaLang?.raw(el.querySelector('small'))??el.querySelector('small').textContent,10)-1)}
       if(mode==='pursuit'&&previous.phase==='play'&&info.phase!=='play')actions.push(...info.seats.map(s=>s.seat));
       if(mode!=='harmony'&&mode!=='pursuit'&&previous.turn>=0&&previous.turn!==info.turn)actions.push(previous.turn);
       if(!v.mode&&info.reveal)actions.push(0,1);

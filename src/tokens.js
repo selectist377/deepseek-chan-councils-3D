@@ -213,7 +213,7 @@ function chatPlayer(s,text,silent,stamp=''){
 }
 function chatView(s){
  const log=s.talkLog||[],mine=s.talkTurns||0;
- const lines=log.length?log.map(e=>`<div class="chat-line ${e.seat===s.turn?'me':'ai'} ${e.silent?'silent':''}"><b>${esc(e.who)}</b><p>${e.stamp&&typeof TableChat!=='undefined'?TableChat.stamp(e.stamp):esc(e.text)}</p></div>`).join(''):'<p class="chat-empty">还没有人开口。你可以先说，也可以保持沉默。</p>';
+ const lines=log.length?log.map(e=>`<div class="chat-line ${e.seat===s.turn?'me':'ai'} ${e.silent?'silent':''}"><b>${esc(e.who)}</b><p${e.kind==='say'?' data-own':''}>${e.stamp&&typeof TableChat!=='undefined'?TableChat.stamp(e.stamp):esc(e.text)}</p></div>`).join(''):'<p class="chat-empty">还没有人开口。你可以先说，也可以保持沉默。</p>';
  const quick=['我看好红组。','这轮均点不会太高。','你为什么这么肯定？','我保留自己的判断。'];
  return `<h2>公开交流时间</h2><p class="hint">第 ${s.r} 轮 · 本轮翻 ${s.n} 张 · 聊天记录会随牌局一起保存。AI 会随机发言或沉默，而且可能会说谎；你也可以说谎或保持沉默。</p>
   <div class="chat-log" role="log" aria-live="polite" aria-label="公开交流聊天记录">${lines}</div>

@@ -108,11 +108,33 @@ const TableVoices=(()=>{
     const pose=+m[2];
     return {index,id:m[1],name:cast[index][1],pose:faces[pose],caption:captions[index][pose]};
   }
+  // 英文发言先换成同义的中文关键词，后面的回答规则只写一套。
+  const english=[
+    [/\bI(?:'m| am| play)(?: on)?(?: the)? red\b/,'我是红方'],[/\bI(?:'m| am| play)(?: on)?(?: the)? black\b/,'我是黑方'],
+    [/\bI(?:'m| am)(?: an?| the)? executive\b/,'我是执行官'],[/\bI(?:'m| am)(?: an?| the)? senator\b/,'我是参议员'],
+    [/\b(?:are you|you(?:'re| are))(?: on)?(?: the)? (?:red|black)\b/,'阵营'],
+    [/card trade/,'底牌交易'],[/extremes? shown/,'临界宣告'],[/value swap/,'换位思考'],[/fine.?tuning/,'局部微操'],[/open ledger/,'互通有无'],
+    [/reversal/,'物极必反'],[/targeted redraw/,'定向调节'],[/low compromise/,'低位妥协'],[/sudden storm/,'风云突变'],
+    [/\b(?:style|how do you (?:usually )?play)\b/,'牌风'],[/\b(?:rules?|tips?|how (?:do|to|does) .*(?:play|work))\b/,'规则'],
+    [/\b(?:which side|what side|your side|same side|ally|allies|team ?mates?|red or black)\b/,'阵营'],[/\b(?:role|executive|senator)\b/,'职能'],
+    [/\b(?:defect|change roles?|switch(?:ed)? sides?)\b/,'倒戈'],[/\b(?:propos\w+)\b/,'提案'],[/\b(?:vot(?:e|es|ing)|against|in favou?r|abstain)\b/,'投票'],
+    [/\bpolic(?:y|ies)\b/,'方针'],[/\b(?:tie|tied|draw)\b/,'平局'],[/\b(?:points?|scores?|leading|ahead)\b/,'议点'],
+    [/\b(?:your (?:hand|cards?)|jokers?)\b/,'手牌'],[/\b(?:guess|predict\w*|average)\b/,'预测'],
+    [/\b(?:l(?:ie|ying|iar)|bluff\w*|trust|really|(?:are you |so )sure)\b/,'骗'],
+    [/\b(?:lost|losing|sad|unlucky|oh no|damn|ouch)\b/,'可惜'],[/\b(?:nice|great|good (?:job|game)|gg|wow|amazing|brilliant|well played|won)\b/,'漂亮'],
+    [/^(?:hi|hey|hello|good (?:morning|evening)|anyone)\b/,'你好'],[/\bthank(?:s| you)\b/,'谢谢']
+  ].map(([r,zh])=>[new RegExp(r.source,'i'),zh]);
+  function hear(text){
+    text=String(text);
+    if(/[\u3400-\u9fff]/.test(text)||!/[a-z]/i.test(text))return text;
+    return english.filter(([r])=>r.test(text)).map(([,zh])=>zh).join('，')+(text.includes('?')?'？':' ')+text;
+  }
   function mention(text){
     const t=String(text).toLowerCase();
     return cast.findIndex(([id,name,nick],k)=>[id,name.toLowerCase(),nick,['深深','白翼','克劳德','双子','千问','智谱','夜航'][k]].some(n=>t.includes(n)));
   }
   function reply(index,{text='',stamp='',mode='',turn=0}={}){
+    text=hear(text);
     const f=lines[index]||lines[0];
     if(sticker(stamp))return f.react;
     if(mode==='harmony'){
@@ -150,5 +172,5 @@ const TableVoices=(()=>{
     if(!target||style==='mix')return main;
     return style==='target'?target+'，'+main:main+' '+target+'，你呢？';
   }
-  return {sticker,mention,reply,forecast,captions};
+  return {sticker,hear,mention,reply,forecast,captions};
 })();

@@ -24,7 +24,7 @@ const Deepsea=(()=>{
  // 休闲/标准/深思：只改决策，不改数值。
   function diffDesc(){
    const f=document.getElementById('config');if(!f)return;const lv=f.elements.level;if(!lv)return;const d=document.getElementById('level-desc');if(!d)return;
-   d.textContent=[['休闲','电脑会随机出牌，偶尔错过最佳行动，适合熟悉规则。'],['标准','电脑会按可见信息估算胜率并评估伤害与恢复。'],['深思','电脑扩大采样、比较更多出牌组合，并在劣势时考虑换牌，但不会读取隐藏手牌。']][Number.isInteger(+lv.value)&&+lv.value>=0&&+lv.value<=2?+lv.value:1];
+   d.textContent=[['休闲','电脑会随机出牌，偶尔错过最佳行动，适合熟悉规则。'],['标准','电脑会按可见信息估算胜率并评估伤害与恢复。'],['深思','电脑扩大采样、比较更多出牌组合，并在劣势时考虑换牌，但不会读取隐藏手牌。']][Number.isInteger(+lv.value)&&+lv.value>=0&&+lv.value<=2?+lv.value:1].join('：');
   }
   const freshProfile=n=>({name:'航程 '+(n+1),items:[],flags:[],endings:[],tutorials:{},relationships:{},seenEvents:[],boons:{insight:0,resolve:0,tokens:0},world:{scene:'hall',x:0,z:8,yaw:0},spots:{},visited:['hall'],updated:0});
   let meta=readKey('deepsea.v2');
@@ -122,7 +122,7 @@ const Deepsea=(()=>{
   return `<div class="landing deepsea-landing">
    <div class="intro">
     <div class="tide-label"><i></i> COUNCILS <span>✦</span> 鲸灯酒馆 · 七席</div>
-    <h1>对议<span>牌</span></h1>
+    <h1 data-en="Councils|">对议<span>牌</span></h1>
     <div class="winter-invite"><span>牌已就位，等你发言。</span>${btn('<i>▶</i> 圣诞轻响 · 宣传片','@film','','winter-start')}</div>
     <div class="launchers">
      ${resume}
@@ -549,7 +549,7 @@ const Deepsea=(()=>{
   if(el('policy')){const d=document.getElementById('policy-desc');if(d){const o=el('policy').selectedOptions?.[0];d.textContent=o?.dataset?.desc||''}}
   if(el('return')){const on=!!el('return').checked;for(const x of f.querySelectorAll('[data-cond="return"]')){x.hidden=!on;for(const control of x.querySelectorAll('input,select,textarea'))control.disabled=!on}}
   if(el('invert')){const on=!!el('invert').checked;for(const x of f.querySelectorAll('[data-cond="invert"]')){x.hidden=!on;for(const control of x.querySelectorAll('input,select,textarea'))control.disabled=!on}}
-  const sum=document.getElementById('extra-summary');if(sum){const on=[...f.querySelectorAll('.choices input[type=checkbox]:checked')].map(x=>x.closest('label')?.querySelector('b')?.textContent||x.name);const tr=el('trial')?.checked?'潮汐试炼':'';const all=[...on,...(tr?[tr]:[])];sum.textContent=all.length?'已启用 '+all.length+' 项：'+all.join('、'):'当前未启用'}
+  const sum=document.getElementById('extra-summary');if(sum){const on=[...f.querySelectorAll('.choices input[type=checkbox]:checked')].map(x=>window.DeepseaLang?.raw(x.closest('label')?.querySelector('b'))||x.closest('label')?.querySelector('b')?.textContent||x.name);const tr=el('trial')?.checked?'潮汐试炼':'';const all=[...on,...(tr?[tr]:[])];sum.textContent=all.length?'已启用 '+all.length+' 项：'+all.join('、'):'当前未启用'}
   diffDesc();
  }
  function applyPreset(kind){
@@ -589,9 +589,21 @@ const Deepsea=(()=>{
   for(const [who] of cast)if(id==='all'||id===who)facePrefs[who]=pose;
   persistUi();World?.setExpressions?.();paintFaces();
  }
+ const langButton=(id,name)=>`<button type="button" class="btn ${(window.DeepseaLang?.lang||'zh')===id?'on':''}" data-a="@setlang" data-v="${id}" lang="${id}" translate="no">${name}</button>`;
+ async function chooseLang(id){
+  const L=window.DeepseaLang;if(!L)return;
+  if(id==='en'&&!L.ready)say('正在载入英文…');
+  const ok=await L.set(id);
+  if(!ok)return say('英文没能载入，请检查网络后再试。');
+  if(screen==='home')render();
+  if(document.querySelector('.settings-modal'))settingsPanel();
+  say(id==='en'?'已切换为英文':'已切换为中文');
+ }
+ window.addEventListener?.('councils-lang',()=>World?.relabel?.());
  function settingsPanel(){
   const themes=[['bright','晨汐 · 明亮'],['warm','暖灯 · 黄昏'],['night','夜色 · 深海']];
   show('settings','游戏设置',`<div class="settings-grid">
+   <div class="setting-card"><h3>语言 / Language</h3><p>界面、规则、剧情和台词可切换为英文，随时能换回来，存档通用。</p><div class="seg">${langButton('zh','中文')}${langButton('en','English')}</div></div>
    <div class="setting-card"><h3>缩放与画面比例</h3><p>${InnDisplay.label()} · 首页、酒馆和牌桌通用</p>${btn('调整画面','@screenOptions')}</div>
    <div class="setting-card"><h3>酒馆表情</h3><p>为七席单独选表情，或一起恢复自然待机。</p>${btn('设置人物表情','@innFaces')}</div>
    <div class="setting-card"><h3>画面主题</h3><p>默认使用更明亮的「晨汐」照明；也可切回暖灯或夜色，不影响牌局规则。</p><div class="seg">${themes.map(([k,n])=>btn(n,'@settheme',k,uiState.theme===k?'on':'')).join('')}${btn('拨挂钟 '+InnClock.text(clock.at),'@clock')}</div></div>
@@ -886,6 +898,7 @@ const Deepsea=(()=>{
    case '@slotnew':return newInSlot(+v);
    case '@settings':return settingsPanel();
    case '@settheme':if(['bright','warm','night'].includes(v)){chooseSky(v);settingsPanel();say('画面主题 · '+skyNames[v])}return;
+   case '@setlang':chooseLang(v);return;
    case '@settext':uiState.text=v==='lg'?'lg':'md';persistUi();applyUi();settingsPanel();return;
    case '@settip':uiState.tips=v!=='off';persistUi();settingsPanel();return;
    case '@setmotion':uiState.motionForce=v==='off';persistUi();applyUi();settingsPanel();return;
@@ -969,7 +982,7 @@ if(window.location?.hash==='#film')DeepseaApp.route('@film');
  try{
   if(typeof document==='undefined'||!document.body||document.body.classList.contains('no-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
   const el=document.createElement('div');el.id='opening-curtain';el.className='opening-curtain';el.setAttribute('aria-hidden','true');
-  el.innerHTML='<div class="curtain-rays"></div><div class="curtain-stripes"></div><div class="curtain-card"><small>COUNCILS · 鲸灯酒馆</small><div class="curtain-title"><span>对</span><span>议</span><span>牌</span></div><p>潮声退去，七席入座。</p></div><div class="curtain-skip">点击任意处进入</div>';
+  el.innerHTML='<div class="curtain-rays"></div><div class="curtain-stripes"></div><div class="curtain-card"><small>COUNCILS · 鲸灯酒馆</small><div class="curtain-title" data-en="Coun|cil|s"><span>对</span><span>议</span><span>牌</span></div><p>潮声退去，七席入座。</p></div><div class="curtain-skip">点击任意处进入</div>';
   document.body.appendChild(el);document.body.classList.add('opening');
   let done=false;const timer=setTimeout(()=>close(true),850);
   function close(auto=false){

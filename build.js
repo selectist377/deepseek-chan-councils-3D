@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=requir
 const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
-const SCRIPTS=['core','voices','duel','orbit','seats','tokens','banquet','heart','whispers','harmony','pursuit','narrative','guidebook','manual-rules','clock','piano','music','comics','display','pictures','table-cards','world','portraits','shell','arcade','tea-ui','controls','court','social','round-gifs','round-art','round-pieces','round-scene','round-social','round-table','expedition','brain'];
+const SCRIPTS=['lang','core','voices','duel','orbit','seats','tokens','banquet','heart','whispers','harmony','pursuit','narrative','guidebook','manual-rules','clock','piano','music','comics','display','pictures','table-cards','world','portraits','shell','arcade','tea-ui','controls','court','social','round-gifs','round-art','round-pieces','round-scene','round-social','round-table','expedition','brain'];
 const COMIC_FILES=fs.readdirSync(path.join(ROOT,'characters/comics')).filter(n=>n.endsWith('.webp')).sort().map(n=>({key:n.slice(0,-5),file:'characters/comics/'+n}));
 const ONLINE=['rooms/table.js','src/heart-channel.js','src/temporary.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
@@ -17,6 +17,9 @@ const CLOSE_FILES=GIF_FILES.filter(x=>x.id!=='user').map(x=>({...x,file:x.file.r
 const FILM='media/shengdan.mp4',POSTER='media/cover.jpg';
 const STAMP=new Date(Date.UTC(2026,11,23,0,0,0));
 const read=n=>fs.readFileSync(path.join(ROOT,n));
+// 英文词典。网页首次切到英文时才下载，离线版直接内嵌。
+const PACK='lang/en.js';
+const dictionary=()=>JSON.stringify(Object.fromEntries(Object.values(JSON.parse(read('lang/en.json'))).flatMap(o=>Object.entries(o).filter(([,en])=>en!==null)))).replace(/</g,'\\u003c');
 const readText=n=>read(n).toString('utf8');
 const digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 
@@ -83,9 +86,12 @@ function buildHtml(web=false){
    music:Object.fromEntries(tracks.map(f=>[f.slice(0,-4),'src/audio/'+f])),
    shots:Object.fromEntries(shotNames.map(n=>[n,'src/plates/'+n+'.jpg?v='+digest(path.join(ROOT,'src/plates/'+n+'.jpg')).slice(0,10)]))
  }:null;
+ if(web)fs.writeFileSync(path.join(ROOT,PACK),'window.DEEPSEA_EN='+dictionary()+';\n','utf8');
+ else animated.push('<script type="application/json" id="lang-en">'+dictionary()+'</script>');
  const data=`const DRAFTS=${emit(drafts)};
  window.DEEPSEA_FILM=${emit(FILM)};
  window.DEEPSEA_MEDIA=${emit(media)};
+ window.DEEPSEA_LANG=${emit(web?PACK+'?v='+digest(path.join(ROOT,PACK)).slice(0,10):null)};
  window.DEEPSEA_PORTRAITS=${emit(poses)};
  window.INN_REACTIONS=${emit(gifs)};
  window.INN_CLOSEUPS=${emit(closeups)};
@@ -126,7 +132,7 @@ function buildHtml(web=false){
 }
 
 function sourceFiles(){
- const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md'];
+ const fixed=['build.py','build.js','README.md','RULES-MAP.md','ATTRIBUTION.md','TEST-REPORT.md','API.md','testkit.js','package.json','input/notes.md','input/base-rules.txt','input/original-README.md','lang/en.json'];
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
   fixed.push('qa/manual-page-helpers.js','rooms/modes.js','rooms/worker.js','rooms/authority.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
  fixed.push('src/social.css','src/saloon.css','src/heart.css','src/winter.css',FILM,POSTER,'src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');

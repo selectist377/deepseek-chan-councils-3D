@@ -77,9 +77,10 @@ const HarmonyTalk=(()=>{
     }
   ];
   const fill=(text,x)=>text.replace(/\{([SRGPV])\}/g,(_,k)=>x[k]);
-  const plansIn=text=>plan.flatMap((p,i)=>p.also.test(text)?[i]:[]);
+  const plansIn=words=>(text=>plan.flatMap((p,i)=>p.also.test(text)?[i]:[]))(TableVoices.hear(words));
   // 只有“我是……”才算自报身份。提问和转述别人都不算。
   function claim(text){
+    text=TableVoices.hear(text);
     const s=/(?:我|咱)(?:其实|就|也)?(?:是|站|在|属于|帮)?(红|黑)(?:方|色阵营|阵营|队)/.exec(text),r=/我(?:其实|就|也)?(?:是|当|做)?(?:(?:红|黑)方(?:的)?)?(执行官|参议员)/.exec(text);
     return {side:s?+(s[1]==='黑'):null,role:r?+(r[1]==='参议员'):null};
   }
@@ -115,6 +116,7 @@ const HarmonyTalk=(()=>{
     return p.view+(push?can:likes(b,k)?'我倒是愿意看它通过。':'我不太想让它过。');
   }
   function answer(b,text,past=[]){
+    text=TableVoices.hear(text);
     const told=claim(text),named=plansIn(text),n=past.length,out=[];
     const asked=/[？?吗呢]|哪|什么|怎么|谁/.test(text);
     if(/牌风|打法|你怎么打|怎么出|怎么玩|规则/.test(text))return TableVoices.reply(b.style,{text,mode:'harmony'});

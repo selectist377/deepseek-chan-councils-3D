@@ -123,3 +123,26 @@
 .cm-mind{background:linear-gradient(#dfe6f1,#a9bbd4)}
 .cm-speed{background:repeating-conic-gradient(from 3deg at 50% 62%,#fff 0 4deg,#c9e5f0 4deg 7deg,#fff 7deg 9deg,#ffe39a 9deg 11deg)}
 @media(max-width:620px){.cm-page{grid-template-columns:1fr;padding:9px;gap:9px}.cm-panel{min-height:0}.cm-stage{min-height:190px}.cm-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cm-cover .cm-stage{height:96px}}
+
+/* 英文比中文长。收紧字距，按钮和标签允许换行，手机上不出屏。 */
+html[lang="en"] :is(.hn-entry b,.table-top>b,.launchers .btn,.cast-tabs button){letter-spacing:.01em}
+html[lang="en"] .launchers .btn small{letter-spacing:0}
+html[lang="en"] .hn-entry .btn{white-space:normal;line-height:1.25}
+html[lang="en"] #config .hn-entry.hn-multi{grid-template-columns:minmax(0,1fr)}
+html[lang="en"] #overlay .cast-tabs button{padding-inline:4px;min-width:0;letter-spacing:.01em}
+html[lang="en"] .pu-seat em{font-size:11px}
+html[lang="en"] :is(#overlay .inn-modal,#hn-cards) .tea-goods .btn.jar{white-space:normal;padding-inline:3px;min-width:0;align-content:start}
+@media(max-width:440px){
+  html[lang="en"] .table-top>b{font-size:14px}
+  html[lang="en"] #stage .inn-nav .btn{padding-inline:12px}
+}
+@media(max-width:360px){
+  html[lang="en"] #stage #config .hn-methods .btn{padding-inline:4px;font-size:14px;letter-spacing:0}
+  html[lang="en"] #overlay .cast-tabs button{font-size:12px}
+  html[lang="en"] #stage:not(.world) header{gap:4px}
+  html[lang="en"] #stage:not(.world) header nav{gap:1px;flex-wrap:nowrap}
+  html[lang="en"] #stage:not(.world) header nav .btn{padding-inline:3px;white-space:nowrap;letter-spacing:-.01em}
+  html[lang="en"] .launchers .btn.primary small{white-space:nowrap}
+}
+/* 英文台词放宽气泡，少折一行，免得顶出画面。 */
+html[lang="en"] .rt-bubble{max-width:min(230px,56%);font-size:clamp(11px,2.1cqw,14px)}

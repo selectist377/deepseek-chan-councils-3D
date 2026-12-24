@@ -117,6 +117,7 @@ const RoomView=(()=>{
   // 只在同一席的连续快照之间更新差异。来自房间的 HTML 先通过 fragment 白名单，
   // 确保在复用按钮时也能撤掉上个回合的动作、选中标记、牌值和临时锁。
   function updateTree(parent,fresh) {
+    window.DeepseaLang?.apply(fresh);
     let old=parent.firstChild;
     for(const next of Array.from(fresh.childNodes)){
       if(!old){parent.append(next);continue}

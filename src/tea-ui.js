@@ -2,11 +2,12 @@
 // 原料罐和空勺共用同一条加料指令。保留原料按钮，连续点同一个罐子时不会点到被换掉的节点。
 const TeaControls=(()=>{
   const lastHint=new WeakMap();
+  const raw=el=>window.DeepseaLang?.raw(el)??el?.textContent;
   function bind(area){
     const recipe=area.querySelector('.tea-state'),cup=area.querySelector('.tea-cup');
     const jars=Array.from(area.querySelectorAll('.tea-goods button.jar'));
     if(!recipe||!cup||jars.length!==4)return;
-    const title=area.querySelector('.tea-order h3').textContent;
+    const title=raw(area.querySelector('.tea-order h3'));
     const hint=area.querySelector('[data-v="hint"]');
     if(!hint)return;
     const slots=Array.from(cup.children);
@@ -17,7 +18,7 @@ const TeaControls=(()=>{
       select.setAttribute('aria-label','第 '+(index+1)+' 勺，选择原料');
       select.append(new Option('请选择原料',''));
       for(const jar of jars){
-        const text=jar.querySelector('b').textContent+'　'+jar.querySelector('small').textContent;
+        const text=raw(jar.querySelector('b'))+'　'+raw(jar.querySelector('small'));
         select.append(new Option(text,jar.dataset.v));
       }
       select.addEventListener('change',()=>{
@@ -29,8 +30,8 @@ const TeaControls=(()=>{
     }
     const rule=area.querySelector('.parlor-rule');
     rule.textContent='点原料罐或「＋」加满三勺，可以重复。送错或看配方，每次扣 10 分。';
-    const wrong=/^(?:风味还差|已清杯)/.test(recipe.textContent);
-    let formula=recipe.textContent.match(/用料\s*(.+)$/)?.[1];
+    const wrong=/^(?:风味还差|已清杯)/.test(raw(recipe));
+    let formula=raw(recipe).match(/用料\s*(.+)$/)?.[1];
     if(!hint.disabled)lastHint.delete(area);
     else if(formula)lastHint.set(area,{title,formula});
     else if(lastHint.get(area)?.title===title)formula=lastHint.get(area).formula;
@@ -45,7 +46,7 @@ const TeaControls=(()=>{
     if(!current)return false;
     const next=document.createElement('template');
     next.innerHTML=html;
-    if(current.textContent!==next.content.querySelector('.tea-order h3')?.textContent)return false;
+    if(raw(current)!==next.content.querySelector('.tea-order h3')?.textContent)return false;
     for(const selector of ['.tea-cup','.tea-values','.tea-state']){
       const el=area.querySelector(selector);
       el.replaceChildren(...next.content.querySelector(selector).childNodes);

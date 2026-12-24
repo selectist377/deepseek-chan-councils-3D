@@ -2,6 +2,8 @@
 // 只从本席规则面板读取公开色彩、可选位置和动作，不推测牌底或隐藏的杯中效果。
 window.RoundPieces = (() => {
   const half=Math.PI/2;
+  // 杯名和格子按中文原文辨认，画到贴图上时再换成当前语言。
+  const raw=el=>window.DeepseaLang?.raw(el)??el?.textContent;
   const colors={回甘:0x4fd8b7,暗流:0xde436a,灵光:0xf8a341};
   function drinks(T,kit,scene){
     const root=kit.node(scene), models=[],liquids=[];
@@ -39,7 +41,7 @@ window.RoundPieces = (() => {
       for(let i=0;i<3;i++){
         const button=buttons[i];
         if(!button)continue;
-        const label=button.textContent.trim();
+        const label=raw(button).trim();
         liquids[i].color.setHex(Object.hasOwn(colors,label)?colors[label]:0x9172f7);
         models[i].scale.setScalar(button.classList.contains('on')?1.185:1);
       }
@@ -78,7 +80,7 @@ window.RoundPieces = (() => {
     function update(view) {
       cells=view.cells||[];root.visible=cells.length===64;
       if(!root.visible)return;
-      const id=cells.map(n=>n.className+'|'+n.textContent).join('/');
+      const id=(window.DeepseaLang?.lang||'')+cells.map(n=>n.className+'|'+raw(n)).join('/');
       if(id===before)return;
       before=id;
       let count=0;
@@ -86,8 +88,8 @@ window.RoundPieces = (() => {
       fg.clearRect(0,0,640,640);
       cells.forEach((cell,i)=>{
         const row=i>>3,col=i%8,x=col*80,y=row*80,cls=cell.classList;
-        const name=cell.querySelector('small')?.textContent||'';
-        const label=cell.textContent.slice(name.length), piece=cell.querySelector('b');
+        const name=raw(cell.querySelector('small'))||'';
+        const label=raw(cell).slice(name.length), piece=cell.querySelector('b');
         c.fillStyle=cls.contains('ax0')?'#8d394d':cls.contains('ax1')?'#20647c':
           cls.contains('ring1')?'#573e76':cls.contains('ring2')?'#2c4163':cls.contains('ring3')?'#1e3755':'#1a2c44';
         c.fillRect(x+1,y+1,78,78);
