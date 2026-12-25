@@ -1,109 +1,138 @@
 'use strict';
-// 只读本包里的 GIF。每个席位保留自己的画布，换回合不会销毁动画或重新取图。
+// 表情动画的播放端。底图按角色取一次，动作和特效在本机现画。每个席位保留自己的画布，换回合不会重新取图。
 window.InnReactions = (() => {
-  const manifest=window.INN_REACTIONS||{}, urls=new Map();
-  function src(id, pose, detail=false) {
-    const key=(detail?window.INN_CLOSEUPS:manifest)?.[id]?.[pose];
+  const {clips,step,cell,drawing}=InnMoods, [CW,CH]=InnMoods.size;
+  const manifest=window.INN_REACTIONS||{}, urls=new Map(), bases=new Map();
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  // 某个表情用到的底图地址。user 是矢量图，没有底图。
+  function src(id, name) {
+    const key=manifest[id]?.[clips[name]?.[0]];
     if(!key || window.DEEPSEA_MEDIA)return key || '';
     if(urls.has(key))return urls.get(key);
     const data=document.getElementById(key)?.textContent;
     if(!data)return '';
     const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
-    const url=URL.createObjectURL(new Blob([bytes],{type:detail?'image/webp':'image/gif'}));
+    const url=URL.createObjectURL(new Blob([bytes],{type:'image/avif'}));
     urls.set(key,url);
     return url;
   }
+  const known=(id,name)=>Object.hasOwn(clips,name)&&(id==='user'||!!src(id,name));
   function canvas(w,h) {
     const el=document.createElement('canvas');
     el.width=w;el.height=h;
     return el;
   }
-  async function decodeNative(bytes, put, done) {
-    const decoder=new ImageDecoder({type:'image/gif',data:bytes});
-    try{
-      await decoder.tracks.ready;
-      const frames=decoder.tracks.selectedTrack.frameCount;
-      for(let i=0;i<frames&&!done();i++){
-        const {image}=await decoder.decode({frameIndex:i});
-        try{put(image,image.displayWidth,image.displayHeight,image.duration/1000)}
-        finally{image.close()}
+  async function picture(url) {
+    const image=new Image();
+    image.decoding='async';
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('表情图没有载入'));image.src=url});
+    await image.decode?.().catch(()=>{});
+    return image;
+  }
+  // 底图展开后一张约 10 MB，只留最近三张。连接偶尔会半途断开，多取两次再放弃。
+  function base(url) {
+    if(!url)return Promise.resolve(null);
+    let job=bases.get(url);
+    if(!job){
+      job=(async()=>{
+        for(let i=0;;i++)try{return await picture(url)}
+        catch(error){if(i>1)throw error;await wait(500*(i+1))}
+      })();
+      job.catch(()=>{if(bases.get(url)===job)bases.delete(url)});
+    }
+    bases.delete(url);bases.set(url,job);
+    while(bases.size>3)bases.delete(bases.keys().next().value);
+    return job;
+  }
+  // 整段特效一次画好，之后按格取用。
+  async function effects(id,name,w,h) {
+    const svg=drawing(id,name,w,h);
+    if(!svg)return null;
+    const layer=canvas(4*w,Math.ceil(clips[name][1]/4)*h);
+    layer.getContext('2d').drawImage(await picture('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)),0,0,layer.width,layer.height);
+    return layer;
+  }
+  // 画第 i 帧。招手、打盹、跳舞这些动作连立绘一起动，下沿多垫 14 像素，斜身时不会露出半身图的切口。
+  function paint(ctx,name,i,w,h,body,fx,x=0,y=0) {
+    ctx.save();
+    ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.translate(x,y);
+    if(body){
+      const at=cell(name,i),pose=step(name,i);
+      ctx.save();ctx.scale(w/240,h/200);
+      if(pose){
+        ctx.translate((pose.x||0)+120,(pose.y||0)+229);ctx.rotate((pose.deg||0)*Math.PI/180);ctx.translate(-120,-15);
+        ctx.scale(1.07,1.07*(pose.sy||1));ctx.translate(-7.85,-200);
       }
-    }finally{decoder.close()}
+      // 压缩后相邻格子会互相渗一点边，取图时让开上沿和两侧，人物位置不变。
+      const sx=1.5,sy=2.5;
+      ctx.drawImage(body,at%4*CW+sx,(at>>2)*CH+sy,CW-2*sx,CH-sy,sx/CW*240,sy/CH*200,240-2*sx/CW*240,200-sy/CH*200);
+      ctx.restore();
+    }
+    if(fx)ctx.drawImage(fx,i%4*w,(i>>2)*h,w,h,0,0,w,h);
+    ctx.restore();
+  }
+  async function sheet(id,name,w,h) {
+    const [body,fx]=await Promise.all([base(src(id,name)),effects(id,name,w,h)]);
+    const count=clips[name][1],out=canvas(4*w,Math.ceil(count/4)*h),ctx=out.getContext('2d');
+    for(let i=0;i<count;i++)paint(ctx,name,i,w,h,body,fx,i%4*w,(i>>2)*h);
+    return out;
   }
 
-  // 旧版移动浏览器不提供 ImageDecoder。按 GIF 的帧边界交给浏览器解码，
-  // 再按透明区与处置方式合成；直接 drawImage(动图) 在这些浏览器上只会画出首帧。
-  async function decodePortable(bytes,put,done){
-    const data=new Uint8Array(bytes);
-    const word=i=>data[i]|(data[i+1]<<8);
-    const palette=flag=>(flag&128)?3*(2<<(flag&7)):0;
-    const w=word(6),h=word(8), start=13+palette(data[10]);
-    if(data[0]!==71||data[1]!==73||data[2]!==70||!w||!h||w>512||h>512)throw Error('表情尺寸异常');
-    const header=data.slice(0,start), composite=canvas(w,h),ctx=composite.getContext('2d');
-    let p=start, control=null,count=0;
-    function skip(){
-      while(p<data.length && data[p])p+=data[p]+1;
-      if(p>=data.length)throw Error('表情数据不完整');
-      p++;
+  // 菜单里的小图和头顶的贴图共用一个计时器。画布离开页面就停，要求减少动态时只画一帧。
+  const lives=new Map();
+  let timer=0;
+  const calm=()=>document.body.classList.contains('no-motion')||window.DeepseaPortraits?.state.preference==='still'||
+    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function tick() {
+    timer=0;
+    const now=performance.now(),quiet=calm();
+    for(const [el,item] of lives){
+      if(!el.isConnected){lives.delete(el);continue}
+      const [,count,delay]=clips[item.name],i=quiet?Math.floor(count*.55):Math.floor((now-item.since)/delay)%count;
+      if(i===item.shown)continue;
+      item.shown=i;
+      const {width:w,height:h}=el,ctx=el.getContext('2d');
+      ctx.clearRect(0,0,w,h);ctx.drawImage(item.sheet,i%4*w,(i>>2)*h,w,h,0,0,w,h);
     }
-    while(p<data.length&&!done()&&count<60){
-      const at=p, tag=data[p++];
-      if(tag===0x3b)break;
-      if(tag===0x21){
-        const label=data[p++];
-        skip();if(label===0xf9)control=data.slice(at,p);
-        continue;
-      }
-      if(tag!==0x2c)throw Error('表情索引异常');
-      const x=word(p),y=word(p+2),fw=word(p+4),fh=word(p+6);
-      p+=10+palette(data[p+8]);
-      skip();
-      const method=control?(control[3]>>2)&7:0;
-      const delay=control?(control[4]+control[5]*256)*10:100;
-      const prev=method===3?ctx.getImageData(x,y,fw,fh):null;
-      const blob=new Blob([header,control||'',data.slice(at,p),new Uint8Array([0x3b])],{type:'image/gif'});
-      const im=new Image(),uri=URL.createObjectURL(blob);
-      try{
-        im.src=uri;await im.decode();
-        if(done())return;
-        ctx.drawImage(im,0,0);put(composite,w,h,delay);
-      }finally{URL.revokeObjectURL(uri)}
-      if(method===2)ctx.clearRect(x,y,fw,fh);
-      if(prev)ctx.putImageData(prev,x,y);
-      control=null;count++;
+    if(lives.size)timer=setTimeout(tick,document.hidden?600:40);
+  }
+  async function live(el,id,name) {
+    if(!known(id,name))return;
+    try{
+      const art=await sheet(id,name,el.width,el.height);
+      if(!el.isConnected)return;
+      lives.set(el,{name,sheet:art,since:performance.now(),shown:-1});
+      if(!timer)tick();
+    }catch{}
+  }
+  // 逐个准备，打开菜单时不会一次占满主线程。
+  async function animate(root) {
+    for(const el of root.querySelectorAll('canvas[data-mood]')){
+      if(el.isConnected)await live(el,...el.dataset.mood.split('/'));
     }
   }
 
   function pool(lite, invalidate) {
     const cache=new Map(), queue=[], limit=lite?22*1024*1024:48*1024*1024;
-    const controller=new AbortController();
     let bytes=0,busy=0,closed=false,detail=null;
-    // 只在特写中加载一份清晰帧图。换人、退回全桌或切换静态档时释放大图。
+    // 只在特写中准备一份清晰帧图。换人、退回全桌或切换静态档时释放大图。
     function clearDetail(){
-      if(!detail)return;
-      detail.image.removeAttribute('src');
-      if(!window.DEEPSEA_MEDIA&&urls.has(detail.key)){
-        URL.revokeObjectURL(urls.get(detail.key));urls.delete(detail.key);
-      }
+      if(detail?.image)detail.image.width=detail.image.height=1;
       detail=null;
     }
     function closeup(id,name){
-      const key=window.INN_CLOSEUPS?.[id]?.[name];
-      if(!key||navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)){
+      if(!known(id,name)||navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)){
         clearDetail();return null;
       }
+      const key=id+'/'+name;
       if(detail?.key!==key){
         clearDetail();
-        const image=new Image();
-        const item=detail={key,image,ready:false};
-        image.decoding='async';image.src=src(id,name,true);
-        image.decode().then(()=>{
-          if(detail===item&&!closed&&image.naturalWidth===1632){
-            item.ready=true;invalidate();
-          }
+        const item=detail={key,image:null};
+        sheet(id,name,CW,CH).then(image=>{
+          if(detail===item&&!closed){item.image=image;invalidate()}
         }).catch(()=>{});
       }
-      return detail.ready?detail.image:null;
+      return detail.image;
     }
     function prune() {
       for(const [key,item] of cache){
@@ -120,32 +149,18 @@ window.InnReactions = (() => {
       if(!item.refs && !item.warm){cache.delete(item.key);return start()}
       busy++;
       const done=()=>closed || (!item.refs&&!item.warm && queue.length>1);
-      const put=(frame,width,height,delay)=>{
-        if(closed)return;
-        const w=lite?Math.min(192,width):width,h=Math.round(w*height/width);
-        const el=canvas(w,h);
-        el.getContext('2d').drawImage(frame,0,0,w,h);
-        item.duration+=Math.max(50,delay||120);
-        item.bytes+=w*h*4;bytes+=w*h*4;
-        item.frames.push({el,end:item.duration,index:item.frames.length});
-        if(item.frames.length===1)invalidate();
-      };
       try {
-        // 连接偶尔会半途断开，多取两次再放弃。
-        let buffer;
-        for(let i=0;!buffer;i++)try{
-          const response=await fetch(item.key,{signal:controller.signal,cache:'force-cache'});
-          if(!response.ok)throw Error('动图不可用');
-          buffer=await response.arrayBuffer();
-        }catch(error){
-          if(i>1||closed)throw error;
-          await new Promise(resolve=>setTimeout(resolve,500*(i+1)));
-        }
-        if(!done()){
-          if(typeof ImageDecoder==='function'){
-            try{await decodeNative(buffer,put,done)}
-            catch(error){if(!item.frames.length&&!done())await decodePortable(buffer,put,done)}
-          }else await decodePortable(buffer,put,done);
+        const {id,name}=item,[pose,count,delay]=clips[name];
+        const full=name==='idle'?264:name===pose?240:192,w=lite?Math.min(192,full):full,h=Math.round(w*CH/CW);
+        const [body,fx]=await Promise.all([base(src(id,name)),effects(id,name,w,h)]);
+        for(let i=0;i<count&&!done();i++){
+          const el=canvas(w,h);
+          paint(el.getContext('2d'),name,i,w,h,body,fx);
+          item.duration+=delay;
+          item.bytes+=w*h*4;bytes+=w*h*4;
+          item.frames.push({el,end:item.duration,index:i});
+          if(!i)invalidate();
+          if(i%4===3)await wait(0);
         }
       }catch{
         // 保留上一次成功绘制的原画，加载失败不影响出牌。
@@ -156,15 +171,15 @@ window.InnReactions = (() => {
       }
     }
     function get(id,name,warm=false){
-      const key=src(id,name);
-      if(!key||closed)return null;
+      if(closed||!known(id,name))return null;
+      const key=id+'/'+name;
       let item=cache.get(key);
       if(item){
         cache.delete(key);cache.set(key,item);
         if(!warm)item.refs++;
         return item;
       }
-      item={key,refs:warm?0:1,frames:[],bytes:0,duration:0,ready:false,warm};
+      item={key,id,name,refs:warm?0:1,frames:[],bytes:0,duration:0,ready:false,warm};
       cache.set(key,item);
       if(name==='idle'||warm)queue.push(item);else queue.unshift(item);
       start();
@@ -177,9 +192,9 @@ window.InnReactions = (() => {
       return item.frames.find(f=>f.end>local);
     }
     return {get,release,frame,closeup,clearDetail,stats:()=>({bytes,active:busy,items:cache.size,queued:queue.length,
-        closeupBytes:detail?.ready?detail.image.naturalWidth*detail.image.naturalHeight*4:0}),
+        closeupBytes:detail?.image?detail.image.width*detail.image.height*4:0}),
       dispose(){
-        closed=true;clearDetail();controller.abort();queue.length=0;
+        closed=true;clearDetail();queue.length=0;bases.clear();
         for(const item of cache.values())for(const frame of item.frames){frame.el.width=1;frame.el.height=1}
         cache.clear();bytes=0;
         if(!window.DEEPSEA_MEDIA){
@@ -188,5 +203,5 @@ window.InnReactions = (() => {
         }
       }};
   }
-  return {pool,src};
+  return {pool,src,effects,paint,live,animate};
 })();

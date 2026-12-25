@@ -3,7 +3,7 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const root=path.join(__dirname,'..'),phone=process.argv.includes('phone'),view={viewport:phone?{width:390,height:844}:{width:1180,height:820},isMobile:phone,hasTouch:phone,locale:'en-US'};
-const types={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.gif':'image/gif','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.ogg':'audio/ogg'};
+const types={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.m4a':'audio/mp4','.ogg':'audio/ogg'};
 const server=http.createServer((q,r)=>{
  const file=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/^\/$/,'/index.html'));
  if(!file.startsWith(root)||!fs.existsSync(file)){r.writeHead(404);return r.end()}

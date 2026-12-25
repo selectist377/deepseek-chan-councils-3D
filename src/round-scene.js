@@ -140,7 +140,7 @@ window.RoundScene = (() => {
     }
     function updatePortrait(s,el){
       if(!el||s.frame===el)return;
-      // WebGL2 贴图分配后尺寸不可变。不同 GIF 和原画始终写回同一块画布。
+      // WebGL2 贴图分配后尺寸不可变。不同表情和原画始终写回同一块画布。
       const {width,height}=s.brush.canvas;
       s.brush.clearRect(0,0,width,height);s.brush.drawImage(el,0,0,width,height);
       s.frame=el;s.texture.needsUpdate=true;dirty=true;
@@ -169,9 +169,9 @@ window.RoundScene = (() => {
       s.pose=name;s.start=elapsed;s.expiry=elapsed+ms;
       if(s.figure){
         if(name!=='idle'&&!still()){
-          const img=document.createElement('img');img.alt='';img.src=InnReactions.src('user',name);
+          const el=document.createElement('canvas');el.width=212;el.height=177;
           if(!s.sticker){s.sticker=document.createElement('span');s.sticker.className='rt-sticker';headUI.append(s.sticker)}
-          s.sticker.replaceChildren(img);s.sticker.hidden=false;
+          s.sticker.replaceChildren(el);s.sticker.hidden=false;InnReactions.live(el,'user',name);
         }
       }
       dirty=true;
@@ -181,7 +181,7 @@ window.RoundScene = (() => {
       const close=mode==='focus'&&focus===s.seat;
       const hd=close&&frame&&DeepseaPortraits.state.preference!=='lite'?pool.closeup(s.actor,s.pose):null;
       if(close&&!hd&&(stopped||DeepseaPortraits.state.preference==='lite'))pool.clearDetail();
-      if(hd&&Math.floor(frame.index/4)*340<hd.naturalHeight){
+      if(hd&&Math.floor(frame.index/4)*340<hd.height){
         if(!sharp){
           const el=RoundArt.paintCanvas(408,340,()=>{});
           const map=kit.keep(new T.CanvasTexture(el));

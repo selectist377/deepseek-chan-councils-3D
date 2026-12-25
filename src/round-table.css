@@ -9,7 +9,7 @@
 .rt-bubble,.rt-sticker{position:absolute;pointer-events:none}
 .rt-bubble{display:block;transform:translate(-50%,-100%);width:max-content;max-width:min(136px,47%);border:1px solid #fffde0;border-radius:14px 14px 14px 5px;box-shadow:0 4px 12px #050f1c5c;background:#fff0cc;color:#412934;font-size:clamp(12px,2.3cqw,15px);font-weight:750;line-height:1.34;text-wrap:balance;text-align:center;padding:6px 10px;z-index:2}
 .rt-sticker{width:clamp(54px,13cqw,106px);transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #090d2c9c)}
-.rt-sticker img{width:100%;display:block}
+.rt-sticker canvas{width:100%;display:block}
 .rt-frame [hidden],.rt-dock [hidden],.rt-config [hidden]{display:none!important}
 @keyframes rt-pop{from{opacity:.2;transform:translate(-50%,-74%) scale(.8)}to{opacity:1;transform:translate(-50%,-100%)}}
 .rt-bubble.rt-pop{animation:rt-pop .16s ease-out}
@@ -56,7 +56,7 @@
 .rt-choices.rt-word{grid-template-columns:repeat(3,minmax(0,1fr))}
 .rt-choices button:not(.rt-tag){min-height:46px;display:flex;justify-content:center;flex-direction:column;align-items:center;padding:6px 2px;gap:5px}
 .rt-choices svg{width:clamp(30px,9cqw,44px);height:auto;filter:drop-shadow(0 3px 5px #03091355)}
-.rt-choices img{max-width:100%;height:auto}
+.rt-choices canvas{width:54px;max-width:100%;height:auto}
 .rt-dock .rt-choices [disabled]{opacity:.57;cursor:wait}
 .rt-dock button:focus-visible,.rt-dock select:focus-visible,.rt-config button:focus-visible{outline:2px solid #fff6af;outline-offset:1px}
 @media(hover:hover){.rt-dock button:not(.rt-tag, [disabled]):hover,.rt-switch button:hover{filter:brightness(1.22);border-color:#99ead2}}

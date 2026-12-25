@@ -1,17 +1,17 @@
 'use strict';
-// The standalone build embeds original PNG bytes only once, even when a portrait
+// The standalone build embeds each full-size portrait only once, even when it
 // appears simultaneously on the table, in the header and in the gallery.
 const pictures = new Map();
 function art(id){
   if(window.DEEPSEA_MEDIA)return window.DEEPSEA_MEDIA.art[id];
   if(pictures.has(id))return pictures.get(id);
-  const text=document.getElementById('art-'+id).textContent.trim();
+  const node=document.getElementById('art-'+id),text=node.textContent.trim();
   let src;
   if(typeof URL.createObjectURL==='function'){
     const bytes=atob(text), buffer=new Uint8Array(bytes.length);
     for(let i=0;i<bytes.length;i++)buffer[i]=bytes.charCodeAt(i);
-    src=URL.createObjectURL(new Blob([buffer],{type:'image/png'}));
-  }else src='data:image/png;base64,'+text;
+    src=URL.createObjectURL(new Blob([buffer],{type:node.type}));
+  }else src='data:'+node.type+';base64,'+text;
   pictures.set(id,src);return src;
 }
 function mountImages(where){

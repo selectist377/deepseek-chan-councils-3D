@@ -4,7 +4,8 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
 const {chromium}=require('playwright');
 const root=path.join(__dirname,'..');
 const url=pathToFileURL(path.join(root,'dist/game.html')).href;
-const output=path.join(root,'src/plates');
+// 先存成 JPEG，再用 node tools/compress-media.cjs dist/capture plates 压进 src/plates。
+const output=path.join(root,'dist/capture/src/plates');
 const helpers=fs.readFileSync(path.join(__dirname,'manual-page-helpers.js'),'utf8');
 const plans=[...require('./manual-plan-modes.cjs'),...require('./manual-plan-specials.cjs')];
 if(fs.existsSync(path.join(__dirname,'manual-plan-tour.cjs')))plans.push(...require('./manual-plan-tour.cjs'));

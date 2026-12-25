@@ -777,13 +777,13 @@ const Deepsea=(()=>{
   say(r.added?'已载入 '+r.added+' 首'+lost+(r.kept?'':'。浏览器不允许长期保存，关闭网页后需重新载入'):'没有载入歌曲'+lost);
  }
  function musicPanel(){
-  const library=Music?.library||Content.tracks,cur=Math.min(Music?.current??6,library.length-1),now=library[cur],mp3=now.format==='mp3',mine=now.format==='local';
-  const shelf=t=>t.format==='local'?'local':t.format==='mp3'?'winter':'classic',held=library.length-Content.tracks.length;
+  const library=Music?.library||Content.tracks,cur=Math.min(Music?.current??6,library.length-1),now=library[cur],m4a=now.format==='m4a',mine=now.format==='local';
+  const shelf=t=>t.format==='local'?'local':t.format==='m4a'?'winter':'classic',held=library.length-Content.tracks.length;
   const items=library.map((t,i)=>({t,i})).filter(({t})=>shelf(t)===album);
   show('music','酒馆留声机',`<div class="recording ${Music?.playing&&!Music.paused?'is-playing':''}">
    <div class="record" aria-hidden="true"></div>
    <div><small>${!Music?.playing?'点曲名开始播放':Music.paused?'已暂停':Music.order==='list'?'歌单循环中':'循环播放中'}</small><h2>${esc(now.title)}</h2>
-   <span>${mp3?'AI 生成音乐 · 禁止商用':mine?'本机音乐 · 只在这台设备播放':esc(now.mood)+' · '+now.bpm+' BPM'}</span></div>
+   <span>${m4a?'AI 生成音乐 · 禁止商用':mine?'本机音乐 · 只在这台设备播放':esc(now.mood)+' · '+now.bpm+' BPM'}</span></div>
    ${btn('▶ 宣传片','@film','music','small film-link')}</div>
    <div class="music-line">${btn(Music?.playing&&!Music.paused?'❚❚':'▶','@pausemusic','','small round')}<output id="music-now">0:00</output>
     <input id="music-seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled><output id="music-end">--:--</output>
@@ -798,7 +798,7 @@ const Deepsea=(()=>{
     ${mine?btn('移除「'+esc(now.title.slice(0,12))+'」','@musicdrop',now.id,'small'):''}<p>支持 MP3、M4A、OGG、WAV、FLAC 等浏览器能解码的格式，也可以把文件拖进来。歌曲只存在这台设备的浏览器里，不会上传。</p></div>`:''}
    <div class="track-grid">${items.map(({t,i},j)=>btn(`<i>${Music?.playing&&cur===i?'♫':String(j+1).padStart(2,'0')}</i><span>${esc(t.title)}<small>${esc(t.mood.split(' · ')[0])}${t.length?' · '+t.length:''}</small></span>`,'@track',i,Music?.playing&&cur===i?'current':'')).join('')}</div>
    <label class="sound-mix">配乐音量<input id="music-volume" type="range" min="0" max="80" value="${Math.round((Music?.volume??.36)*100)}"></label>
-   <div class="row">${btn('停止配乐','@stopmusic','','small',!Music?.playing)}${mine?'':btn('保存当前曲目 · '+(mp3?'MP3':'OGG'),'@musicexport','','small')}</div>
+   <div class="row">${btn('停止配乐','@stopmusic','','small',!Music?.playing)}${mine?'':btn('保存当前曲目 · '+(m4a?'M4A':'OGG'),'@musicexport','','small')}</div>
    <p class="dim">走动、换厅、开局时继续播放，切到后台时暂停。</p>`,'album-modal');
   for(const button of overlay.querySelectorAll('.record-tabs .btn'))button.setAttribute('aria-pressed',String(button.classList.contains('selected')));
   dragging=false;clearInterval(songLine);songLine=null;

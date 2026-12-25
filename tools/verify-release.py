@@ -158,8 +158,8 @@ def verify_offline():
     require(html == (ROOT / '对议牌.html').read_bytes(), '游戏文件不一致')
     assets = {}
     for item in re.finditer(
-        rb'<script type="(?:application/octet-stream|audio/ogg|audio/mpeg|image/jpeg|image/webp|image/gif)" '
-        rb'id="((?:shot|music|art|cast|react|detail)-[^"]+)">([^<]+)</script>', html
+        rb'<script type="(?:audio/ogg|audio/mp4|image/webp|image/avif)" '
+        rb'id="((?:shot|music|art|cast|react|comic)-[^"]+)">([^<]+)</script>', html
     ):
         key = item[1].decode()
         require(key not in assets, '重复资源 ' + key)
@@ -168,11 +168,15 @@ def verify_offline():
     for name, checksum in ORIGINAL_IMAGES.items():
         original = ROOT / 'characters' / (name + '.png')
         require(file_digest(original) == checksum, '原图校验失败 ' + name)
-        expected['art-' + name] = checksum
+        # 仓库保留原图，游戏使用由它压出的同尺寸 WebP。
+        slim = ROOT / 'characters/art' / (name + '.webp')
+        require(slim.read_bytes()[8:12] == b'WEBP', '压缩原画格式错误 ' + name)
+        expected['art-' + name] = file_digest(slim)
     for directory, pattern, prefix, count in (
-        ('src/plates', '*.jpg', 'shot-', 133),
+        ('src/plates', '*.avif', 'shot-', 133),
         ('src/audio', '*.ogg', 'music-', 6),
-        ('src/audio', '*.mp3', 'music-', 6)
+        ('src/audio', '*.m4a', 'music-', 6),
+        ('characters/comics', '*.webp', 'comic-', 37)
     ):
         files = list((ROOT / directory).glob(pattern))
         require(len(files) == count, '资源数量不符合 B2 版本 ' + directory)
@@ -185,13 +189,13 @@ def verify_offline():
         for pose in ('thumb', 'poster', 'stand', 'table', 'guess-still', 'smile-still',
                      'idle-lite', 'guess-lite', 'smile-lite',
                      'idle-wide', 'guess-wide', 'smile-wide'):
-            path = f'characters/motion/{actor}/{pose}.webp'
+            path = f'characters/motion/{actor}/{pose}.' + ('avif' if pose.endswith(('-lite', '-wide')) else 'webp')
             checksum = file_digest(ROOT / path)
             motions['whale-night/' + path] = checksum
             require(path + '?v=' + checksum[:10] in page, '网页未引用当前立绘 ' + path)
             if not pose.endswith('-wide'):
                 expected[f'cast-{actor}-{pose}'] = checksum
-    require('type="image/webp" id="cast-' not in page, '网页不应内嵌立绘动画')
+    require(not re.search(r'type="image/\w+" id="(?:cast|react|art|shot)-', page), '网页不应内嵌立绘和截图')
     # 英文词典。网页按需下载，离线包内嵌同一份。
     pack = (ROOT / 'lang/en.js').read_bytes()
     words = {zh: en for group in json.loads((ROOT / 'lang/en.json').read_text(encoding='utf-8')).values()
@@ -201,27 +205,16 @@ def verify_offline():
     require('id="lang-en"' not in page, '网页不应内嵌英文词典')
     inner = re.findall(rb'<script type="application/json" id="lang-en">([^<]+)</script>', html)
     require(len(inner) == 1 and json.loads(inner[0]) == words, '离线包的英文词典不一致')
-    for actor in (ORIGINAL_IMAGES.keys() - {'whale-logo'}) | {'user'}:
-        for pose in ('idle', 'guess', 'smile', 'love', 'angry', 'bravo', 'play',
-                     'tomato', 'egg', 'cake', 'glass', 'duck',
-                     'hello', 'shy', 'idea', 'nap', 'dance'):
-            path = f'characters/reactions/{actor}/{pose}.gif'
+    # 表情的底图。特效由 src/moods.js 现画。
+    for actor in ORIGINAL_IMAGES.keys() - {'whale-logo'}:
+        for pose in ('idle', 'guess', 'smile'):
+            path = f'characters/reactions/{actor}/{pose}.avif'
             data = (ROOT / path).read_bytes()
-            require(data.startswith(b'GIF89a') and data.count(b'\x21\xf9\x04') >= 8,
-                    '表情缺少动画帧 ' + path)
+            require(data[4:12] == b'ftypavif', '表情底图格式错误 ' + path)
             checksum = digest(data)
             motions['whale-night/' + path] = checksum
             expected[f'react-{actor}-{pose}'] = checksum
             require(path + '?v=' + checksum[:10] in page, '网页未引用当前表情 ' + path)
-            if actor != 'user':
-                sheet = f'characters/reactions/{actor}/{pose}.webp'
-                frame_data = (ROOT / sheet).read_bytes()
-                require(frame_data[8:12] == b'WEBP', '特写帧图格式错误 ' + sheet)
-                key = digest(frame_data)
-                motions['whale-night/' + sheet] = key
-                expected[f'detail-{actor}-{pose}'] = key
-                require(sheet + '?v=' + key[:10] in page, '特写帧图版本错误 ' + sheet)
-    require('type="image/gif" id="react-' not in page, '网页不应内嵌表情动画')
     require(assets == expected, '内嵌资源与源文件不一致')
     with zipfile.ZipFile(RELEASES / 'Councils-v2-Offline.zip') as archive:
         require(archive.testzip() is None, '离线 ZIP 损坏')
@@ -257,7 +250,15 @@ def verify_offline():
             require('whale-night/docs/' + stem + '.pdf' in names, '源码包缺少图文手册 ' + stem)
         require(len(names) == len(archive.namelist()) == len(rows) + 1 and
                 names == set(archive.namelist()), '清单条目不匹配')
-    return {'version': 'B2', 'embedded': len(expected), 'sources': len(rows),
+    # 离线包、单文件游戏、网页版的游戏素材都要控制在 50 MB 以内。宣传片和 PDF 手册点开才下载，单独列出。
+    paths = set(re.findall(r'"((?:characters|src|lang)/[\w./-]+\.\w+)(?:\?v=\w+)?"', page))
+    paths |= {'index.html', 'vendor/three.min.js', 'media/cover.jpg'}
+    extra = sum((ROOT / name).stat().st_size for name in ('media/shengdan.mp4', 'docs/Fenghua-Heyun.pdf', 'docs/Yongheng-Zhuitao.pdf'))
+    web = sum((ROOT / name).stat().st_size for name in paths)
+    sizes = {'offline_zip': (RELEASES / 'Councils-v2-Offline.zip').stat().st_size, 'offline_html': len(html), 'web_game': web}
+    for name, size in sizes.items():
+        require(size < 50_000_000, f'体积超过 50 MB：{name} {size:,}')
+    return {'version': 'B2', 'bytes': {**sizes, 'web_on_demand': extra}, 'embedded': len(expected), 'sources': len(rows),
             'html_sha256': digest(html), 'source_sha256': file_digest(source)}
 
 

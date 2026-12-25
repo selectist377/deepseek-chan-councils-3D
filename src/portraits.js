@@ -1,4 +1,4 @@
-/* 七席共用一个播放器。菜单、剧情和牌桌走原生透明 WebP，漫游仅更新镜头前的一张贴图。 */
+/* 七席共用一个播放器。菜单、剧情和牌桌走原生透明动图（AVIF），漫游仅更新镜头前的一张贴图。 */
 'use strict';
 window.DeepseaPortraits=(()=>{
   const manifest=window.DEEPSEA_PORTRAITS||{};
@@ -20,11 +20,11 @@ window.DeepseaPortraits=(()=>{
   const source=(id,mode)=>manifest[id]?.[mode];
 
   function embedded(key){
-    const text=document.getElementById(key).textContent;
-    if(typeof Uint8Array.fromBase64==='function')return new Blob([Uint8Array.fromBase64(text)],{type:'image/webp'});
+    const {textContent:text,type}=document.getElementById(key);
+    if(typeof Uint8Array.fromBase64==='function')return new Blob([Uint8Array.fromBase64(text)],{type});
     const binary=atob(text),data=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)data[i]=binary.charCodeAt(i);
-    return new Blob([data],{type:'image/webp'});
+    return new Blob([data],{type});
   }
 
   function staticArt(id,mode){
@@ -147,7 +147,7 @@ window.DeepseaPortraits=(()=>{
         const total=Number(response.headers.get('content-length'))||0,reader=response.body.getReader(),parts=[];
         for(let got=0;;){
           const {done,value}=await reader.read();
-          if(done)return new Blob(parts,{type:'image/webp'});
+          if(done)return new Blob(parts,{type:'image/avif'});
           clearTimeout(idle);idle=setTimeout(quit,12000);
           parts.push(value);got+=value.length;
           progress(total?Math.min(99,Math.floor(got/total*100)):0);
@@ -168,7 +168,7 @@ window.DeepseaPortraits=(()=>{
     let blob;
     if(window.DEEPSEA_MEDIA){
       blob=await pull(key,signal,options);
-      if(!blob.type.startsWith('image/webp'))blob=blob.slice(0,blob.size,'image/webp');
+      if(!blob.type.startsWith('image/avif'))blob=blob.slice(0,blob.size,'image/avif');
     }else blob=embedded(key);
     if(signal.aborted)throw Error('已换席');
     const cap=(light()?4:12)*1024*1024;
@@ -242,17 +242,9 @@ window.DeepseaPortraits=(()=>{
     }
   }
 
-  // 表情片段只编了一遍，牌桌上播完就收。立绘册是专门来看动图的，改成一直循环。
-  async function endless(blob){
-    const head=new Uint8Array(await blob.slice(0,44).arrayBuffer());
-    if(String.fromCharCode(...head.slice(30,34))!=='ANIM')return blob;
-    head[42]=head[43]=0;
-    return new Blob([head,blob.slice(44)],{type:'image/webp'});
-  }
-
-  // 其余动作取自牌桌特写的帧图，每行四帧。静态档只画最有代表性的一帧。
-  const strips={hello:[12,120],love:[12,130],shy:[12,130],angry:[12,130],bravo:[12,130],idea:[12,130],
-    nap:[12,210],dance:[12,100],play:[10,110],tomato:[10,140],egg:[10,140],cake:[10,140],glass:[10,140],duck:[10,140]};
+  // 其余动作和牌桌特写共用底图，特效现画。静态档只画最有代表性的一帧。
+  const strips=Object.fromEntries(['hello','love','shy','angry','bravo','idea','nap','dance','play','tomato','egg','cake','glass','duck']
+    .map(name=>[name,InnMoods.clips[name].slice(1)]));
   async function showStrip(s){
     try{
       const blob=window.DEEPSEA_MEDIA?await getClip(s.key,s.request.signal,fetching(s)):null;
@@ -264,13 +256,14 @@ window.DeepseaPortraits=(()=>{
         sheet.src=blob?s.url=URL.createObjectURL(blob):s.key;
       });
       await sheet.decode().catch(()=>{});
+      const fx=await InnReactions.effects(s.host.querySelector('img[data-art]').dataset.art,s.action,408,340);
       if(active!==s||!s.host.isConnected)return;
       const [count,delay]=strips[s.action],canvas=s.img=document.createElement('canvas');
       canvas.className='cast-live';canvas.width=408;canvas.height=340;canvas.setAttribute('aria-hidden','true');
       const ctx=canvas.getContext('2d');
       const draw=i=>{
         ctx.clearRect(0,0,408,340);
-        ctx.drawImage(sheet,i%4*408,Math.floor(i/4)*340,408,340,0,0,408,340);
+        InnReactions.paint(ctx,s.action,i,408,340,sheet,fx);
       };
       let frame=s.still?Math.floor(count*.55):0,next=performance.now();
       draw(frame);
@@ -293,8 +286,7 @@ window.DeepseaPortraits=(()=>{
     if(s.strip)return showStrip(s);
     try{
       const gallery=s.host.matches('.gallery');
-      let blob=await getClip(s.key,s.request.signal,fetching(s));
-      if(gallery&&s.action!=='idle')blob=await endless(blob);
+      const blob=await getClip(s.key,s.request.signal,fetching(s));
       if(active!==s)return;
       const img=s.img=new Image();
       img.alt='';img.draggable=false;img.className='cast-live';
@@ -360,11 +352,11 @@ window.DeepseaPortraits=(()=>{
     const still=strip&&calm()&&!allowed;
     const table=holder.closest('.companion')?game:null;
     const cue=holder.dataset.cue||'';
-    const variant=light()?'lite':'wide',key=strip?window.InnReactions?.src(id,action,true):source(id,action+'-'+variant);
+    const variant=light()?'lite':'wide',key=strip?window.InnReactions?.src(id,action):source(id,action+'-'+variant);
     if(!key)return stop();
     watch(holder);
     // 扣选手牌会重建界面。相同公开回合沿用当前图片，既不重发请求，也不重新起播。
-    if(active&&!active.world&&active.key===key&&active.cue===cue&&active.table===table&&!!active.still===still){
+    if(active&&!active.world&&active.key===key&&active.action===action&&active.cue===cue&&active.table===table&&!!active.still===still){
       bind(active,holder);
       return;
     }
@@ -415,7 +407,7 @@ window.DeepseaPortraits=(()=>{
     if(!holder)return;
     allowed=blocked();stop();hint(holder);sync();
   }
-  // Three.js 的普通图片贴图不会随 WebP 换帧。等玩家停下再解码，始终只留一个待显示帧。
+  // Three.js 的普通图片贴图不会随动图换帧。等玩家停下再解码，始终只留一个待显示帧。
   const unavailable=new WeakSet();
   function stopWorld(){
     if(active?.world)stop();
@@ -426,7 +418,7 @@ window.DeepseaPortraits=(()=>{
       if(active!==s)return;
       const data=await blob.arrayBuffer();
       if(active!==s)return;
-      const decoder=s.decoder=new ImageDecoder({data,type:'image/webp',preferAnimation:true});
+      const decoder=s.decoder=new ImageDecoder({data,type:'image/avif',preferAnimation:true});
       await decoder.tracks.ready;
       if(active!==s)return;
       const count=decoder.tracks.selectedTrack.frameCount;

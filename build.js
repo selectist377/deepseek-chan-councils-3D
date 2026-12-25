@@ -5,15 +5,16 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=requir
 const ROOT=__dirname,TITLE='对议牌';
 const HTML=path.join(ROOT,TITLE+'.html');
 const ARCHIVE=path.join(ROOT,TITLE+'-源码.zip');
-const SCRIPTS=['lang','core','voices','duel','orbit','seats','tokens','banquet','heart','whispers','harmony','pursuit','narrative','guidebook','manual-rules','clock','piano','music','comics','display','pictures','table-cards','world','portraits','shell','arcade','tea-ui','controls','court','social','round-gifs','round-art','round-pieces','round-scene','round-social','round-table','expedition','brain'];
+const SCRIPTS=['lang','core','voices','duel','orbit','seats','tokens','banquet','heart','whispers','harmony','pursuit','narrative','guidebook','manual-rules','clock','piano','music','comics','display','pictures','table-cards','world','moods','portraits','shell','arcade','tea-ui','controls','court','social','round-gifs','round-art','round-pieces','round-scene','round-social','round-table','expedition','brain'];
 const COMIC_FILES=fs.readdirSync(path.join(ROOT,'characters/comics')).filter(n=>n.endsWith('.webp')).sort().map(n=>({key:n.slice(0,-5),file:'characters/comics/'+n}));
 const ONLINE=['rooms/table.js','src/heart-channel.js','src/temporary.js','src/heart-service.js','src/room-view.js','src/heart-online.js'];
 const ART=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','whale-logo'];
 const POSES=['thumb','poster','stand','table','guess-still','smile-still','idle-lite','guess-lite','smile-lite','idle-wide','guess-wide','smile-wide'];
-const CAST_FILES=ART.slice(0,-1).flatMap(id=>POSES.map(pose=>({id,pose,file:'characters/motion/'+id+'/'+pose+'.webp'})));
-const reactions=require('./tools/make-reactions.cjs');
-const GIF_FILES=reactions.actors.flatMap(id=>reactions.names.map(pose=>({id,pose,file:'characters/reactions/'+id+'/'+pose+'.gif'})));
-const CLOSE_FILES=GIF_FILES.filter(x=>x.id!=='user').map(x=>({...x,file:x.file.replace(/\.gif$/,'.webp')}));
+const CAST_FILES=ART.slice(0,-1).flatMap(id=>POSES.map(pose=>({id,pose,file:'characters/motion/'+id+'/'+pose+(/-(lite|wide)$/.test(pose)?'.avif':'.webp')})));
+// 牌桌表情的底图。特效和 user 的航海角色由 src/moods.js 现画，不占体积。
+const MOOD_FILES=ART.slice(0,-1).flatMap(id=>Object.keys(require('./tools/moods.cjs').cells).map(pose=>({id,pose,file:'characters/reactions/'+id+'/'+pose+'.avif'})));
+const TYPES={ogg:'audio/ogg',m4a:'audio/mp4',webp:'image/webp',avif:'image/avif'};
+const embed=(id,file)=>'<script type="'+TYPES[file.split('.').pop()]+'" id="'+id+'">'+read(file).toString('base64')+'</script>';
 const FILM='media/shengdan.mp4',POSTER='media/cover.jpg';
 const STAMP=new Date(Date.UTC(2026,11,23,0,0,0));
 const read=n=>fs.readFileSync(path.join(ROOT,n));
@@ -39,40 +40,34 @@ function buildHtml(web=false){
  css=css.replace(/__HARBOR__/g,'data:image/svg+xml;base64,'+scene);
  const icon=read('native/icons/councils.png').toString('base64');
  const favicon='<link rel="icon" type="image/png" href="data:image/png;base64,'+icon+'">';
- const payloads=web?'':ART.map(name=>'<script type="application/octet-stream" id="art-'+name+'">'+read('characters/'+name+'.png').toString('base64')+'</script>').join('\n');
- const payload=(id,source)=>'<script type="'+(source.endsWith('.ogg')?'audio/ogg':source.endsWith('.mp3')?'audio/mpeg':'image/jpeg')+'" id="'+id+'">'+read(source).toString('base64')+'</script>';
- const tracks=fs.readdirSync(path.join(ROOT,'src/audio')).filter(n=>/\.(ogg|mp3)$/.test(n)).sort();
+ const payloads=web?'':ART.map(name=>embed('art-'+name,'characters/art/'+name+'.webp')).join('\n');
+ const tracks=fs.readdirSync(path.join(ROOT,'src/audio')).filter(n=>/\.(ogg|m4a)$/.test(n)).sort();
  // 网页仅列出带版本的资源路径。离线包保留原画，动作只内嵌轻量档。
  const poses={},animated=[];
  for(const {id,pose,file} of CAST_FILES){
   if(!web&&pose.endsWith('-wide'))continue;
   const key='cast-'+id+'-'+pose;
-  if(!web)animated.push('<script type="image/webp" id="'+key+'">'+read(file).toString('base64')+'</script>');
+  if(!web)animated.push(embed(key,file));
   (poses[id]??={})[pose]=web?file+'?v='+digest(path.join(ROOT,file)).slice(0,10):key;
  }
- const gifs={},closeups={};
- for(const {id,pose,file} of GIF_FILES){
+ const moods={};
+ for(const {id,pose,file} of MOOD_FILES){
    const key='react-'+id+'-'+pose;
-   if(!web)animated.push('<script type="image/gif" id="'+key+'">'+read(file).toString('base64')+'</script>');
-   (gifs[id]??={})[pose]=web?file+'?v='+digest(path.join(ROOT,file)).slice(0,10):key;
- }
- for(const {id,pose,file} of CLOSE_FILES){
-   const key='detail-'+id+'-'+pose;
-   if(!web)animated.push('<script type="image/webp" id="'+key+'">'+read(file).toString('base64')+'</script>');
-   (closeups[id]??={})[pose]=web?file+'?v='+digest(path.join(ROOT,file)).slice(0,10):key;
+   if(!web)animated.push(embed(key,file));
+   (moods[id]??={})[pose]=web?file+'?v='+digest(path.join(ROOT,file)).slice(0,10):key;
  }
  const comics={};
  for(const {key,file} of COMIC_FILES){
-   if(!web)animated.push('<script type="image/webp" id="comic-'+key+'">'+read(file).toString('base64')+'</script>');
+   if(!web)animated.push(embed('comic-'+key,file));
    comics[key]=web?file+'?v='+digest(path.join(ROOT,file)).slice(0,10):'comic-'+key;
  }
  const lib={};
  require('node:vm').runInNewContext(readText('src/narrative.js'),{window:lib});
  const expectedMusic=lib.DeepseaContent.tracks.map(t=>t.id+'.'+(t.format||'ogg')).sort();
  if(tracks.length!==12||tracks.join('|')!==expectedMusic.join('|'))throw new Error('曲目清单与 src/audio 不一致');
- const audio=web?'':tracks.map(f=>payload('music-'+f.slice(0,-4),'src/audio/'+f)).join('\n');
- const shotNames=fs.readdirSync(path.join(ROOT,'src/plates')).filter(n=>n.endsWith('.jpg')).sort().map(n=>n.slice(0,-4));
- const plates=web?'':shotNames.map(n=>payload('shot-'+n,'src/plates/'+n+'.jpg')).join('\n');
+ const audio=web?'':tracks.map(f=>embed('music-'+f.slice(0,-4),'src/audio/'+f)).join('\n');
+ const shotNames=fs.readdirSync(path.join(ROOT,'src/plates')).filter(n=>n.endsWith('.avif')).sort().map(n=>n.slice(0,-5));
+ const plates=web?'':shotNames.map(n=>embed('shot-'+n,'src/plates/'+n+'.avif')).join('\n');
   const rulePlans=[...require('./qa/manual-plan-modes.cjs'),...require('./qa/manual-plan-specials.cjs')];
  const guidePlans=require('./qa/manual-plan-tour.cjs');
  const planEntry=({file,title,caption,ann})=>({file,title,caption,notes:ann.map(x=>x.label)});
@@ -82,9 +77,9 @@ function buildHtml(web=false){
  if(new Set(expected).size!==expected.length||expected.join('|')!==shotNames.join('|'))throw new Error('手册拍摄清单与 src/plates 文件不一致');
  const emit=obj=>JSON.stringify(obj).replace(/</g,'\\u003c');
  const media=web?{
-   art:Object.fromEntries(ART.map(n=>[n,'characters/'+n+'.png'])),
-   music:Object.fromEntries(tracks.map(f=>[f.slice(0,-4),'src/audio/'+f])),
-   shots:Object.fromEntries(shotNames.map(n=>[n,'src/plates/'+n+'.jpg?v='+digest(path.join(ROOT,'src/plates/'+n+'.jpg')).slice(0,10)]))
+   art:Object.fromEntries(ART.map(n=>[n,'characters/art/'+n+'.webp?v='+digest(path.join(ROOT,'characters/art/'+n+'.webp')).slice(0,10)])),
+   music:Object.fromEntries(tracks.map(f=>[f.slice(0,-4),'src/audio/'+f+'?v='+digest(path.join(ROOT,'src/audio/'+f)).slice(0,10)])),
+   shots:Object.fromEntries(shotNames.map(n=>[n,'src/plates/'+n+'.avif?v='+digest(path.join(ROOT,'src/plates/'+n+'.avif')).slice(0,10)]))
  }:null;
  if(web)fs.writeFileSync(path.join(ROOT,PACK),'window.DEEPSEA_EN='+dictionary()+';\n','utf8');
  else animated.push('<script type="application/json" id="lang-en">'+dictionary()+'</script>');
@@ -93,8 +88,7 @@ function buildHtml(web=false){
  window.DEEPSEA_MEDIA=${emit(media)};
  window.DEEPSEA_LANG=${emit(web?PACK+'?v='+digest(path.join(ROOT,PACK)).slice(0,10):null)};
  window.DEEPSEA_PORTRAITS=${emit(poses)};
- window.INN_REACTIONS=${emit(gifs)};
- window.INN_CLOSEUPS=${emit(closeups)};
+ window.INN_REACTIONS=${emit(moods)};
  window.INN_COMICS=${emit(comics)};
  window.DEEPSEA_TOUR=${emit(tours)};
  window.DEEPSEA_MANUAL_RULES=${emit(ruleShots)};
@@ -105,10 +99,10 @@ function buildHtml(web=false){
    if(window.DEEPSEA_MEDIA)return window.DEEPSEA_MEDIA.shots[name];
    if(url)return url;
    const raw=document.getElementById('shot-'+name).textContent;
-   if(typeof URL.createObjectURL!=='function')return 'data:image/jpeg;base64,'+raw;
+   if(typeof URL.createObjectURL!=='function')return 'data:image/avif;base64,'+raw;
    const text=atob(raw),data=new Uint8Array(text.length);
    for(let i=0;i<text.length;i++)data[i]=text.charCodeAt(i);
-   url=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}));
+   url=URL.createObjectURL(new Blob([data],{type:'image/avif'}));
    return url;
   }});
  }
@@ -136,15 +130,15 @@ function sourceFiles(){
   fixed.push(...SCRIPTS.map(n=>'src/'+n+'.js'));
   fixed.push('qa/manual-page-helpers.js','rooms/modes.js','rooms/worker.js','rooms/authority.js','rooms/schema.sql',...ONLINE,'src/heart-online.css','vendor/mqtt-5.18.0.min.js','vendor/mqtt-LICENSE.md');
  fixed.push('src/social.css','src/saloon.css','src/heart.css','src/winter.css',FILM,POSTER,'src/style.css','src/world.css','src/harbor.svg','vendor/three.min.js','vendor/three-LICENSE.txt');
- fixed.push(...ART.map(n=>'characters/'+n+'.png'));
+ fixed.push(...ART.flatMap(n=>['characters/'+n+'.png','characters/art/'+n+'.webp']));
  fixed.push('src/portraits.css',...CAST_FILES.map(p=>p.file));
- fixed.push('src/round-table.css','src/harmony.css','src/pursuit.css','src/lounge.css',...GIF_FILES.map(p=>p.file),...CLOSE_FILES.map(p=>p.file),...COMIC_FILES.map(p=>p.file));
+ fixed.push('src/round-table.css','src/harmony.css','src/pursuit.css','src/lounge.css',...MOOD_FILES.map(p=>p.file),...COMIC_FILES.map(p=>p.file));
  fixed.push('native/icons/councils.svg','native/icons/councils.png','native/icons/councils.ico');
  fixed.push('docs/Fenghua-Heyun.pdf','docs/Yongheng-Zhuitao.pdf');
  const missing=fixed.filter(n=>!fs.existsSync(path.join(ROOT,n)));
  if(missing.length)throw new Error('Missing required source files: '+missing.join(', '));
  const paths=new Set(fixed);
- const dirs=[['src/audio',new Set(['.ogg','.mp3'])],['qa',new Set(['.cjs'])],['tools',new Set(['.py','.cjs','.json'])],['docs',new Set(['.md','.png','.jpg','.jpeg','.webp'])],['src/plates',new Set(['.jpg','.png','.jpeg','.webp'])],['input',new Set(['.txt'])],['native/android',new Set(['.xml','.java'])],['native/windows',new Set(['.json','.cjs'])],['native/icons',new Set(['.svg','.png','.ico'])],['native',new Set(['.md','.py','.json','.sh','.cmd','.gitignore'])]];
+ const dirs=[['src/audio',new Set(['.ogg','.m4a'])],['qa',new Set(['.cjs'])],['tools',new Set(['.py','.cjs','.json'])],['docs',new Set(['.md','.png','.jpg','.jpeg','.webp'])],['src/plates',new Set(['.avif'])],['input',new Set(['.txt'])],['native/android',new Set(['.xml','.java'])],['native/windows',new Set(['.json','.cjs'])],['native/icons',new Set(['.svg','.png','.ico'])],['native',new Set(['.md','.py','.json','.sh','.cmd','.gitignore'])]];
  for(const [dir,exts] of dirs){
   const base=path.join(ROOT,dir);if(!fs.existsSync(base))continue;
   const walk=d=>{for(const ent of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,ent.name);if(ent.isDirectory()){if(!['.cache','node_modules','build','__pycache__'].includes(ent.name))walk(p)}else if(exts.has(path.extname(ent.name).toLowerCase())||ent.name==='.gitignore')paths.add(path.relative(ROOT,p).replace(/\\/g,'/'))}};

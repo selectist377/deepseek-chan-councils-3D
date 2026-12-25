@@ -23,7 +23,7 @@ async function singleLayer(p,selector){
 }
 
 async function preview(){
-  const types={'.html':'text/html;charset=utf-8','.js':'text/javascript','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.ogg':'audio/ogg','.mp3':'audio/mpeg'};
+  const types={'.html':'text/html;charset=utf-8','.js':'text/javascript','.webp':'image/webp','.avif':'image/avif','.jpg':'image/jpeg','.png':'image/png','.ogg':'audio/ogg','.m4a':'audio/mp4'};
   const site=http.createServer((req,res)=>{
     const uri=new URL(req.url,'http://localhost').pathname;
     const file=path.resolve(root,uri.slice(prefix.length)||'index.html');
@@ -68,8 +68,8 @@ async function run(browser,url){
     return chip.bottom<=document.querySelector('#hero .hero-bio').getBoundingClientRect().top;
   }),'互动立绘入口不应被人物简介遮挡');
   assert.equal((await state()).mode,'lite');
-  assert(!requests.some(u=>u.includes('-wide.webp')||/\/characters\/\w+\.png/.test(u)), '首屏不应请求原始大图');
-  const started=requests.filter(u=>u.includes('-lite.webp'));
+  assert(!requests.some(u=>u.includes('-wide.avif')||/\/characters\/(?:art\/)?\w+\.(?:png|webp)/.test(u)), '首屏不应请求原始大图');
+  const started=requests.filter(u=>u.includes('-lite.avif'));
   assert.equal(started.length,offline?0:1);
   await p.locator('#hero .figure').click();
   await ready('deepseek','idle');
@@ -91,7 +91,7 @@ async function run(browser,url){
     console.log('通过',actors[i],'待机、猜牌、笑眼');
   }
   await act('pose','original');
-  await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]').getAttribute('src').includes('.png')||!window.DEEPSEA_MEDIA);
+  await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]').getAttribute('src').includes('/art/')||!window.DEEPSEA_MEDIA);
   await p.locator('.gallery>img[data-art]').evaluate(img=>img.decode());
   await singleLayer(p,'.gallery');
   assert.equal((await state()).action,'');
@@ -186,7 +186,7 @@ async function testSlowPose(browser,url){
   p.setDefaultTimeout(10000);
   let release;
   const gate=new Promise(resolve=>{release=resolve});
-  await p.route(/\/deepseek\/(?:table|guess-lite)\.webp/,async route=>{
+  await p.route(/\/deepseek\/(?:table\.webp|guess-lite\.avif)/,async route=>{
     await gate;
     await route.continue().catch(()=>{});
   });
@@ -225,7 +225,7 @@ async function testFallbacks(browser,url){
     Object.defineProperty(navigator,'connection',{value:link});
     link.effectiveType='4g';link.saveData=true;
   });
-  await p.route(/-(lite|wide)\.webp/,async r=>{
+  await p.route(/-(lite|wide)\.avif/,async r=>{
     const pathName=new URL(r.request().url()).pathname;
     loads.push(pathName);
     if(pathName.includes('/claude/'))return r.continue();
@@ -312,7 +312,7 @@ async function testReactions(browser,url){
     return seen.size;
   });
   let broken=0,tries=0;
-  await p.route(/\/reactions\/[a-z]+\/(love|nap)\.webp/,r=>{tries++;return broken-->0?r.abort('connectionreset'):r.continue()});
+  await p.route(/\/reactions\/[a-z]+\/(idle|smile)\.avif/,r=>{tries++;return broken-->0?r.abort('connectionreset'):r.continue()});
   await p.goto(url,{waitUntil:'domcontentloaded'});await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
   await route('gallery',0);
   const strips=await p.evaluate(()=>Object.keys(DeepseaPortraits.strips));assert.equal(strips.length,14);
@@ -322,13 +322,20 @@ async function testReactions(browser,url){
   }
   async function singleArt(){assert.equal(await p.locator('.gallery>img[data-art]').evaluate(e=>getComputedStyle(e).visibility),'hidden')}
   await pose('dance');await playing('dance');assert(await moves()>3,'动图应当在动');
+  // 三段原始动作由浏览器自己换帧，隔一会儿各截一张图，画面应当不同。
+  for(const v of ['idle','guess','smile']){
+    await pose(v);await playing(v);
+    const shot=()=>p.locator('.gallery>.cast-live').screenshot(),seen=new Set();
+    for(let i=0;i<5;i++){seen.add((await shot()).toString('base64'));await delay(330)}
+    assert(seen.size>2,'动图应当在动 '+v);
+  }
   if(await p.evaluate(()=>!!window.DEEPSEA_MEDIA)){
     // 换一席避开缓存。前两次断线，第三次成功。
     await route('close');await p.reload({waitUntil:'domcontentloaded'});await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
     await route('gallery',4);tries=0;broken=2;await pose('love');await text('正在重新载入');await playing('love');await quiet();assert.equal(tries,3);
-    broken=99;await pose('nap');await text('没有载入成功');assert.equal(await p.locator('.gallery .cast-live').count(),0);
+    broken=99;await pose('hello');await text('没有载入成功');assert.equal(await p.locator('.gallery .cast-live').count(),0);
     assert(await p.locator('.gallery>img[data-art]').isVisible());
-    broken=0;await line().locator('button').click();await playing('nap');await quiet();assert(await moves()>2);
+    broken=0;await line().locator('button').click();await playing('hello');await quiet();assert(await moves()>2);
   }
   await p.emulateMedia({reducedMotion:'reduce'});
   await pose('hello');await playing('hello');await text('减少动态效果');assert.equal(await moves(),1);

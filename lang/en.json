@@ -2432,7 +2432,7 @@
  "music": {
   "缺少配乐文件": "Music file missing",
   "暂时无法读取这首曲子": "This song can't be read right now",
-  "（AI音乐-禁止商用）.mp3": "(AI music - no commercial use).mp3",
+  "（AI音乐-禁止商用）.m4a": "(AI music - no commercial use).m4a",
   "不支持本地曲库": "Local music isn't supported",
   "曲库被占用": "The music library is in use",
   "本机音乐": "My music",
@@ -3090,10 +3090,7 @@
   "你是什么牌风？": "What's your playing style?"
  },
  "round-gifs": {
-  "表情尺寸异常": "Unexpected sticker size",
-  "表情数据不完整": "Sticker data is incomplete",
-  "表情索引异常": "Sticker index is invalid",
-  "动图不可用": "Animation unavailable"
+  "表情图没有载入": "Couldn't load the reaction art"
  },
  "round-scene": {
   "当前浏览器无法使用 3D": "This browser can't use 3D",

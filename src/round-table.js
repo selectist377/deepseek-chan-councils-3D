@@ -283,10 +283,11 @@ window.RoundTable = (() => {
     const label=preview?'仅预览 · '+s.name:tray==='item'?'投给 '+s.name:tray==='word'?'对 '+s.name+' 说':'向 '+s.name+' 发表情';
     const opts=tray==='word'?words.map((word,i)=>control('word',word,i)).join(''):
       tray==='item'?Object.entries(items).map(([k,v])=>control('item',`<svg viewBox="0 0 44 44" aria-hidden="true">${itemsArt[k]}</svg>${v}`,k)).join(''):
-      Object.entries(captions).map(([k,v])=>control(preview?'pose':'mood',`<img width="54" height="45" alt="" decoding="async" src="${esc(InnReactions.src(preview?s.actor:'user',k))}">${v}`,k)).join('');
+      Object.entries(captions).map(([k,v])=>control(preview?'pose':'mood',`<canvas width="108" height="90" aria-hidden="true" data-mood="${preview?s.actor:'user'}/${k}"></canvas>${v}`,k)).join('');
     box.innerHTML=`<div class="rt-tray-head"><b>${esc(label)}</b>
       ${(tray==='mood'||preview)&&s.actor!=='user'?control('tray',preview?'我的表情':'看她的表情',preview?'mood':'preview'):''}
       ${control('close','收起 ×')}</div><div class="rt-choices rt-${tray}">${opts}</div>`;
+    InnReactions.animate(box);
     setLock();
   }
 

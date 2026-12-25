@@ -26,23 +26,37 @@ const {RoundScene, RoundSocial, InnCards} = window;
 const actors = ['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','user'];
 const moods = ['idle', 'play', ...Object.keys(RoundSocial.moods), ...Object.keys(RoundSocial.items)];
 assert.equal(moods.length, 17);
+const kit = require('../tools/moods.cjs');
+assert.deepEqual([...kit.actors].sort(), [...actors].sort());
+assert.deepEqual([...kit.names].sort(), [...moods].sort());
 for (const actor of actors) {
+  // 底图每行四格，每格 408 × 340。尺寸写在 AVIF 的 ispe 记录里。
+  if (actor !== 'user') for (const [pose, count] of Object.entries(kit.cells)) {
+    const buf = fs.readFileSync(path.join(base, 'characters', 'reactions', actor, pose + '.avif'));
+    assert.equal(buf.subarray(4,12).toString(), 'ftypavif');
+    const at = buf.indexOf('ispe');
+    assert.equal(buf.readUInt32BE(at + 8), 408 * 4);
+    assert.equal(buf.readUInt32BE(at + 12), Math.ceil(count / 4) * 340, '底图格数不匹配 ' + actor + '/' + pose);
+    assert(buf.includes('urn:mpeg:mpegB:cicp:systems:auxiliary:alpha'), '底图没有透明背景 ' + actor + '/' + pose);
+  }
   const seen = new Map();
   for (const pose of moods) {
-    const buf = fs.readFileSync(path.join(base, 'characters', 'reactions', actor, pose + '.gif'));
-    assert.equal(buf.subarray(0,6).toString(), 'GIF89a');
-    assert.equal(buf.at(-1), 0x3b);
-    assert(buf.readUInt16LE(6) >= 190 && buf.readUInt16LE(8) >= 155);
-    const frames = buf.toString('latin1').split('\x21\xf9\x04').length - 1;
-    assert(frames >= 8, '动图缺帧 ' + actor + '/' + pose);
-    if (actor !== 'user') {
-      const hd = fs.readFileSync(path.join(base,'characters','reactions',actor,pose+'.webp'));
-      assert.equal(hd.subarray(8,16).toString(), 'WEBPVP8X');
-      assert.equal(hd.readUIntLE(24,3)+1,408*4);
-      assert.equal(hd.readUIntLE(27,3)+1,Math.ceil(frames/4)*340,'特写帧数不匹配 '+actor+'/'+pose);
-    }
-    for (const [other, data] of seen) assert(!data.equals(buf), actor + ' 重复使用 ' + other);
-    seen.set(pose, buf);
+    const [body, count, delay] = kit.clips[pose];
+    assert(count >= 10 && delay >= 100);
+    const frames = Array.from({length: count}, (_, i) => {
+      const cell = kit.cell(pose, i);
+      assert(cell >= 0 && cell < kit.cells[body], '取格越界 ' + pose + ' ' + i);
+      return [actor === 'user' ? '' : body + cell, JSON.stringify(kit.step(pose, i) || 0)].join();
+    });
+    const art = kit.drawing(actor, pose, 192, 160);
+    assert(!/NaN|undefined|Infinity/.test(art), '特效坐标异常 ' + actor + '/' + pose);
+    if (art) assert.equal(art.split('viewBox="0 0 240 200"').length - 1, count);
+    else assert(actor !== 'user' && ['idle', 'smile'].includes(pose), '缺少特效 ' + actor + '/' + pose);
+    const cels = art.split('viewBox="0 0 240 200"').slice(1).map((x, i) => frames[i] + x);
+    assert(new Set(art ? cels : frames).size >= 8, '动图缺帧 ' + actor + '/' + pose);
+    const all = frames.join('|') + art;
+    for (const [other, data] of seen) assert(data !== all, actor + ' 重复使用 ' + other);
+    seen.set(pose, all);
   }
 }
 const total = 9;
@@ -164,4 +178,4 @@ for (const a of pairs) {
   assert(a.bottom>1.3225&&Math.abs(a.x)+a.w<1.209&&Math.abs(a.z)+a.d<.75);
   for(const b of pairs)if(a!==b)assert(separated(a,b));
 }
-console.log('围桌检查通过 · 15 厅与翻牌台，2–12 席，54 个牌面与统一牌背，136 张独立动图及互动范围');
+console.log('围桌检查通过 · 15 厅与翻牌台，2–12 席，54 个牌面与统一牌背，136 段独立动作及互动范围');

@@ -21,7 +21,7 @@
     "test:round:web": "node qa/round-table-browser.cjs",
     "build:comics": "node tools/make-comics.cjs",
     "build:pursuit-book": "node tools/make-pursuit-book.cjs",
-    "build:reactions": "node tools/make-reactions.cjs",
+    "build:media": "node tools/compress-media.cjs",
     "test:web": "node qa/pages-browser.cjs && node qa/heart-browser.cjs",
     "test:engine": "node testkit.js && node qa/engine.test.cjs && node qa/duel.test.cjs && node qa/seats.test.cjs && node qa/tokens.test.cjs && node qa/banquet.test.cjs && node qa/heart.test.cjs && node qa/harmony.test.cjs && node qa/whispers.test.cjs && node qa/pursuit.test.cjs && node qa/room-table.test.cjs && node qa/night-b.test.cjs",
     "test:ui": "node qa/expedition.test.cjs",

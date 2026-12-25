@@ -44,7 +44,7 @@
 - 在「聊天」顶部选一位议席发送私信。公聊和私信分别保留草稿，观众只看公聊和公开桌面。临时房由房主设备处理对局和消息，请只与信任的人同桌。
 - 「厅室巡礼」现在包括大厅与十四间玩法厅。「百戏通览」统计完成的十四种主玩法。旧成就保留，八份航程合并计数。
 
-![合韵乐馆围桌和身份界面](src/plates/rule-mode-harmony-2.jpg)
+![合韵乐馆围桌和身份界面](docs/readme-harmony.jpg)
 
 ## 3D 围桌
 
@@ -57,7 +57,7 @@
 - 好友房和临时房邀请带上所选厅室。加入后每人可独立切回 2D。玩家的投掷、表情和喊话通过房间聊天传递，获准观战者能看见并参与聊天。各设备上的 AI 自发小动作可能略有不同。临时房仍需房主保持网页在前台。
 - 手机默认按需加载动图，只有进入特写才会按同一帧序号补充高清图。省流量、低速连接或手选轻量档会跳过特写大图。可在设置里选静态立绘。浏览器无法创建 3D 画布时可继续用 2D 出牌。
 
-运行 `node build.js` 生成网页版、离线版和源码包。`npm run test:round` 检查摆放和动图，`npm run test:round:web` 使用 Playwright、Chrome 和 Node 内置 SQLite 做本机联机回归。仓库已包含动图，只有重新生成时才需要 sharp 0.34.3 或更新版和 `npm run build:reactions`。
+运行 `node build.js` 生成网页版、离线版和源码包。`npm run test:round` 检查摆放和动图，`npm run test:round:web` 使用 Playwright、Chrome 和 Node 内置 SQLite 做本机联机回归。牌桌表情由每人三张底图和 `src/moods.js` 里的特效现场合成。
 
 ## 好友房、沙发邀约和七席花牌
 
@@ -129,7 +129,7 @@
 - **全红给黑方一分，全黑给红方一分。** 混色时比较向上取整的均点，每张王让均点对调一次。同点各得一分。
 - 每轮由本轮红方开始补牌，然后换色。轮数填 0 会打到至少一方补牌后无牌可出。完整规则见 [倾心夜章节](docs/GUIDEBOOK.md#倾心夜heart)。
 
-![选择手牌与海牌](src/plates/rule-mode-heart-2.jpg)
+![选择手牌与海牌](docs/readme-heart.jpg)
 
 ## 网页试玩
 
@@ -191,12 +191,13 @@
 
 ## 从源码构建
 
-解压后在 `whale-night` 目录运行 `node build.js`。需要 Node.js 18 或更高版本，构建本身只用内置模块，插图、手册、Ogg 原声、MP3 歌单与影片随包提供。可直接打开 `dist/game.html` 或根目录的 `对议牌.html`。可选的 `python build.py` 调用同一构建器。运行 `python tools/verify-release.py` 可校验两份 HTML、内置资源、离线包和源码清单。
+解压后在 `whale-night` 目录运行 `node build.js`。需要 Node.js 18 或更高版本，构建本身只用内置模块，插图、手册、Ogg 原声、M4A 歌单与影片随包提供。可直接打开 `dist/game.html` 或根目录的 `对议牌.html`。可选的 `python build.py` 调用同一构建器。运行 `python tools/verify-release.py` 可校验两份 HTML、内置资源、离线包和源码清单。
 
 - `src/world.js` 负责 Three.js 酒馆、碰撞、立绘和画质控制。`src/expedition.js` 管理入口、存档、菜单与互动，`src/arcade.js` 实现四款小游戏。`src/heart.js` 和 `src/heart.css` 是倾心夜逻辑和样式。 `src/harmony.js` 和 `src/harmony.css` 实现风华合韵的规则与界面，`src/whispers.js` 负责私信话题。`src/pursuit.js` 是永恒追讨。`src/clock.js`、`src/piano.js`、`src/comics.js` 和 `src/brain.js` 分别是挂钟、海风琴、漫游集与 API 角色。漫画人物由 `npm run build:comics` 从动图单帧导出。
 - `rooms/table.js` 负责双人动作校验和席位可见范围。`rooms/worker.js` 是独立服务，`src/heart-service.js` 管理新房间，`src/heart-online.js` 和 `src/heart-online.css` 展示牌局和观战审批。`rooms/authority.js` 让两种房间共用同一套校验。`src/temporary.js` 负责临时房，按需使用 `src/heart-channel.js` 的连接库和加密工具。旧版邀请仍可识别。
 - `src/narrative.js` 存放角色、结局及曲目信息。`src/music.js` 负责循环播放与切歌。`tools/score.py` 可用 Python、NumPy、SciPy 和 FFmpeg 重新渲染六首酒馆原声。只想导出这六首的 WAV 时运行 `python tools/render-music.py`，需要 Node.js 与 FFmpeg。
-- `qa/manual-plan-*.cjs` 定义图示步骤和标注目标。改 UI 后先构建，运行 `node qa/manual-capture.cjs --audit` 检查，再去掉 `--audit` 重拍，最后重新构建。截图会覆盖 `src/plates` 中对应的图片。
+- `qa/manual-plan-*.cjs` 定义图示步骤和标注目标。改 UI 后先构建，运行 `node qa/manual-capture.cjs --audit` 检查，再去掉 `--audit` 重拍，然后运行 `npm run build:media -- dist/capture plates` 把截图压进 `src/plates`，最后重新构建。
+- 游戏用的动图、原画、截图、歌单和宣传片都是压缩版，由 `tools/compress-media.cjs` 从原始素材生成，需要 sharp 0.34.3 或更新版和 FFmpeg。原始素材保存在提交 `e7c618a`，取出方法写在脚本开头。`tools/verify-release.py` 会检查离线包、单文件游戏和网页版的游戏素材都不超过 50 MB，点开才下载的宣传片和 PDF 手册不计入网页版。动图和截图使用 AVIF，需要 Chrome 93、Firefox 113 或 iOS 16.4 及更新版本。
 - 脚本、实测结果和局限见 [验收报告](TEST-REPORT.md)。另附 [规则书](docs/GUIDEBOOK.md)、[规则映射](RULES-MAP.md) 和 [调试接口](API.md)。
 
 好友房仅在网页版提供，房间内支持文字和表情，暂未开放语音或公共大厅。离线包保留本机玩法、角色接话、花牌和酒馆互动。源码中的旧原生工程仅供参考，本次没有制作或验证新的安装包。

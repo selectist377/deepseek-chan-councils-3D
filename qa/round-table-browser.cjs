@@ -81,6 +81,20 @@ async function roomTest(browser){
     await p.waitForFunction(()=>RoundTable.state?.faces.some(f=>f.pose==='egg'));
     await photo(p,'02-egg');assert.equal(start,await p.evaluate(()=>JSON.stringify(game)),'互动不改变游戏');
     await rt(p,'close').tap();
+    // 表情菜单里的小图逐个画出，而且都在动。先看自己的，再看对面角色的。
+    const inks=()=>p.evaluate(()=>[...document.querySelectorAll('.rt-choices canvas')].map(c=>c.toDataURL()));
+    for(const tray of ['mood','preview']){
+      await rt(p,'tray',tray).tap();
+      await p.waitForFunction(()=>{
+        const all=[...document.querySelectorAll('.rt-choices canvas')];
+        return all.length>=10&&all.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean));
+      });
+      const seen=(await inks()).map(x=>new Set([x]));
+      for(let i=0;i<4;i++){await p.waitForTimeout(260);(await inks()).forEach((x,k)=>seen[k].add(x))}
+      assert(seen.every(x=>x.size>1),'表情菜单的小图应当在动');
+      await photo(p,'03-'+tray);
+    }
+    await rt(p,'close').tap();
     const clickFirst=()=>p.locator('.rt-handy button').first().tap();
     await clickFirst();await p.waitForSelector('.rt-handy button[aria-pressed=true]');
     assert(await stable(p));

@@ -1,5 +1,5 @@
 'use strict';
-// 实测 MP3 解码、流媒体切换、电影独占音频和离线回放，不依赖页面文案判断播放状态。
+// 实测 M4A 解码、流媒体切换、电影独占音频和离线回放，不依赖页面文案判断播放状态。
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
@@ -54,7 +54,7 @@ const duration = [113.88,251.88,149.24,184.04,244,168.46];
     await p.goto(url,{waitUntil:'domcontentloaded'});
     await p.waitForSelector('.winter-start');
     await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
-    assert(!requests.some(s=>/\/media\/|\.(?:ogg|mp3|mp4)(?:[?#]|$)/.test(s)),'打开首页不应提前下载音视频');
+    assert(!requests.some(s=>/\/media\/|\.(?:ogg|m4a|mp4)(?:[?#]|$)/.test(s)),'打开首页不应提前下载音视频');
     await tap('music');
     assert((await p.locator('.winter-rights').innerText()).includes('禁止商用'));
     assert.equal(await p.locator('.track-grid button').count(),6);
@@ -82,7 +82,7 @@ const duration = [113.88,251.88,149.24,184.04,244,168.46];
       const downloading=p.waitForEvent('download');
       await tap('musicexport');
       const d=await downloading;
-      assert.equal(d.suggestedFilename(),'圣诞轻响（AI音乐-禁止商用）.mp3');
+      assert.equal(d.suggestedFilename(),'圣诞轻响（AI音乐-禁止商用）.m4a');
       assert.equal(await d.failure(),null);
     }
     await tap('close');

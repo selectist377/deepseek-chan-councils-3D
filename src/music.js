@@ -7,7 +7,7 @@ const tracks=()=>window.DeepseaContent?.tracks||[];
 const locals=[];
 const MAX_SONGS=40,MAX_BYTES=80*1024*1024;
 const all=()=>tracks().concat(locals);
-const kind=t=>t?.format==='local'?'local':t?.format==='mp3'?'winter':'classic';
+const kind=t=>t?.format==='local'?'local':t?.format==='m4a'?'winter':'classic';
 function resume(){
   if(!ctx||document.hidden||film)return;
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
@@ -68,7 +68,7 @@ function channel(kind, gain=1){
   return voice={output};
 }
 function fallback(i){
-  if(['mp3','local'].includes(all()[i]?.format)){
+  if(['m4a','local'].includes(all()[i]?.format)){
     stop();
     window.dispatchEvent(new Event('deepsea-music-error'));
     return;
@@ -181,7 +181,7 @@ async function stream(i,ticket){
     lane=channel('loading',track.gain);
     Object.assign(lane,{media,input});input.connect(lane.output);
     if(track.file)lane.url=URL.createObjectURL(track.file);
-    else if(!path)lane.url=URL.createObjectURL(new Blob([bytes(i)],{type:'audio/mpeg'}));
+    else if(!path)lane.url=URL.createObjectURL(new Blob([bytes(i)],{type:'audio/mp4'}));
     media.src=path||lane.url;
     media.onerror=()=>{if(ticket===pending&&playing)fallback(i)};
     media.onplaying=()=>{if(ticket===pending&&playing)mode='audio'};
@@ -198,7 +198,7 @@ function play(i=index,again=false){
   if(playing&&i===index&&!again){if(paused)pause(false);resume();return true}
   index=i;playing=true;paused=false;mode='loading';
   const ticket=++pending;
-  if(['mp3','local'].includes(all()[i].format)&&ctx.createMediaElementSource)stream(i,ticket);
+  if(['m4a','local'].includes(all()[i].format)&&ctx.createMediaElementSource)stream(i,ticket);
   else if(ctx.createBufferSource && ctx.decodeAudioData)decode(i,ticket);
   else fallback(i);
   return true;
@@ -207,13 +207,13 @@ function stop(){pending++;playing=paused=false;mode='off';fadeOut(.19)}
 function download(i=index){
   if(all()[i]?.format==='local')return false;
   const path=window.DEEPSEA_MEDIA?.music[tracks()[i]?.id];
-  const mp3=tracks()[i].format==='mp3';
-  const name=tracks()[i].title+(mp3?'（AI音乐-禁止商用）.mp3':'.ogg');
+  const album=tracks()[i].format==='m4a';
+  const name=tracks()[i].title+(album?'（AI音乐-禁止商用）.m4a':'.ogg');
   if(path){
     const a=document.createElement('a');
     a.href=path;a.download=name;a.click();return;
   }
-  const file=new Blob([bytes(i)],{type:mp3?'audio/mpeg':'audio/ogg'});
+  const file=new Blob([bytes(i)],{type:album?'audio/mp4':'audio/ogg'});
   const url=URL.createObjectURL(file), a=document.createElement('a');
   a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);

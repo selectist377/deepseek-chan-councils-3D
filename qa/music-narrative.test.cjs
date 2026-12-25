@@ -19,7 +19,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'src/narrative.js'), 'utf8'), context);
 const content = context.window.DeepseaContent;
 assert.equal(content.tracks.length, 12);
-assert.deepEqual(Array.from(content.tracks.filter(t=>t.format==='mp3'), t=>t.title),
+assert.deepEqual(Array.from(content.tracks.filter(t=>t.format==='m4a'), t=>t.title),
   ['圣诞轻响','星冕','月下追击','谐谑曲','追忆','逻辑的重量']);
 assert.equal(new Set(content.tracks.map(t=>t.id)).size,12);
 // 应需求移除两首曲目：不再内嵌，也不可被点播。
