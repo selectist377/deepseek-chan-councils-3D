@@ -95,8 +95,18 @@ const LegacyHeartChannel=(()=>{
       const el=document.createElement('script');
       el.src='vendor/mqtt-5.18.0.min.js';
       el.integrity='sha384-fPaUMi3iVOFDLUr6NLsuH7txZoGCxmmPYGMA00IgHv50R98C91hlsgiFF7MR08iR';
-      el.onload=()=>window.mqtt?.connect?resolve(window.mqtt):reject(Error('加载失败'));
-      el.onerror=()=>{el.remove();loading=null;reject(Error('加载失败'))};
+      // 静态资源请求也可能超时。清掉未完成的加载，让房间原地重试，不一直卡在准备中。
+      const timer=setTimeout(failed,10000);
+      function failed(){
+        clearTimeout(timer);el.onerror=el.onload=null;
+        el.remove();loading=null;reject(Error('加载失败'));
+      }
+      el.onload=()=>{
+        clearTimeout(timer);
+        if(window.mqtt?.connect)resolve(window.mqtt);
+        else failed();
+      };
+      el.onerror=failed;
       document.head.appendChild(el);
     });
     return loading;
@@ -307,5 +317,5 @@ const LegacyHeartChannel=(()=>{
       read:(text,purpose)=>unseal(key,scope(purpose),text)};
   }
   clean();
-  return {available,invite,invitation,load,forget,create,join,connect};
+  return {library,relay,pair,shared,isPub,available,invite,invitation,load,forget,create,join,connect};
 })();

@@ -1,0 +1,103 @@
+/* 合韵乐馆：酒红与青墨的声部，铜管描边沿用房间的灯色。 */
+#stage .launchers .hy-home{
+ grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 20px;
+ background:radial-gradient(ellipse at 83% 0%,#f0ad8540,transparent 60%),linear-gradient(115deg,#433662,#1c3a57);
+ border:1px solid #f5c48099;color:#ffe4ac;letter-spacing:.14em
+}
+#stage .launchers .hy-home small{margin-left:auto;font-size:12px;letter-spacing:.04em;color:#ffebce}
+#stage .launchers .hy-home span{font-size:21px;color:#ffc47d}
+#stage .hy-home:hover{border-color:#ffdb9c;box-shadow:0 0 25px #dbb47b25}
+#stage :is(.mode-tile,.room-card)[data-v="harmony"]{border-color:#e8ae7f9c;background:linear-gradient(120deg,#643950,#31345b 57%,#153849)}
+#stage .hy-table{
+ --hyLine:#e3bb854a;--hyTitle:#ffe0a8;--hySoft:#c8dce3;
+ min-width:0;gap:13px;padding:clamp(12px,2.5vw,24px);border-color:var(--hyLine);
+ color:#f8f1e5;background:radial-gradient(ellipse at 10% 0%,#70345161,transparent 45%),linear-gradient(140deg,#211e39,#102438 52%,#132739);
+ box-shadow:0 16px 28px #080d232e,inset 0 0 20px #ffe2b604;font-size:16px;
+}
+#stage .hy-table *{letter-spacing:normal}
+#stage .hy-table :is(h3,p){margin:0}
+#stage .hy-table h3{color:var(--hyTitle);font-size:1.18em;font-weight:700}
+#stage .hy-table small{font-size:.84em;color:var(--hySoft);line-height:1.48}
+#stage .hy-table .btn{min-height:43px;min-width:0;padding:9px 10px;letter-spacing:0;font-size:.96em}
+#stage .hy-heading,.hy-progress,#stage .hy-points b{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#stage .hy-table #clock{color:#91ebdf;font-size:.91em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stage .hy-person,.hy-points{border:1px solid #badfe864;border-radius:16px}
+.hy-side-0{background:linear-gradient(122deg,#802e4c,#472241 65%,#281e36)}
+.hy-side-1{background:linear-gradient(122deg,#173d54,#15253a 65%,#151933)}
+#stage .hy-side-0{border-color:#ffb7ac69}
+#stage .hy-side-0 small{color:#ffdfda}
+.hy-person{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;position:relative;overflow:hidden}
+.hy-id{display:grid;gap:3px;line-height:1.46;min-width:0}
+#stage .hy-id b{font-size:1.17em;white-space:nowrap;color:#fff9ea}
+#stage .hy-id strong{color:#ffda92;font-size:1em}
+#stage .hy-id i{font-style:normal;color:#e9bf84}
+#stage .hy-hand.hand{align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:clamp(5px,1vw,10px);margin:0;padding:7px 0}
+.hy-card{display:grid;justify-items:center;min-width:0;gap:4px}
+#stage .hy-hand .pc{width:clamp(60px,13vw,91px);max-width:100%;height:auto;aspect-ratio:.70;margin:0}
+#stage .hy-card>small{font-size:12px;text-align:center}
+.hy-info,.hy-effect,.hy-note,.hy-actions p,.hy-tips,.hy-proposal span,.hy-status{line-height:1.58}
+#stage .hy-note,#stage .hy-actions p{color:#d5e2ed;font-size:.92em}
+.hy-info,.hy-proposal,.hy-effect{background:#243848;border:1px solid #80ded657;padding:10px 13px;border-radius:12px}
+.hy-info{color:#8bf1da}
+#stage .hy-proposal{display:grid;gap:3px;background:#55354b79;border-color:#fdc3865d}
+#stage .hy-proposal small{color:#f1d9bf}
+.hy-proposal b,.hy-effect b{color:var(--hyTitle)}
+.hy-proposal span,.hy-effect{font-size:.9em}
+.hy-actions,.hy-board{display:grid;gap:10px;min-width:0}
+.hy-switch,.hy-duo{display:flex;gap:7px}
+.hy-switch>*{flex:1 1 0;min-width:0}
+#stage .hy-table .btn.hy-picked{
+ color:#211f33;background:linear-gradient(128deg,#ffe5bc,#ffc47d);border-color:#ffdfaf;
+ box-shadow:0 4px 14px #d1ac6126
+}
+#stage .hy-table .btn.hy-picked small{color:#4f3948}
+#stage .hy-switch .btn,.hy-plans .btn{border-radius:12px}
+#stage .hy-table details{background:#0515274d;border:1px solid #adc7df36;padding:0;border-radius:13px}
+#stage .hy-table details>summary{color:var(--hyTitle);font-weight:650;min-height:44px;line-height:1.5;padding:11px 13px;cursor:pointer}
+#stage .hy-plans summary small{display:inline-block;float:right}
+#stage .hy-plans summary::after{content:"";display:block;clear:both}
+.hy-plans>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:7px;padding:0 9px 10px}
+#stage .hy-plans .btn{display:flex;text-align:left;align-items:flex-start;flex-direction:column;gap:3px;white-space:normal}
+#stage .hy-plans .btn b{font-size:1.04em}
+#stage .hy-tips>:not(summary){margin:0 14px 14px;color:#e4e9ee;font-size:.92em}
+.hy-status{border-block:1px solid var(--hyLine);padding:9px 0;color:#fff2d7;font-size:.94em}
+.hy-beats{display:flex;gap:5px;margin:6px 0}
+.hy-beats i{height:5px;background:#415265;flex:auto;border-radius:3px}
+.hy-beats i.sounded{background:#ffb477}
+.hy-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr));gap:6px}
+.hy-seat{border:1px solid transparent;border-radius:12px;display:flex;align-items:center;gap:9px;padding:7px 10px;background:#f2e8fe0a;min-width:0;font-size:.94em}
+#stage .hy-seat :is(.chairno,.facepic){width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center}
+.hy-seat div{display:grid;min-width:0}
+.hy-seat div:last-child{margin-left:auto;text-align:right}
+.hy-seat b,.hy-seat small{overflow-wrap:anywhere}
+.hy-seat-no{color:#98d8d2;font-size:.84em;font-variant-numeric:tabular-nums}
+#stage .hy-won{background:#79543738;border:1px solid #e9b77460}
+#stage .hy-won div:last-child small,.hy-seat strong{color:#ffda96}
+#stage .hy-self{border-color:#84e3d793}
+.hy-duo{margin:11px 0}
+.hy-points{flex:1;min-width:0;padding:9px 12px}
+.hy-points strong{font-size:1.4em}
+.hy-show{display:flex;gap:9px 7px;flex-wrap:wrap;justify-content:center}
+.hy-open{display:grid;justify-items:center;align-content:start;gap:5px}
+#stage .hy-open .pc,#stage .hy-open>span:not(.pc){width:clamp(52px,12vw,66px);height:auto;aspect-ratio:.7;margin:0}
+.hy-open>span:not(.pc){display:grid;place-items:center;color:#b8c6d4;font-size:13px;border:1px dashed #8fb2bf66;border-radius:7px}
+#tc-channels:not([hidden]){display:flex;align-items:center;gap:10px;flex-shrink:0}
+#tc-channels select{border:1px solid #f9cb8c99;border-radius:10px;background:#172842;color:#ffddab;max-width:56%;min-height:41px;padding:6px 8px;font-size:1rem}
+#tc-channels small{color:#c2d4e6;line-height:1.45;font-size:12px;flex:1}
+.hy-instrument{text-align:center}
+.hy-instrument h3{font-size:clamp(14px,3vw,20px);color:#ffdc94}
+@media(max-width:540px){
+ #stage .hy-person{gap:5px;padding:10px 11px}
+ #stage .hy-hand .pc{width:clamp(52px,16vw,79px)}
+ #stage .hy-id b{font-size:1em}
+ #stage .hy-id small{font-size:12px}
+ #stage .hy-table .hy-switch .btn{font-size:14px;padding:8px 4px}
+ #stage .hy-table .hy-points{padding:7px 8px}
+ #stage .hy-plans .btn{min-height:52px}
+}
+@media(max-width:355px){
+ #stage .hy-id b{white-space:normal;font-size:.95em}
+ #stage .hy-table{padding:9px}
+ #stage .hy-person{padding:8px}
+ #stage .launchers .hy-home{gap:7px;letter-spacing:0;padding:9px 12px}
+}

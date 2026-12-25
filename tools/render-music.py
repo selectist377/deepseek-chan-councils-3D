@@ -17,7 +17,7 @@ def main():
     dest = ROOT / "dist/releases/Councils-v2-Music.zip"
     dest.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as archive:
-        for index, track in enumerate(tracks, 1):
+        for index, track in enumerate((t for t in tracks if not t.get("format")), 1):
             source = ROOT / "src/audio" / (track["id"] + ".ogg")
             wav = out / f"{index:02d}-{track['title']}.wav"
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source),

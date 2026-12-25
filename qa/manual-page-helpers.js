@@ -89,7 +89,9 @@ function annotate(items){
  const W=innerWidth,V=innerHeight;
  const layer=document.createElement('div');layer.id='manual-ann';
  layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:99990;font-family:var(--text-face)';
- document.body.appendChild(layer);
+ const chat=document.querySelector('.tc-dialog[open]');
+ (chat||document.body).appendChild(layer);
+ if(chat){const r=chat.getBoundingClientRect();layer.style.translate=(-r.x-chat.clientLeft)+'px '+(-r.y-chat.clientTop)+'px'}
  const issues=[],recs=[],labels=[];
  const bounds=(l,t,r,b)=>({l,t,r,b});
  const area=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
@@ -110,7 +112,8 @@ function annotate(items){
  for(const {outer:r,num} of recs){
    const candidates=[[r.l-10,r.t+4],[r.r+10,r.t+4],[r.l-10,r.b-4],[r.r+10,r.b-4],[r.l,r.t],[r.r,r.t],[r.l,r.b],[r.r,r.b],[r.l,(r.t+r.b)/2],[r.r,(r.t+r.b)/2],[(r.r+r.l)/2,r.t],[(r.r+r.l)/2,r.b]];
    const options=candidates.map(([x,y],k)=>{
-    const a=Math.max(3,Math.min(W-37,x-17)),b=Math.max(3,Math.min(V-37,y-17));
+    let a=Math.max(3,Math.min(W-37,x-17)),b=Math.max(3,Math.min(V-37,y-17));
+     if(chat){const d=chat.getBoundingClientRect();a=Math.max(d.left+4,Math.min(d.right-38,a));b=Math.max(d.top+4,Math.min(d.bottom-38,b))}
     const badge=bounds(a,b,a+34,b+34);
     const cost=labels.reduce((s,i)=>s+area(i,badge)*200,0)+recs.reduce((s,j)=>s+area(j.r,badge),0)+k*21;
     return {badge,cost};
@@ -174,5 +177,93 @@ function playCase(id, reveal=false){
 function home(){
  game=null;covered=false;saved=null;host=0;goHome();neutral();window.scrollTo(0,0);
 }
-window.H={home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
+// 固定示例牌和身份，计分、揭示、共享胜利全部通过真实模式的操作推进。
+function harmony(which){
+ document.querySelector('.tc-dialog [data-chat="close"]')?.click();
+ const h=MODES.harmony,n=which==='ballot'||which==='table'||which==='chat'?6:4;
+ const s=make('harmony',{n,humans:1,cast:0,rounds:which==='unique'?2:6,opt:{minutes:'off',revealEvery:'0'}});
+ s.side=Array.from({length:n},(_,k)=>k%2);
+ s.job=n===6?[0,0,1,1,0,1]:which==='unique'?[1,0,0,1]:[0,1,1,0];
+ const fixed=[[38,36],[8,7],[42,41],[14,15],[52,10],[23,12]].slice(0,n);
+ const rest=[...s.h.flat(),...s.pile];
+ for(const c of fixed.flat())rest.splice(rest.indexOf(c),1);
+ s.h=fixed;s.pile=rest;
+ function act(i,a,v){
+   if(!h.actAs(s,i,a,v))throw Error('示例牌局行动未被接受 '+[i,s.r,s.phase,a,v]);
+ }
+ function council(plans=[]){s.side.forEach((_,i)=>{if(plans[i])act(i,'plan',plans[i]);act(i,'seal')})}
+ function play(cards=[]){s.side.forEach((_,i)=>{if(cards[i]===undefined)act(i,'pass');else{act(i,'card',String(cards[i]));act(i,'ok')}})}
+ const next=()=>act(0,'next');
+ if(which==='ballot')council(['p2','p2']);
+ if(which==='plans')act(0,'plan','p2');
+ if(['shown','commit','empty','tie','unique'].includes(which)){
+   council();
+   if(which==='commit')act(0,'card','0');
+   else{
+     play([0,0,0,0]);
+     if(which==='unique'){
+       next();council(['switch',null,'defect','defect']);play([0]);
+     }
+     if(which==='empty'||which==='tie'){
+       for(let i=0;i<(which==='tie'?4:3);i++){next();council();play()}
+     }
+   }
+ }
+ if(!h.valid(s))throw Error('图解状态无效 '+which);
+ if(which==='table'){
+   home();DeepseaApp.route('@setup','harmony');
+   document.querySelector('[data-rt="three"]').click();
+ }else document.querySelector('[data-rt="flat"]')?.click();
+ show(s);
+ if(which==='chat'){
+   document.querySelector('.tc-toggle').click();
+   const target=document.getElementById('tc-to');target.value='1';target.dispatchEvent(new Event('change',{bubbles:true}));
+   document.getElementById('tc-input').value='想一起结盟吗？你打算帮哪边？';document.getElementById('tc-send').click();
+ }
+ return s.phase;
+}
+// 永恒追讨的示例牌局。手牌指定，其余全部走真实裁定。
+function pursuit(which,size){
+ document.querySelector('.tc-dialog [data-chat="close"]')?.click();
+ const m=MODES.pursuit,{h,d,s:sp,c,small}=C,me=which==='boss'||which==='spent';
+ const n=size||(which==='table'?6:4);
+ const s=make('pursuit',{n,humans:1,cast:0,level:1,rounds:30,opt:{boss:me?'me':'ai',...(which==='invert'?{invert:'1',roundParity:'1',cardParity:'1'}:{})}});
+ const plan={
+  table:[[h(12),d(8),sp(5),c(3)]],
+  commit:[[h(12),d(8),sp(5),c(3)]],
+  hit:[[h(12),d(8),sp(5),c(3)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[sp(4),d(1),c(7),h(8)]],
+  boss:[[sp(9),c(11),h(4),d(5)],[h(2),h(7),sp(8),c(9)],[h(3),d(6),sp(2),c(10)],[h(6),d(9),sp(6),c(2)]],
+  spark:[[d(10),h(9),sp(5),c(3)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[h(4),sp(3),c(7),h(8)]],
+  crown:[[h(2),small,sp(5),d(8)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[sp(13),d(4),c(7),h(8)]],
+  invert:[[h(5),d(8),sp(6),c(4)],[h(6),h(7),sp(8),c(9)],[d(3),d(6),sp(2),c(10)],[sp(9),d(4),c(7),h(8)]],
+  done:[[h(9),d(8),sp(5),c(3)],[h(6),h(7),sp(8),c(9)],[],[sp(4),d(2),c(7),h(8)]]
+ };
+ plan.spent=plan.boss;
+ const rest=[...s.h.flat(),...s.pile],hands=[];
+ for(let i=0;i<n;i++){
+  const fixed=plan[which][i];
+  if(fixed)for(const x of fixed)rest.splice(rest.indexOf(x),1);
+  hands.push(fixed||null);
+ }
+ s.h=hands.map(x=>x||rest.splice(-4));s.pile=rest;
+ if(which==='spark')s.hp=[22,16,40,s.hp[3]];
+ if(which==='hit')s.hp=[31,24,40,s.hp[3]];
+ if(which==='done'){s.hp=[27,18,0,12];s.picks[2]=[]}
+ const act=(i,a,v='')=>{if(!m.actAs(s,i,a,String(v)))throw Error('示例牌局行动未被接受 '+[which,i,s.phase,a,v])};
+ const cover=(i,...picks)=>{for(const k of picks)act(i,'card',k);act(i,'ok')};
+ if(which==='commit')act(0,'card',0);
+ else if(which!=='table'){
+  const two={hit:[[0],[0],[0],[0,1]],spark:[[0,1],[0],[0],[0,1]],crown:[[0,1],[0],[0],[0]]}[which]||[[0],[0],[0],[0]];
+  two.forEach((p,i)=>{if(s.hp[i]>0)cover(i,...p)});
+  if(which==='spent')act(0,'deed','sweep');
+  if(which==='done')act(0,'deed','hit');
+ }
+ const want={table:'commit',commit:'commit',spark:'spark',spent:'result',done:'done'}[which]||'deed';
+ if(s.phase!==want||!m.valid(s))throw Error('图解状态无效 '+which+' '+s.phase);
+ if(which==='table'){
+  home();DeepseaApp.route('@setup','pursuit');document.querySelector('[data-rt="three"]').click();
+ }else document.querySelector('[data-rt="flat"]')?.click();
+ show(s);return s.phase;
+}
+window.H={harmony,pursuit,home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
 })();

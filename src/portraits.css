@@ -1,0 +1,155 @@
+/* 静态图负责占位和读屏。动作就绪后只显示动图，保留静态图的布局尺寸。 */
+[data-playing]>img[data-art]{visibility:hidden}
+.cast-live{pointer-events:none;user-select:none;-webkit-user-drag:none}
+@media(prefers-reduced-motion: reduce){
+ [data-playing]>img[data-art]{visibility:visible}
+ img.cast-live{visibility:hidden}
+ .gallery:has(>canvas.cast-live)>img[data-art]{visibility:hidden}
+ .gallery[data-allowed][data-playing]>img[data-art]{visibility:hidden}
+ .gallery[data-allowed]>img.cast-live{visibility:visible}
+}
+#stage .figure>img.cast-live{position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none}
+/* 先给简介和头像留足空间，剩余位置给人物，兼容窄屏、大字号及换行。 */
+#stage.home #hero .figure[data-pose]{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto}
+#stage.home #hero .figure[data-pose]>img{position:absolute;inset:0;width:100%;height:100%}
+#stage #hero .figure[data-pose=idle]>img,
+#stage #setup-host .figure[data-pose=idle]>img{
+ object-fit:contain;object-position:center bottom;transform:translateY(2%) scale(1.045);transform-origin:center bottom
+}
+#stage .cast-hint{
+ position:absolute;right:5%;bottom:6%;z-index:3;font-size:12px;font-weight:550;letter-spacing:.08em;
+ min-height:30px;padding:7px 13px;line-height:1.25;border-radius:24px;
+ color:#ffe3a9;border:1px solid #ebc38177;background:#0b2338dc;box-shadow:0 2px 12px #07111c50;
+ white-space:nowrap;pointer-events:none
+}
+#stage .figure:hover .cast-hint{border-color:#ffe7b7;color:#fff1ce}
+#stage .companion .figure[data-pose]{
+ overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#3986917d,transparent 72%),
+ linear-gradient(145deg,#142a47dd,#0f2438c2);border:1px solid #f7d29759;border-radius:54% 54% 18px 18px / 31% 31% 18px 18px;
+ box-shadow:inset 0 0 0 5px #0b223072,inset 0 0 0 6px #ffdda121
+}
+#stage .companion .figure[data-pose]::before{
+ content:'';position:absolute;left:8%;right:8%;aspect-ratio:1;top:9%;
+ border-radius:50%;border:1px solid #fbd38862;box-shadow:0 0 0 7px #ffffff08,0 0 0 8px #ffd99525
+}
+#stage .companion .figure[data-pose]>img{
+ position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:cover;
+ object-position:center 8%;filter:none
+}
+#stage .companion .figure[data-pose]::after{
+ content:'';position:absolute;inset:auto 0 0;height:15%;background:linear-gradient(transparent,#091d32c2);pointer-events:none
+}
+#overlay .character-focus .dialogue-portrait[data-pose]{
+ display:grid;width:100%;align-self:stretch;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+#overlay .character-focus .dialogue-portrait>img{
+ grid-area:1/1;min-height:0;min-width:0;align-self:end;pointer-events:none
+}
+#overlay .dialogue-portrait[data-pose=idle]>img{
+ transform-origin:center bottom;transform:translateY(5%) scale(1.06)
+}
+#overlay .dialogue-portrait[data-pose=guess]>img,
+#overlay .dialogue-portrait[data-pose=smile]>img{
+ width:100%;height:100%;object-fit:cover;object-position:50% 5%;max-height:none;filter:none
+}
+/* 立绘册 */
+#overlay .artbook{width:min(94vw,810px);max-height:94vh;max-height:94dvh}
+#overlay .artbook .modal-body{padding:0 0 18px}
+#overlay .gallery{
+ --window:clamp(220px,calc(92dvh - 318px),610px);
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:var(--window);justify-items:center;align-items:center;gap:14px;
+ isolation:isolate
+}
+#overlay .gallery::before{
+ content:'';grid-area:1/1;width:100%;height:100%;z-index:-1;
+ background:radial-gradient(ellipse 56% 95% at center,#5288965b,transparent 90%),
+ radial-gradient(circle closest-side at center,transparent 84%,#ffdd953d 84.2%,transparent 84.8%,transparent 88%,#ffdc8c44 88.4%,transparent 89%),
+ linear-gradient(155deg,#102a40,#0a1729);border-bottom:1px solid #b8d0d829
+}
+#overlay .gallery>:is(img,canvas){
+ grid-area:1/1;max-width:100%;width:100%;height:100%;min-width:0;min-height:0;
+ object-fit:contain;object-position:center bottom;pointer-events:none;
+}
+/* 没动起来时的说明，浮在画框底边。 */
+#overlay .cast-state{
+ grid-area:1/1;align-self:end;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;
+ max-width:94%;margin:0 0 10px;padding:7px 14px;border-radius:20px;font-size:13px;line-height:1.4;
+ color:#f1e7cf;background:#0a1c2ee6;border:1px solid #e6c27e66
+}
+#overlay .cast-state[hidden]{display:none}
+#overlay .cast-state button{
+ min-height:34px;padding:4px 14px;border-radius:17px;cursor:pointer;touch-action:manipulation;
+ font:inherit;font-weight:650;color:#3a2413;background:#ffd992;border:1px solid #fff0cd
+}
+#overlay .cast-state button:focus-visible{outline:2px solid #91e7d9;outline-offset:2px}
+#overlay .gallery[data-pose=original]>img{padding:8px;object-position:center}
+#overlay .gallery:not([data-pose=idle],[data-pose=original])>:is(img,canvas){
+ width:min(100%,calc(var(--window) * 1.2));object-fit:cover;object-position:50% 6%
+}
+/* 特效会飞到画框边上，手机上完整显示，不裁两侧。 */
+#overlay .gallery:not([data-pose=idle],[data-pose=original],[data-pose=guess],[data-pose=smile])>:is(img,canvas){object-fit:contain;object-position:center bottom}
+#overlay .gallery .roster{grid-column:1;display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;gap:clamp(5px,1.75vw,14px);padding:0}
+#overlay .gallery .roster button{width:clamp(28px,10vw,50px);height:auto;aspect-ratio:1;min-width:0;min-height:0;padding:0}
+#overlay .gallery>.btn{grid-column:1;margin:0;min-width:190px}
+#overlay .cast-tabs{
+ grid-column:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+ width:min(91%,438px);padding:4px;border-radius:15px;background:#0619289e;border:1px solid #98cbcd44
+}
+#overlay .cast-tabs button{
+ color:#cbe1ec;min-height:39px;padding:6px 2px;border-radius:11px;letter-spacing:.08em;
+ font:inherit;font-size:14px;font-weight:650;background:transparent;border:1px solid transparent;cursor:pointer;
+ white-space:nowrap;touch-action:manipulation
+}
+#overlay .cast-tabs button:hover{color:white;border-color:#91e6d669}
+#overlay .cast-tabs button[aria-pressed=true]{background:#91e7d9;color:#102f3d;border-color:#c8fff3}
+#overlay .cast-tabs button:focus-visible{outline:2px solid #ffda90;outline-offset:2px}
+/* 动图条：手机上横向滑动，不再挤占立绘的高度。 */
+#overlay .cast-clips{
+ grid-column:1;display:flex;gap:6px;width:min(94%,640px);overflow-x:auto;padding:2px 2px 5px;
+ scrollbar-width:thin;scrollbar-color:#7fc9c466 transparent;overscroll-behavior-x:contain
+}
+#overlay .cast-clips::before,#overlay .cast-clips::after{content:'';margin:auto}
+#overlay .cast-clips button{
+ flex:none;min-height:34px;padding:5px 12px;border-radius:17px;cursor:pointer;touch-action:manipulation;
+ font:inherit;font-size:13px;font-weight:600;color:#f4e4c0;background:#152f43c9;border:1px solid #e6c27e59
+}
+#overlay .cast-clips button:hover{border-color:#ffe2a6;color:#fff}
+#overlay .cast-clips button[aria-pressed=true]{background:#ffd992;color:#3a2413;border-color:#fff0cd}
+#overlay .cast-clips button:focus-visible{outline:2px solid #91e7d9;outline-offset:1px}
+#overlay .cast-setting{grid-column:1/-1}
+@media(max-width:1000px){
+ #stage .companion .figure[data-pose]{border-radius:16px;box-shadow:none}
+ #stage .companion .figure[data-pose]>img{transform-origin:center 24%;transform:scale(1.58)}
+ #stage .companion .art-grok[data-pose]>img{transform-origin:61% 37%}
+ #stage .companion .figure[data-pose]::before{display:none}
+}
+@media(max-width:720px){
+ #stage .cast-hint{font-size:11px;min-height:26px;right:1%;bottom:6%;padding:5px 10px}
+ #stage.home #hero .figure>img,#overlay .dialogue-portrait[data-pose]>img{filter:none}
+ #overlay .gallery{--window:clamp(170px,calc(92dvh - 297px),550px);gap:10px}
+ #overlay .dialogue-portrait[data-pose=idle]>img{
+  height:320px;max-height:none;align-self:start;object-position:center top;transform:translateY(-5%)
+ }
+ #overlay .dialogue-portrait[data-pose=guess]>img,
+ #overlay .dialogue-portrait[data-pose=smile]>img{object-fit:contain}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #overlay .character-focus .dialogue-portrait[data-pose]{
+  position:sticky;top:0;align-self:start;height:calc(94dvh - 76px)
+ }
+ #overlay .character-focus .dialogue-portrait[data-pose]>img{
+  height:100%;align-self:center;object-position:center;object-fit:contain;transform:none
+ }
+ #overlay .artbook .modal-body{padding:0 10px 9px 0}
+ #overlay .gallery{--window:calc(91dvh - 72px);grid-template-columns:1fr min(42vw,325px);
+  grid-template-rows:repeat(4,minmax(38px,auto));column-gap:12px;row-gap:6px;min-height:var(--window)}
+ #overlay .gallery::before,#overlay .gallery>:is(img,canvas){grid-area:1/1/5/2;height:var(--window)}
+ #overlay .cast-state{grid-area:1/1/5/2}
+ #overlay .gallery :is(.cast-tabs,.cast-clips,.roster),#overlay .gallery>.btn{grid-column:2}
+ #overlay .gallery .cast-clips{width:100%}
+ #overlay .gallery .roster{gap:4px}
+ #overlay .gallery .roster button{width:min(5.1vw,40px)}
+ #overlay .gallery .cast-tabs{width:100%;gap:1px}
+ #overlay .gallery .cast-tabs button{min-height:33px;font-size:13px}
+}

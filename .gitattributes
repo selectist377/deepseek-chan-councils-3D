@@ -1,6 +1,10 @@
 * -text
 *.png binary
+*.webp binary
 *.jpg binary
 *.ico binary
 *.ogg binary
+*.mp3 binary
+*.mp4 binary
+*.pdf binary
 /index.html -diff linguist-generated=true

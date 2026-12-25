@@ -30,7 +30,7 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
   await click('audio',null,'header');await click('manual',null,'header');
   const chapters=await p.evaluate(()=>[...DEEPSEA_TOUR,...Object.entries(DEEPSEA_MANUAL_RULES).map(([key,shots])=>({key,shots}))]);
   const names=new Set();
-  assert.equal(chapters.length,47);
+  assert.equal(chapters.length,49);
   for(const {key,shots} of chapters){
    if(key.startsWith('tour:'))await click('manual',key,'.album-tabs');
    else await p.evaluate(key=>DeepseaApp.route('@help',key),key);
@@ -45,16 +45,26 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
    }
    if(key==='tour:start'){await photo('manual');await zoom(false)}
    if(key==='mode:night')await photo('chapter');
+    if(key==='mode:pursuit'){assert.equal(shots.length,10);await photo('pursuit');await click('hyJump','finish');
+     await p.locator('[data-plate="rule-mode-pursuit-10"]').waitFor();await click('hyJump','rules');assert.match(await p.locator('#hy-rule-text').innerText(),/详细规则/)}
+    if(key==='mode:harmony'){
+     assert.equal(shots.length,11);await click('hyJump','finish');
+     await p.locator('[data-plate="rule-mode-harmony-9"]').waitFor();
+     await click('hyJump','rules');assert.match(await p.locator('#hy-rule-text').innerText(),/详细规则/);
+    }
    await layout(key);
   }
-  assert.equal(names.size,107);
-  await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),41);
+  assert.equal(names.size,133);
+  await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),43);
   await click('help','mode:guess');await p.locator('#chapter').selectOption('classic');await click('close');
   for(const [width,height] of [[320,660],[390,844],[768,1024],[844,390],[1366,880]]){
    await p.setViewportSize({width,height});await layout('首页'+width);
    await click('manual',null,'header');await layout('手册'+width);await zoom(width<900);
    if(width===390)await photo('phone-guide');
    await click('manual','tour:settings','.album-tabs');await layout('手册设置'+width);await click('close');
+   await p.evaluate(()=>DeepseaApp.route('@help','mode:harmony'));await layout('合韵手册'+width);
+   await click('hyJump','finish');await p.waitForFunction(()=>{const r=document.querySelector('[data-plate="rule-mode-harmony-9"]').getBoundingClientRect();return r.y>0&&r.y<innerHeight*.8});
+   await click('close');
    await click('music',null,'header');await layout('音乐'+width);if(width===390||width===1366)await photo('music-'+width);
    assert.equal(await p.locator('.track-grid .btn').count(),6);await click('close');
    await p.evaluate(()=>DeepseaApp.route('@talk','deepseek'));await layout('剧情'+width);
@@ -65,6 +75,6 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
   const font=await p.evaluate(()=>[...new Set([...document.querySelectorAll('button, p, .tide-bio b, .menu-dock button, .verse, header, footer')].map(e=>getComputedStyle(e).fontFamily))]);
   console.log('字体',font);
   assert(font.length===1);
-  assert.deepEqual(errors,[]);console.log('PASS 全部 107 张解码、47 组标题与图号、原图缩放返回、5 种视口、剧情选项、配乐与设置');
+  assert.deepEqual(errors,[]);console.log('PASS 全部 133 张解码、49 组标题与图号、原图缩放返回、5 种视口、剧情选项、配乐与设置');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

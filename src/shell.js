@@ -1,20 +1,27 @@
 'use strict';
-// The standalone build embeds original PNG bytes only once, even when a portrait
+// The standalone build embeds each full-size portrait only once, even when it
 // appears simultaneously on the table, in the header and in the gallery.
 const pictures = new Map();
 function art(id){
   if(window.DEEPSEA_MEDIA)return window.DEEPSEA_MEDIA.art[id];
   if(pictures.has(id))return pictures.get(id);
-  const text=document.getElementById('art-'+id).textContent.trim();
+  const node=document.getElementById('art-'+id),text=node.textContent.trim();
   let src;
   if(typeof URL.createObjectURL==='function'){
     const bytes=atob(text), buffer=new Uint8Array(bytes.length);
     for(let i=0;i<bytes.length;i++)buffer[i]=bytes.charCodeAt(i);
-    src=URL.createObjectURL(new Blob([buffer],{type:'image/png'}));
-  }else src='data:image/png;base64,'+text;
+    src=URL.createObjectURL(new Blob([buffer],{type:node.type}));
+  }else src='data:'+node.type+';base64,'+text;
   pictures.set(id,src);return src;
 }
-function mountImages(where){for(const x of where.querySelectorAll('img[data-art]:not([src])'))x.src=art(x.dataset.art)}
+function mountImages(where){
+  CourtArt.mount(where);
+  for(const img of where.querySelectorAll('img[data-art]:not([src])')){
+    if(window.DeepseaPortraits)DeepseaPortraits.mount(img);
+    else img.src=art(img.dataset.art);
+  }
+  window.DeepseaPortraits?.sync();
+}
 function downloadText(name,text,type='text/plain;charset=utf-8'){
   const blob=new Blob([text],{type});
   if(window.DeepseaFiles?.saveExport){const reader=new FileReader();reader.onload=()=>window.DeepseaFiles.saveExport(name,String(reader.result).split(',')[1]);reader.onerror=()=>say('文件导出失败，请重试');reader.readAsDataURL(blob);return}
@@ -65,9 +72,9 @@ let persistent=true;
 const readKey=k=>{try{if(!persistent)return sessionStore.has(k)?JSON.parse(sessionStore.get(k)):null;const raw=localStorage.getItem(KEY+k);sessionStore.set(k,raw);return JSON.parse(raw)}catch{persistent=false;try{return JSON.parse(sessionStore.get(k)||'null')}catch{return null}}};
 function store(k,v){const raw=v==null?null:JSON.stringify(v);sessionStore.set(k,raw);try{if(!persistent)return false;if(raw===null)localStorage.removeItem(KEY+k);else localStorage.setItem(KEY+k,raw);return true}catch{persistent=false;return false}}
 store('probe',true);store('probe',null);
-const modeList=['night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','banquet','heart'];
-const themes=['终极追问','基础牌桌','信念对决','策略棋盘','四人组队','攻守裁判','多人筹码','多人竞猜','单人竞猜','反思手记','盲手荒宴','双人夜话'];
-const symbols=['☾','♥','♠','◇','♣','⚖','♦','◎','☆','✎','◈','♡'];
+const modeList=['night','classic','duel','orbit','team','referee','salon','guess','solo','mirror','banquet','heart','harmony','pursuit'];
+const themes=['终极追问','基础牌桌','信念对决','策略棋盘','四人组队','攻守裁判','多人筹码','多人竞猜','单人竞猜','反思手记','盲手荒宴','双人夜话','密议合奏','合力讨伐'];
+const symbols=['☾','♥','♠','◇','♣','⚖','♦','◎','☆','✎','◈','♡','♫','♛'];
 const prefs=readKey('prefs')||{};
 let host=cast[prefs.host]?+prefs.host:0, audio=prefs.audio!==false,music=false;
 let saved=readKey('save'), game=null, screen='home', chosen='night', covered=false, panel='', pending=null, lastFocus=null;
@@ -92,9 +99,18 @@ function sound(type='pick'){
 }
 function save(){if(!game)return;saved=game;if(!store('save',game))for(const el of document.querySelectorAll('[data-save]'))el.textContent='仅本页暂存'}
 function audioButtons(){return `${btn(audio?'♪ 音效':'音效关','@audio','','small quiet')}${btn(music?'♫ 配乐中':'♫ 配乐','@music','','small quiet')}`}
-function header(){return `<header><button type="button" class="brand" data-a="@home"><img data-art="whale-logo" alt=""><span>对议牌 <small>COUNCILS</small></span></button><nav>${audioButtons()}${screen==='home'?btn('图示手册','@manual','','small'):btn('玩法手册','@help',game?.id||(screen==='setup'?chosen:'guide'),'small')}${game?btn('牌局菜单','@menu','','small'):btn(screen==='home'?'我的存档':'返回大厅',screen==='home'?'@saves':'@home','','small')}</nav></header>`}
+function header(){return `<header><button type="button" class="brand" data-a="@home"><img data-art="whale-logo" alt=""><span data-en="Councils|Whale Lantern Inn">对议牌 <small>COUNCILS</small></span></button><nav>${screen==='home'&&window.DeepseaLang?`<button type="button" class="btn small quiet lang-switch" data-a="@setlang" data-v="${DeepseaLang.lang==='en'?'zh':'en'}" translate="no" title="语言 / Language">${DeepseaLang.lang==='en'?'中文':'EN'}</button>`:''}${audioButtons()}${screen==='home'?btn('图示手册','@manual','','small'):btn('玩法手册','@help',game?.id||(screen==='setup'?chosen:'guide'),'small')}${game?btn('牌局菜单','@menu','','small'):btn(screen==='home'?'我的存档':'返回大厅',screen==='home'?'@saves':'@home','','small')}</nav></header>`}
 function artPanel(k,cls=''){
-  const [id,label]=cast[k];return `<button type="button" data-a="@gallery" data-v="${k}" class="figure ${cls} art-${id}" aria-label="查看 ${label} 完整立绘"><img data-art="${id}" alt="${label}" draggable="false"></button>`;
+  const [id,label]=cast[k];
+  // 只读公开阶段，不根据对方手牌、换牌或即将作出的选择触发表情。
+  let pose='idle',cue=screen;
+  if(game){
+    const reveal=game.over||['result','reveal','done','battle','toast','gift','settle','roundEnd'].includes(game.phase);
+    pose=game.cfg.humans>1?'table':reveal?'smile':'guess';
+    cue='round-'+Number(game.r||0)+'-'+pose;
+  }
+  const hint=!game&&screen==='home'?'<span class="cast-hint" aria-hidden="true">✦　互动立绘</span>':'';
+  return `<button type="button" data-a="@gallery" data-v="${k}" data-pose="${pose}" data-cue="${cue}" class="figure ${cls} art-${id}" aria-label="查看 ${label} 完整立绘与表情"><img data-art="${id}" alt="${label}" draggable="false">${hint}</button>`;
 }
 function roster(k,a='@host'){
   return `<div class="roster" role="group" aria-label="切换议席">${cast.map((c,i)=>`<button type="button" data-a="${a}" data-v="${i}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${i===k}">${avatar(i)}</button>`).join('')}</div>`;
@@ -112,10 +128,10 @@ function hero(){
    ${roster(host)}
   </div>`;
 }
-function seatCount(m){return m.solo?'单人闯关':m.max===1?'单人':(m.min===m.max?m.min:m.min+'–'+m.max)+' 席'}
+function seatCount(m){return m.sizes?m.min+'–'+m.max+' 席 · 偶数':m.solo?'单人闯关':m.max===1?'单人':(m.min===m.max?m.min:m.min+'–'+m.max)+' 席'}
 function titleOf(s){return MODES[s.id].title+(s.id==='night'?' · 第 '+s.night+' 幕':'')+' · 第 '+s.r+' 轮'}
 function home(){
-  return `<div class="landing"><div class="intro"><div class="eyebrow"><i></i> COUNCILS</div><h1>对议<span>牌</span></h1><p class="verse">从三杯潮饮里挑一杯。<br>留给自己，还是递给对面的人？</p><div class="launchers">${saved&&!saved.over?btn(`继续上局 <small>${titleOf(saved)}</small>`,'@resume','','continue'):''}${btn('启程终极追问 <span>→</span>','@rush','night','primary start')}${btn('选择玩法 <span>12</span>','@modes','','start')}${btn('经典对议','@setup','classic','quiet')}${btn('第一次玩','@help','guide','quiet')}</div></div><div id="hero">${hero()}</div></div>
+  return `<div class="landing"><div class="intro"><div class="eyebrow"><i></i> COUNCILS</div><h1>对议<span>牌</span></h1><p class="verse">从三杯潮饮里挑一杯。<br>留给自己，还是递给对面的人？</p><div class="launchers">${saved&&!saved.over?btn(`继续上局 <small>${titleOf(saved)}</small>`,'@resume','','continue'):''}${btn('启程终极追问 <span>→</span>','@rush','night','primary start')}${btn('选择玩法 <span>'+modeList.length+'</span>','@modes','','start')}${btn('经典对议','@setup','classic','quiet')}${btn('第一次玩','@help','guide','quiet')}</div></div><div id="hero">${hero()}</div></div>
     <section id="modes"><div class="section-head"><h2>今夜开哪一桌？</h2><small>可与电脑对局 · 多人同屏轮流操作</small></div><div class="mode-grid">${modeList.map((id,i)=>{const m=MODES[id];return `<button type="button" data-a="@setup" data-v="${id}" class="mode-tile tone${i%4}"><span class="tile-head"><i>${symbols[i]}</i>${themes[i]}<small>${seatCount(m)}</small></span><b>${m.title} <span>↗</span></b><span>${m.tagline}</span></button>`}).join('')}</div></section>
     <footer><span>对议牌　·　离线版 2.0</span>${btn('规则原稿 · 25 份','@help','notes','quiet small')}${btn('制作与署名','@help','credit','quiet small')}</footer>${persistent?'':'<p class="warn">浏览器未开放本地存储。关闭页面后进度会丢失。</p>'}`;
 }
@@ -123,8 +139,8 @@ function options(a,v){return a.map(([k,label])=>`<option value="${k}" ${k===v?'s
 function numbers(lo,hi,v,unit){return options(Array.from({length:hi-lo+1},(_,i)=>[lo+i,lo+i+unit]),v)}
 function setup(id){
   const m=MODES[id],max=m.solo?1:m.seats;
-  return `<section class="prepare"><aside id="setup-host">${hero()}</aside><form id="config" class="panel stack"><div class="section-head"><div><small class="gold">${themes[modeList.indexOf(id)]}　／　${seatCount(m)}</small><h2>${m.title}</h2></div><div class="row">${btn('设置','@settings','','small')}${btn('看规则','@help',id,'small')}</div></div><p class="muted">${m.tagline}</p>${m.onlineEntry?.()||''}<div class="fields">
-    ${m.min<m.max?`<label><span class="field-tip">${term('总席数','seats')}</span><select name="n">${numbers(m.min,m.max,m.seats,' 席')}</select></label>`:''}
+  return `<section class="prepare"><aside id="setup-host">${hero()}</aside><form id="config" class="panel stack"><div class="section-head"><div><small class="gold">${themes[modeList.indexOf(id)]}　／　${seatCount(m)}</small><h2>${m.title}</h2></div><div class="row">${btn('设置','@settings','','small')}${btn('看规则','@help',id,'small')}</div></div><p class="muted">${m.tagline}</p>${window.RoundTable?.setup(id)||''}${m.onlineEntry?.()||''}<div class="fields">
+    ${m.min<m.max?`<label><span class="field-tip">${term('总席数','seats')}</span><select name="n">${m.sizes?options(m.sizes.map(n=>[n,n+' 席']),m.seats):numbers(m.min,m.max,m.seats,' 席')}</select></label>`:''}
     ${max>1?`<label><span class="field-tip">${term('本机真人','humans')}</span><select name="humans">${numbers(1,max,m.humans||1,' 人')}</select></label>`:''}
     ${m.max>1?`<label id="level"><span class="field-tip">${term('电脑难度','difficulty')}</span><select name="level">${options([[0,'休闲'],[1,'标准'],[2,'深思']],1)}</select><small class="diff-tip" id="level-desc"></small></label>`:''}
     ${m.rounds?`<label><span class="field-tip">${term(id==='night'?'每幕轮数':'轮数上限','rounds')}</span><input type="number" required name="rounds" min="1" max="${id==='mirror'?6:99}" value="${m.rounds}"></label>`:''}${m.options||''}</div>
@@ -152,15 +168,15 @@ function drawTable(){
   const handoff=`<div class="curtain panel stack"><span class="seal">${s.turn+1}</span><h2>请交给 ${who(s,s.turn)}</h2>${task?`<b class="heart-next">${s.turn===s.red?'红':'黑'}方 · ${task}</b>`:''}<p>本席的手牌和选择已隐藏。<br>请其他人移开视线后再继续。</p>${s.until?'<p>共享计时中 <b id="clock"></b></p>':''}${btn('我是 '+who(s,s.turn)+'，查看牌桌','@ready','','primary')}${btn('返回大厅','@home','','quiet')}</div>`;
   const end=s.over?`<div class="panel stack endcap"><div class="eyebrow">✦　终局　✦</div><h2>${esc(s.over.headline)}</h2><p>${esc(s.over.detail)}</p><div class="row">${btn('同规则再来','@again','','primary')}${btn('换玩法','@modes')}${btn('回大厅','@home')}</div></div>`:'';
   return `<section class="table-top"><b>${s.cfg.fast?'快速对局':m.title}${s.id==='night'?'　'+['','第一幕','第二幕','第三幕'][s.night]:''}</b><strong>第 ${s.r}${s.cfg.rounds?' / '+s.cfg.rounds:''} 轮</strong><span>${s.over?'已结算':s.turn<0||talk?'全席公开':who(s,s.turn)+' · 行动'}</span>${btn('保存','@quicksave','','small top-save')}${btn('存档','@saves','','small')}${btn('记录','@log','','small')}${s.cfg.humans>1&&!s.over&&!covered&&s.turn>=0&&!talk?btn('遮牌','@cover','','small'):''}</section>
-  ${covered?handoff:`<section class="arena ${s.id==='orbit'?'chess':''}"><aside class="companion">${artPanel(k)}<div class="quote"><b>${cast[k][1]}${['classic','duel','night'].includes(s.id)&&s.cfg.humans===1?`<small class="style-tag">${playStyles[k].name}</small>`:''}</b><p>${esc(s.over?'今晚的每一手，都记在这本记录里。':(s.cfg.fast&&s.phase==='commit'?(s.r===1?cast[k][3]:s.speech):s.feedback||s.speech||cast[k][3]))}</p></div></aside><div class="play stack">${end}${m.view(s)}<small data-save>${persistent?'进度已保存在本机':'仅本页暂存'}　·　${s.cfg.humans} 位真人${s.cfg.n>s.cfg.humans?' + '+(s.cfg.n-s.cfg.humans)+' 个电脑席位':''}</small></div></section>`}`;
+  ${covered?handoff:`<section class="arena ${s.id==='orbit'?'chess':''}">${window.RoundTable?.enabled?'':`<aside class="companion">${artPanel(k)}<div class="quote"><b>${cast[k][1]}${['classic','duel','night'].includes(s.id)&&s.cfg.humans===1?`<small class="style-tag">${playStyles[k].name}</small>`:''}</b><p>${esc(s.over?'今晚的每一手，都记在这本记录里。':(s.cfg.fast&&s.phase==='commit'?(s.r===1?cast[k][3]:s.speech):s.feedback||s.speech||cast[k][3]))}</p></div></aside>`}<div class="play stack">${end}${m.view(s)}<small data-save>${persistent?'进度已保存在本机':'仅本页暂存'}　·　${s.cfg.humans} 位真人${s.cfg.n>s.cfg.humans?' + '+(s.cfg.n-s.cfg.humans)+' 个电脑席位':''}</small></div></section>`}`;
 }
 function render(top=false){
   const pool=root.querySelector('.smallpool')?.scrollTop||0;
   root.className=screen;root.innerHTML=header()+(game?drawTable():screen==='setup'?setup(chosen):home());mountImages(root);
   if(screen==='setup')seatsInfo();
-  if(top)window.scrollTo(0,0);else if(pool&&root.querySelector('.smallpool'))root.querySelector('.smallpool').scrollTop=pool;
+  if(top)(window.InnDisplay||window).scrollTo(0,0);else if(pool&&root.querySelector('.smallpool'))root.querySelector('.smallpool').scrollTop=pool;
 }
-function closePanel(){if(!panel)return;overlay.hidden=true;overlay.replaceChildren();root.inert=false;document.body.classList.remove('open');panel='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null}
+function closePanel(){if(!panel)return;overlay.hidden=true;overlay.replaceChildren();root.inert=false;document.body.classList.remove('open');panel='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;window.DeepseaPortraits?.sync()}
 function show(id,title,body,cls=''){
   if(!panel)lastFocus=document.activeElement;panel=id;overlay.hidden=false;root.inert=true;document.body.classList.add('open');
   overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="panel-title" class="modal ${cls}"><div class="section-head"><h2 id="panel-title">${esc(title)}</h2>${btn('关闭 ×','@close','','small')}</div><div class="modal-body">${body}</div></section>`;
@@ -170,12 +186,26 @@ function help(id){
   const pages=[['guide','快速上手'],...modeList.map(x=>[x,MODES[x].title]),['changes','补充约定'],['notes','原稿 25 份'],['credit','制作与署名']];
   const guide=`<h3>先打一次经典对议</h3><p>你先执红。选 1–2 张手牌，再点「扣牌」。双方一起亮牌，红牌放一组，黑牌放一组，分别求平均并向上取整。红色均点更高，执红的人就得分。下一轮交换阵营。</p><div class="lesson">${cards([8,26,35])}<p>你出 ♥9 和 ♠A，对面出 ♠10。红方 9 点，黑方 (1 + 10) ÷ 2 向上取整为 6。你赢了。出对面的低牌，也是一种进攻。</p></div><p>经典模式只有一种颜色时该色胜，奇数张王翻转胜负，平局各得 1 分。「倾心夜」另有单色例外。单局详情可在各模式页查阅。</p><h3>终极追问怎么玩</h3><p>点「启程终极追问」直接入座。选一杯，花知识试味后可改选。把暗流交给对席，回甘和灵光留给自己。赢牌后选择扣减对方信念、补充自己的信念或限制下轮伤害。守住终极追问即可通关。</p><h3>同机多人</h3><p>在开局页调高真人数。按座次传递设备，看到自己的席号再揭开遮罩。共用一份本地存档，计时不会因离席暂停。遮罩用于避免旁观，存档未加密。</p>${game?'':btn('设置经典对议','@setup','classic','primary')}`;
   const changes=`<h3>草稿未定处的实现约定</h3><p>所有模式使用独立洗牌。指定轮数为上限，达成特殊终局可提前结束。经典、针锋相对和终极追问均可叠加扩展，连辩第二手独立裁定，牌注只随第一手。临时盾对下轮每次伤害生效。投资的恢复次数只在取牌后扣减。</p><p>共联与连接合为一项。执行方针可每轮随机，也可固定一项练习。多人按牌组和人数选用可执行的方针。明察若已无新牌，允许重示。终极追问的潮饮与纪念品是独立闯关规则。</p><p>四人组队每次队伍得分均分到两席。裁判的牌仅用于独立裁定。旋驻言棋的车、相不能越子。竞猜王不翻转，无人命中留池。单人回洗有原稿与仅不足时两种选项。筹码不足下轮最低投入时提前结算。群席全员同差且翻王时无人分池。</p><p>更多细节请切换到各模式手册，可在「原稿」逐份对照。</p>`;
-  const credit=`<h3>对议牌 · 2.0</h3><p>原项目与七席原始立绘来自 <a href="https://selectist377.github.io/deepseek-chan-councils/" target="_blank" rel="noopener noreferrer">selectist377 的《对议牌》4.5</a>。七席为 DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok。人物形象及鲸鱼标志的权利归原作者所有。</p><p>牌规依据项目 4.5.2 规则及《未完成规则》25 份原稿。此版独立编写十二种对局、终极追问三幕、十三间 Three.js 三维厅室、剧情物品、教程界面与六首合成配乐。${window.DEEPSEA_MEDIA?'站点按需载入立绘、手册和配乐，存档只保存在本机浏览器。':'所有图片及规则内置，仅打开上方项目链接时需要网络。'}</p>`;
-  const notes=id==='notes'?`<p>保留重复版本，方便按原文件名查阅。</p>`+DRAFTS.map(([path,t],i)=>`<details><summary>${i+1}. ${esc(path)}</summary><p class="draft">${esc(t)}</p></details>`).join(''):'';
+  const credit=`<h3>对议牌 · 作者声明</h3><p><b>玩法</b>　本作玩法由作者原创，欢迎自由借鉴，也允许直接使用。此许可仅限玩法，不包含音乐、立绘、文案或其他素材。</p><p><b>音乐</b>　《圣诞轻响》《星冕》《月下追击》《谐谑曲》《追忆》《逻辑的重量》均为 AI 生成音乐，禁止商用。</p><h3>原作与制作</h3><p>原项目与七席原始立绘来自 <a href="https://selectist377.github.io/deepseek-chan-councils/" target="_blank" rel="noopener noreferrer">selectist377 的《对议牌》4.5</a>。七席为 DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok。人物形象及鲸鱼标志的权利归原作者所有。</p><p>牌规依据项目 4.5.2 规则及《未完成规则》25 份原稿。此版独立编写十四种对局、终极追问三幕、十五间 Three.js 三维厅室、剧情物品、教程界面与六首酒馆原声，另收录《圣诞轻响》专辑六曲。${window.DEEPSEA_MEDIA?'站点按需载入立绘、手册和配乐，存档只保存在本机浏览器。':'所有图片及规则内置，仅打开上方项目链接时需要网络。'}</p>`;
+  const notes=id==='notes'?`<p>保留重复版本，方便按原文件名查阅。</p>`+DRAFTS.map(([path,t],i)=>`<details translate="no"><summary>${i+1}. ${esc(path)}</summary><p class="draft">${esc(t)}</p></details>`).join(''):'';
   show('help','玩法手册',`<label class="lookup">章节<select id="chapter">${options(pages,id)}</select></label><article>${MODES[id]?.help||({changes,credit,notes})[id]||guide}</article>`,'manual');
 }
-function gallery(k){const [id,label,tag]=cast[k];show('gallery',`${label} · ${tag}`,`<div class="gallery"><img data-art="${id}" alt="${label} 完整立绘">${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}</div>`,'artbook')}
-function choose(k){host=k;remember();const el=document.getElementById(screen==='setup'?'setup-host':'hero');if(el){el.innerHTML=hero();mountImages(el);seatsInfo()}}
+function gallery(k){
+  const [id,label,tag]=cast[k];
+  const controls=[['idle','待机'],['guess','猜牌'],['smile','笑眼'],['original','原画']];
+  const previous=overlay.querySelector('.gallery')?.dataset.pose;
+  const clips=[['hello','招呼'],['love','心动'],['shy','害羞'],['angry','生气'],['bravo','喝彩'],['idea','灵光'],['nap','打盹'],['dance','摇摆'],['play','出牌'],['cake','蛋糕'],['duck','小黄鸭'],['tomato','番茄'],['egg','鸡蛋'],['glass','泼水']];
+  const pose=[...controls,...clips].some(x=>x[0]===previous)?previous:'idle';
+  const [tabs,strip]=[controls,clips].map(list=>list.map(([key,title])=>`<button type="button" data-a="@pose" data-v="${key}" aria-pressed="${key===pose}">${title}</button>`).join(''));
+  show('gallery',`${label} · ${tag}`,`<div class="gallery" data-pose="${pose}" data-cue="preview">
+    <img data-art="${id}" alt="${label} 完整立绘" draggable="false">
+    <p class="cast-state" role="status" hidden></p>
+    <div class="cast-tabs" role="group" aria-label="选择立绘动作">${tabs}</div>
+    <div class="cast-clips" role="group" aria-label="选择表情动图">${strip}</div>
+    ${roster(k,'@gallery')}${game?'':btn('选用 '+label,'@choose',k,'primary')}
+  </div>`,'artbook');
+}
+function choose(k){host=k;window.RoundTable?.syncHost();remember();const el=document.getElementById(screen==='setup'?'setup-host':'hero');if(el){el.innerHTML=hero();mountImages(el);seatsInfo()}}
 function start(id,cfg,force=false){
   if(saved&&!force&&(!saved.over||saved.id==='mirror')){pending={id,cfg};show('replace','替换当前存档？',`<div class="stack"><p>${titleOf(saved)}。开新局会覆盖这份存档。${saved.id==='mirror'?'请先保存需要的手记。':''}</p><div class="row">${btn('返回','@close')}${btn('覆盖并开始','@replace','','danger')}</div></div>`);return}
   closePanel();pending=null;game=make(id,cfg);screen='play';sound('glass');step(-2,true);
@@ -185,7 +215,7 @@ function step(former,top=false,wasTalk=false){
   covered=!s.over&&s.cfg.humans>1&&s.turn>=0&&s.phase!=='talk'&&(former!==s.turn||wasTalk);
   save();render(top||covered||!!s.over);if(s.until)MODES[s.id].tick(s);
 }
-function expire(){if(!game||!MODES[game.id].tick?.(game))return false;closePanel();step(-2,true);say('时间到，未提交的席位按放弃处理');return true}
+function expire(){if(!game||!MODES[game.id].tick?.(game))return false;closePanel();step(-2,true);say(game.id==='harmony'?'本阶段已到时，未提交席位按默认选择处理。':'时间到，未提交的席位按放弃处理');return true}
 function goHome(modes=false){if(game)save();closePanel();game=null;covered=false;screen='home';render(true);if(modes)document.getElementById('modes').scrollIntoView({block:'start'})}
 function manage(){show('saves','我的存档',`<div class="stack"><p>${saved?titleOf(saved)+(saved.over?' · 已结束':' · 进行中'):'还没有本机存档'}</p>${saved?`<div class="row">${btn(saved.over?'查看结算':'继续上局','@resume','','primary')}${btn('删除存档','@erase','','danger')}</div>`:''}<p class="hint">${persistent?'此浏览器保留最近一局，其他浏览器或移动文件后可能无法读取。':'当前环境禁止本地存储，关闭网页后存档丢失。'}存档含未公开的牌和反思手记，请勿将设备交给不信任的人。</p></div>`)}
 function route(a,v){
@@ -196,7 +226,8 @@ function route(a,v){
     case '@erase':return show('erase','删除本局和手记？',`<p>删除后无法继续这局。</p><div class="row">${btn('保留','@close')}${btn('确认删除','@delete','','danger')}</div>`);
     case '@delete':saved=null;store('save',null);goHome();return say(persistent?'本局已删除':'已清除本页记录，浏览器存储不可用');
     case '@host':return choose(+v);case '@choose':closePanel();return choose(+v);
-    case '@gallery':return gallery(+v);case '@help':return help(v);case '@close':return closePanel();
+    case '@gallery':return gallery(+v);case '@pose':return window.DeepseaPortraits?.preview(v);case '@posePlay':return window.DeepseaPortraits?.replay();
+    case '@help':return help(v);case '@close':return closePanel();
     case '@setup':closePanel();if(game)save();game=null;chosen=v;screen='setup';return render(true);
     case '@rush':return start(v,{cast:host,level:0,opt:{base:'plain',return:'1',target:'30'}});
     case '@replace':return start(pending.id,pending.cfg,true);
@@ -220,7 +251,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   if(e.target===overlay){closePanel();return}const b=e.target.closest('[data-a]');if(!b||b.disabled||panel&&!overlay.contains(b))return;
   if(expire())return;const {a,v=''}=b.dataset;
-  if(a.startsWith('@')){if(a!=='@audio'&&a!=='@music')sound();return route(a,v)}
+  if(a.startsWith('@')){if(!['@audio','@music','@pianoNote','@pianoTune'].includes(a))sound();return route(a,v)}
   if(!game||covered||game.over&&a!=='download')return;
   const i=game.turn,phase=game.phase,r=game.r;
   if(!['select','card','draw','download'].includes(a))sound();MODES[game.id].act(game,a,v);

@@ -2,6 +2,22 @@
 
 沿用上游全局对象，以下调用用于本地调试。可在进入酒馆后使用。
 
+## 新增模块
+
+- `InnClock` 换算挂钟的时刻、角度与画面主题，`DeepseaWorld.setClock(分钟, 昼夜)` 更新大厅里的指针。
+- `InnPiano.mount(root, voice)` 接管琴键，`voice(频率)` 负责发声。`InnComics.books` 是漫游集脚本。
+- `DeepseaMusic` 增加 `seek(秒)`、`pause()`、`addLocal(files)`、`removeLocal(id)` 和 `library`。
+- `HarmonyTalk.answer(输入, 文字, 往来)` 生成合韵私信回复，输入只含该席自己和公开的信息。
+- `InnBrain` 是可选的 API 接入。`play(s, finish)` 在轮到电脑席时接管推进，返回假表示仍用同步的 `bot`。出牌先在牌局副本上逐键核对，每一键都须出现在该席当时的 `view` 里。新玩法只要遵守 `view` 不泄露别席手牌的约定，就能直接使用。
+- `RoundTable.speak(席位, 文字)`、`mood(席位, 表情)`、`toss(席位, 目标, 道具)` 让角色在 3D 牌桌上表演，没有 3D 牌桌时返回 `false`。
+
+## 围桌画面
+
+- 入口 `?view=3d#open-salon` 或开局面板内的「3D 对战」。`RoundTable.state` 为当前画布的诊断快照，包含厅室、席位数、取景、可见手牌数量、动图缓存、特写帧图大小和渲染统计。没有 3D 桌面时返回 `null`。
+- `RoundScene.layout(seats, viewer)` 排列席位，`viewer=-1` 表示观战。`RoundTable` 从已允许显示的界面读取牌面、选中状态、杯子和棋格，代理点击原按钮。暗牌和牌背使用同一张不含点数的纹理。动画不调用规则的随机数接口。
+- 玩家与观战链接可附加 `.rt-<厅室 ID>`。ID 只取 `DeepseaWorld.SCENES` 已有的键。移除布景后仍须完整通过原有邀请校验，观众链接不附带玩家密钥。设备上的 `prefer3d` 只影响本机恢复。房间协议与裁判无须升级。
+- `RoundSocial.message` 把三类动作转换为可读的预设短句，`decode` 核验发送者席位、对象和完整短句。只处理玩家的新消息，观战者发同样文字不会触发动效。其他客户端可按普通聊天展示。
+
 ```js
 DeepseaWorld.goZone('west') // 可用 main、west、east
 DeepseaWorld.visit('cat') // 也接受七位角色的 ID 或 music、bar、fire、glass、light
@@ -73,11 +89,36 @@ MODES.id = {
 | `@saves`/`@slot`/`@slotplay`/`@slotnew`/`@slotname`/`@slotrename`/`@slotclear`/`@slotdelete` | 存档管理：切换当前槽、直接读取并继续某槽、切到该槽回首页新建、改名、清空确认 |
 | `@export`/`@import`/`@importconfirm` | 导出全部航程 JSON、选择/确认导入备份 |
 | `@journal`/`@ending`/`@talk`/`@reply`/`@interact` | 航海手记、结局、人物对话与场景交互 |
+| `@gallery` / `@pose` | 打开议席立绘册，切换 `idle`、`guess`、`smile`、`original` |
+| `@portraitMode` | 角色动画偏好 `auto`、`lite`、`still`，存放在本机 UI 设置中 |
 | `@music`/`@track`/`@stopmusic` | 酒馆留声机与曲目 |
 
 本地键前缀仍为 `whale.councils.v1.`：`deepsea.v2` 存 2.0 元信息与四份航程档案（含 `spots`），牌局在 `slot.0`…`slot.3`，`ui` 单独保存显示偏好（不随航程导入导出）。旧 `save` 键只迁移一次。位置移动写入 `profile.world`/`profile.spots`，经 1.5 秒节流落盘；`pagehide` 与 `visibilitychange(hidden)` 立即持久化。JSON 备份 `type=deepsea-councils-save`、`version=2`，包含四份档案与当前槽位；导入检查完整牌局、数值、牌号与渲染兼容性后，等待覆盖确认。
 
 `downloadText(name,text,mime)` 在普通浏览器使用 Blob 下载，在 Android 启动器中以 UTF-8 base64 调用 `window.DeepseaFiles.saveExport`，系统文件面板负责选择保存路径。原生接口只接收备份 JSON 与反思手记两个固定文件名。
+
+## 好友房与本地偏好
+
+`#open-classic` 等 `#open-模式编号` 链接打开指定设置页，`#court` 展示 Grok 双王牌。本地偏好 `councils.pad.1` 保存归一化摇杆位置和直径，`councils.faces.1` 保存牌面样式。剧情阅读位置跟随航程档案的 `storyBookmarks`。
+
+云房倾心夜保留第 2 版邀请。其余模式使用第 3 版，玩家邀请包含模式、房号和随机入座密钥，观战链接只含模式和房号。地址栏的 `#table=` 依赖本机席位凭据。分享时请用房间内的按钮。两种房间都在 `rooms/authority.js` 校验身份，`rooms/modes.js` 负责规则、回合和各席投影。`src/room-view.js` 只接受允许的标签和对局操作。
+
+临时房使用 `?room=4` 加版本 4 的邀请片段。`#heart=4` 和 `#play=4` 包含房主公钥、随机房号和入座密钥。`#watch=4` 只带玩法、随机房号和房主公钥。浏览器用 `#table=` 恢复本席，不将房主私钥或席位凭据写进分享地址。云房凭据与临时房凭据不互换。
+
+网页构建器从 `tools/build-rooms.cjs` 取出云房同源的规则和鉴权逻辑，只有临时房主启动本地裁定。房主原浏览器在房间记录中保存完整快照，最长两小时，结束后清理。访客不持有整桌数据。临时房的公平性依赖房主设备。
+
+临时房按需加载本地 MQTT.js。房主监听两条 WSS 公共测试线路，访客优先尝试一条，超时再选另一条。主题只带房间摘要和来宾公钥。浏览器使用 Web Crypto 的 P-256 ECDH 与 AES-GCM，按来宾独立加密，用随机挑战和序号识别重连及重复请求。所有发布均禁用保留消息，退出或主动暂离时等候中转回执。房主本机随牌桌保存近期来宾的回信地址，便于刷新后立刻发出离场通知。恢复后重新验证请求，不复用旧连接的身份验证状态。公共中转可观察连接和流量，不能保证可用性。
+
+`src/social.js` 为本机和好友房提供聊天面板，`src/voices.js` 定义七位角色的接话和表情。聊天只同步文字或表情编号。私密问答、手记和牌面不作为接话输入。`npm run test:service` 检查入座、观战、重连、并发、房间边界和各模式结算。
+
+## 风华合韵
+
+`#open-harmony` 打开设置，加上 `?view=3d` 可直接选中 3D。`#hall-harmony` 和 `#guide-harmony` 分别直达合韵乐馆与图示手册。
+
+- `make('harmony', { n: 6, humans: 1, rounds: 6, opt: { minutes: '10', revealEvery: '3', variation: '0' } })`。总席数限 4、6、8、10、12。联机至少两位真人。限时可设 10、15、20 或 off，公布间隔 0 到 99，变奏索引 0 到 2，选项值为字符串。
+- `counsel → ballot（多人提案时） → commit → result / done`。本机沿用遮罩交接，房间支持全席同时提交。服务端按席位和阶段核对动作序号，迟到的重复提交不会覆盖新选择。多席玩家全部确认后才翻篇。
+- `MODES.harmony.viewFor(s, seat, true)` 产生席位画面。观众传 -1。只在终局公开全部身份。消息的 `to` 是从零开始的席位编号，缺省为公聊。响应中的 `mail` 只含与该席有关的消息，整局最多保留全桌最近 72 条私信。观众无此字段。
+- 本局最终胜席保存在 `winningSeats`。全员不扣次数是 `emptyCount`。旧的 `world-tour` 与 `allmodes` 键保持不变，按实际厅室列表与玩法列表取交集，不统计重复或已移除的项。
 
 ## 倾心夜
 

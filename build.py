@@ -7,7 +7,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-STAMP = (2026, 12, 22, 0, 0, 0)
+STAMP = (2026, 12, 23, 0, 0, 0)
 
 
 def digest(path):

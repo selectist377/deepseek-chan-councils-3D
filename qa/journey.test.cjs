@@ -2,14 +2,14 @@
 // 新手 User Journey 与升级功能回归：真实加载 dist/game.html，经 DOM 按钮与表单操作。
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 let jsdom;try{jsdom=require('jsdom')}catch{jsdom=require(process.env.JSDOM_PATH||'../../work5/testenv/node_modules/jsdom')}
-const {JSDOM,VirtualConsole,ResourceLoader}=jsdom;
-const html=fs.readFileSync(path.join(__dirname,'../dist/game.html'),'utf8');
+const {VirtualConsole,ResourceLoader}=jsdom;
+const openOffline=require('./dom-offline.cjs');
 const KEY='whale.councils.v1.';
 let env,groups=0;const errors=[],requests=[];
 class Offline extends ResourceLoader{fetch(url){requests.push(url);return null}}
 function load(seed={},options={}){
   const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e));
-  const dom=new JSDOM(html,{url:options.url||'https://offline.test/game.html',runScripts:'dangerously',resources:new Offline(),pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+  const dom=openOffline({url:options.url||'https://offline.test/game.html',runScripts:'dangerously',resources:new Offline(),pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
     w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
     w.URL.createObjectURL=()=> 'blob:offline';w.URL.revokeObjectURL=()=>{};
     const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){},setTargetAtTime(){}});
@@ -47,7 +47,7 @@ async function ok(label,fn){await fn();checkErrors();groups++;console.log('PASS 
       assert(dock.querySelector('[data-a="@settings"]').textContent.includes('游戏设置'));
       assert(dock.querySelector('[data-a="@journal"]').textContent.includes('航海手记'));
       assert(dock.querySelector('[data-a="@settings"] small').textContent.includes('主题'));
-      assert.equal(home.querySelectorAll('.mode-tile').length,12);
+      assert.equal(home.querySelectorAll('.mode-tile').length,14);
       assert(home.querySelector('.home-status').textContent.includes('存档 1'));
       assert(home.querySelector('.home-status').textContent.includes('自动保存已开启'));
       click('@settings');assert.equal(E('panel'),'settings');
@@ -202,20 +202,22 @@ async function ok(label,fn){await fn();checkErrors();groups++;console.log('PASS 
     });
 
     // 5. 设置持久化
-    await ok('设置偏好：主题/字号/动效即时生效，重载后保留，照明数据默认提亮',()=>{
+    await ok('设置偏好：主题/字号/动效/角色动画即时生效，重载后保留，照明数据默认提亮',()=>{
       reopen();
+      assert.equal(state().ui.portraits,'auto');
       assert.equal(D().body.dataset.theme,'bright');
       assert.equal(env.w.DeepseaWorld.theme,'bright');
       click('@settings');
       click('@settheme','warm');assert.equal(D().body.dataset.theme,'warm');assert.equal(env.w.DeepseaWorld.theme,'warm');
       click('@settheme','night');assert.equal(D().body.dataset.theme,'night');
       click('@settext','lg');assert(D().body.classList.contains('text-lg'));
+      click('@portraitMode','lite');assert.equal(state().ui.portraits,'lite');
       click('@setmotion','off');assert(D().body.classList.contains('no-motion'));
       assert.equal(E('panel'),'settings');
       click('@close');
-      assert.deepEqual(plain(JSON.parse(env.w.localStorage.getItem(KEY+'ui'))),{theme:'night',text:'lg',tips:true,motion:'off'});
+      assert.deepEqual(plain(JSON.parse(env.w.localStorage.getItem(KEY+'ui'))),{theme:'night',text:'lg',tips:true,motion:'off',portraits:'lite'});
       const snap=storage();reopen(snap);
-      assert.deepEqual(plain(state().ui),{theme:'night',text:'lg',tips:true,motionForce:true});
+      assert.deepEqual(plain(state().ui),{theme:'night',text:'lg',tips:true,motionForce:true,portraits:'lite'});
       assert.equal(D().body.dataset.theme,'night');assert(D().body.classList.contains('text-lg'));assert(D().body.classList.contains('no-motion'));
       assert.equal(env.w.DeepseaWorld.theme,'night');assert.equal(state().ui.theme,'night');
       const L=E('DeepseaWorld._test.LIGHTING');assert(L&&L.bright&&L.warm&&L.night);

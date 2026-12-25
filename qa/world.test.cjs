@@ -5,12 +5,25 @@ const ctx2d=new Proxy({}, {get:(o,k)=>o[k]||(()=>{}),set:(o,k,v)=>(o[k]=v,true)}
 const window={THREE,removeEventListener(){}};
 const document={createElement:()=>({width:0,height:0,getContext:()=>ctx2d})};
 const context=vm.createContext({window,document,console,Math,Float32Array,Map,Set,cancelAnimationFrame(){}});
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/world.js'),'utf8'),context);
+for(const file of ['pictures','world'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/'+file+'.js'),'utf8'),context);
 const W=window.DeepseaWorld,results=[],mapShapes=new Set();
-assert.equal(Object.keys(W.SCENES).length,13);
+assert.equal(Object.keys(W.SCENES).length,15);
+const art=window.InnGallery,titles=new Set();
+assert.deepEqual(Array.from(art.rooms),Object.keys(W.SCENES));
+assert.equal(art.record('invalid','main'),null);
 for(const [id,def] of Object.entries(W.SCENES)){
  const result=W._test.build(id),map=W.mapLayout(id);mapShapes.add(JSON.stringify([map.rooms,W._test.collisions]));
  assert.equal(map.rooms.length,3);assert.deepEqual(Array.from(map.rooms,x=>x.id),['main','west','east']);
+ const paintings=W._test.hotspots.filter(h=>h.type==='painting');
+ assert.deepEqual(Array.from(paintings,p=>p.zone),['main','west','east']);
+ for(const p of paintings){
+  const item=art.record(id,p.zone);
+  assert.equal(p.id,'art-'+p.zone);
+  assert(!titles.has(item.title)&&item.story.length>12,item.key);
+  titles.add(item.title);
+  W.setPainting(p.zone,true);
+  assert(!W._test.hit(p.zone==='main'?-4.34:p.zone==='west'?-13.45:13.45,p.z),item.key+' clear view');
+ }
  assert(W._test.actors.every(a=>a.mesh.geometry.type==='PlaneGeometry'&&a.mesh.material.toneMapped===false&&!a.body),id+' project illustration');
  for(const a of W._test.actors)a.mesh.traverse(o=>{
   if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite),id+' '+a.id+' finite body vertices');
@@ -18,7 +31,8 @@ for(const [id,def] of Object.entries(W.SCENES)){
  for(const a of W._test.actors)assert([...a.mesh.geometry.attributes.position.array].every(Number.isFinite));
  results.push({id,...result,layout:def.layout});
 }
-assert.equal(new Set(results.map(x=>W.SCENES[x.id].name)).size,13);
+assert.equal(new Set(results.map(x=>W.SCENES[x.id].name)).size,15);
+assert.equal(titles.size,45);
 assert(new Set(results.map(x=>x.faces)).size>=7,'Distinct furnishing geometry');assert(mapShapes.size>=8,'Scene-specific maps');
 W.dispose();
-console.log(JSON.stringify({scenes:results,checks:'13 scenes: finite geometry, seven unlit paper portraits with original aspect ratios, distinct furnishings, batched meshes, spawn/table/wall collisions. CPU scene construction only; no GPU render measured.'},null,2));
+console.log(JSON.stringify({scenes:results,checks:'14 scenes: finite geometry, seven unlit paper portraits with original aspect ratios, distinct furnishings, batched meshes, spawn/table/wall collisions. CPU scene construction only; no GPU render measured.'},null,2));
