@@ -25,7 +25,7 @@ const roomModes=(()=>{
     minutes:['10','15','20','off'],variation:['0','1','2'],
     boss:['ai','me','random'],faces:['on','off']
   };
-  const flags=['return','ask','show','link','again','invert','color','browse','gift','bet','invest','trial'];
+  const flags=['shift','declare','return','ask','show','link','again','invert','color','browse','gift','bet','invest','trial'];
   const within=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
   function config(c){
     if(!c||typeof c.mode!=='string'||!MODES[c.mode]||c.mode==='heart')return null;
@@ -46,7 +46,9 @@ const roomModes=(()=>{
     }
     const solo=m.solo||m.max===1||opt.trial;
     if(!within(humans,solo?1:2,solo?1:n))return null;
-    return {mode,n,humans,rounds:opt.base==='tide'?Math.min(rounds,16):rounds,level,cast:actor,opt};
+    if(!validAdapt(c))return null;
+    const arrangement=c.adapt?{adapt:true,lineup:c.lineup.slice()}:{};
+    return {mode,n,humans,rounds:opt.base==='tide'?Math.min(rounds,16):rounds,level,cast:actor,opt,...arrangement};
   }
   function start(cfg,match=1){
     const {mode,...options}=cfg;
@@ -60,12 +62,12 @@ const roomModes=(()=>{
       pump(s);table.step++;table.ready=[];
     }
   }
-  const labels={exchange:'交换',blind:'盲扣',adjust:'调整',guess:'预测',play:'议事',choose:'选牌',place:'落子',shift:'重构',commit:'扣牌',ask:'提问',answer:'回答',challenge:'质疑',battle:'选择行动',cups:'选杯',write:'记录想法',show:'明察'};
+  const labels={announce:'通名',recommit:'决定是否改扣',exchange:'交换',blind:'盲扣',adjust:'调整',guess:'预测',play:'议事',choose:'选牌',place:'落子',shift:'重构',commit:'扣牌',ask:'提问',answer:'回答',challenge:'质疑',battle:'选择行动',cups:'选杯',write:'记录想法',show:'明察'};
   // 等待者收到独立的公开桌面，只有入座者才可能附上本人的明手。
   function waiting(s,seat){
-    const own=seat>=0&&['classic','duel','team','referee','salon','orbit'].includes(s.id)&&s.h?.[seat]!=null;
+    const own=seat>=0&&['classic','duel','team','referee','salon','orbit','apparition'].includes(s.id)&&s.h?.[seat]!=null;
     const hand=own?(Array.isArray(s.h[seat])?s.h[seat]:[s.h[seat]]):[];
-    const roundInfo=`<p class="hint">${seat<0&&s.cfg.humans===1?'房主':esc(who(s,s.turn))} 正在${labels[s.phase]||'行动'} · ${seat<0?'只显示公开信息':'轮到你时会自动切换'}</p>`;
+    const roundInfo=`<p class="hint">${seat<0&&s.cfg.humans===1?'房主':esc(who(s,s.turn))} 正在${s.phase==='shift'&&s.courier?'移驾':labels[s.phase]||'行动'} · ${seat<0?'只显示公开信息':'轮到你时会自动切换'}</p>`;
     const board=Array.from({length:s.cfg.n},(_,i)=>{
       const chips=s.chips?.[i],score=s.score?.[i],hp=s.battle?s.hp?.[i]:null;
       const color=Number.isInteger(s.red)&&s.cfg.n===2?(s.red===i?' ♥ 红方':' ♠ 黑方'):'';
@@ -86,6 +88,7 @@ const roomModes=(()=>{
     }else if(s.id==='banquet'){
       visible+='<p>两席正在交换或盲扣，本轮揭示后可见。</p>';
     }
+    if(s.phase==='recommit'&&s.calls)visible+='<p>通名 · '+s.calls.map((x,k)=>esc(who(s,k))+' '+TableVariants.words(x.list)).join('　')+'</p>';
     return `<div class="panel stack">${s.turn>=0?roundInfo:''}${visible}${hand.length?'<h3>你的手牌</h3>'+cards(hand):''}</div>`;
   }
   // 能替指定席位落子的玩法支持同时密选，视图和权限都由玩法自己按席位裁剪。
@@ -104,7 +107,7 @@ const roomModes=(()=>{
       return waiting(s,seat);
     }
     // 复盘候选手牌、收回的牌、私密选牌记录不能经由结果面板发给观众。
-    const safe={...s,reviewHand:null,held:seat===0?s.held:[],preview:false,lines:seat<0?[]:s.lines};
+    const safe={...s,reviewHand:null,held:seat===0?s.held:[],preview:false,lines:seat<0&&s.id!=='apparition'?[]:s.lines};
     let html=MODES[s.id].view(safe);
     // 公共阶段只允许在下方确认。旋移前预览由玩家自己切换。
     return html.replace(/<button\b[^>]*data-a="(?:next|preview)"[^>]*>[\s\S]*?<\/button>/g,'')
@@ -116,6 +119,7 @@ const roomModes=(()=>{
   function project(room,seat){
     const {cfg,table}=room;
     const view={mode:cfg.mode,n:cfg.n,humans:cfg.humans,cast:cfg.cast,joined:room.players.length,rounds:cfg.rounds};
+    if(cfg.adapt){view.adapt=true;view.lineup=cfg.lineup.slice()}
     if(!table)return {...view,phase:'waiting'};
     const {s,ready,match}=table,active=seat>=0&&(joint(s)?MODES[s.id].canAct(s,seat):s.turn===seat);
     const confirm=s.turn<0;

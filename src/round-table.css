@@ -26,7 +26,7 @@
 #config .rt-settings select{flex:1;min-width:0;max-width:74%;font-size:15px;color:#ffdfa1;border-radius:11px;padding:8px;background:#112f48;border-color:#669ab659;cursor:pointer}
 #config .rt-settings small{display:block;margin:7px 0 0;font-size:13px;color:#acc6d5}
 #stage .rt-enable{font-weight:700;color:#acefe0;border-color:#63d6c777;background:#123f4a;min-height:37px;padding:6px 10px}
-#hn-body .rt-enable{margin:0 6px 0 0}
+#hn-stage .rt-enable{margin:0 0 8px}
 .rt-dock{min-width:0;position:relative;width:100%;isolation:isolate;align-self:start;overflow:hidden;background:linear-gradient(164deg,#183955,#081d32 75%);border-radius:21px;border:1px solid #acc9d057;box-shadow:0 14px 36px #020b1e52;container-type:inline-size}
 .rt-dock button:not(.rt-tag){font-weight:600;color:#e7f4ff;background:#14324b;border-radius:10px;border:1px solid #a5dbed36;font-size:14px;padding:7px 10px;min-height:38px}
 .rt-head{padding:8px 11px;gap:5px}

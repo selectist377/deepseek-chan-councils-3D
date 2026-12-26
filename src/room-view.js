@@ -5,13 +5,27 @@ const RoomView=(()=>{
   const players=(mode,n,humans)=>single(mode)?'':
     `<label class="hn-human"><span>联机真人</span><select id="hn-humans" aria-label="联机真人">${numbers(2,n,humans,' 人')}</select></label>`;
   // 云房服务单独部署。服务端还不认识的玩法先只开临时房，部署后把它从这里去掉。
-  const cloudPending=new Set(['pursuit']);
+  const cloudPending=new Set(['pursuit','apparition']);
+  function needsNewService(mode,form){
+    return cloudPending.has(mode)||mode!=='heart'&&(Adaptive.active||host>=foundingCast.length||
+      !!form?.elements.shift?.checked||!!form?.elements.declare?.checked);
+  }
+  function refreshCloud(){
+    const f=id('config'),cloud=f?.querySelector('.hn-cloud');
+    if(!cloud)return;
+    const wait=needsNewService(chosen,f);
+    cloud.disabled=wait;
+    const tip=f.querySelector('.hn-pending');
+    if(tip)tip.hidden=!wait;
+    const old=f.querySelector('.hn-legacy');
+    if(old)old.hidden=wait;
+  }
   function methods(mode){
-    const wait=cloudPending.has(mode);
+    const wait=needsNewService(mode||'heart');
     return `<div class="hn-methods">
       ${btn('开临时房','!temporary','','primary hn-create hn-temp')}
       ${btn('开云房','!create','','hn-cloud',wait)}
-    </div><small class="hn-method-hint">临时房走加密中转，由房主发牌，请房主保持网页在前台。只邀请信任的朋友。${wait?'云房要等服务端更新后才能开这一桌。':''}</small>`;
+    </div><small class="hn-method-hint">临时房走加密中转，由房主发牌，请房主保持网页在前台。只邀请信任的朋友。<span class="hn-pending" ${wait?'':'hidden'}>云房要等服务端更新后才能开这一桌。</span>${mode==='harmony'?'<span class="hn-legacy">旧云房可能仍按原规则结算并列，请开临时房使用新版判定。</span>':''}</small>`;
   }
   function entry(mode,last){
     const m=MODES[mode],alone=single(mode);
@@ -25,6 +39,7 @@ const RoomView=(()=>{
      </section>`;
   }
   function refresh(){
+    refreshCloud();
     const el=id('hn-humans');
     if(!el||!id('config'))return;
     const f=id('config'),n=+(f.elements.n?.value||MODES[chosen].seats);
@@ -42,7 +57,9 @@ const RoomView=(()=>{
       book={topic:topic||'我愿意试一次新的选择吗？',left:left||'愿意',right:right||'再想一想',pages:{}};
       delete opt.topic;delete opt.left;delete opt.right;
     }
-    const s=await HeartChannel.create({mode,n,humans,level,cast,rounds,opt},temporary);
+    const lineup=Adaptive.apply({...config,n,humans});
+    const arrangement=lineup.adapt?{adapt:true,lineup:lineup.lineup}:{};
+    const s=await HeartChannel.create({mode,n,humans,level,cast:lineup.cast??cast,rounds,opt,...arrangement},temporary);
     if(book)s.book=book;
     return s;
   }
@@ -115,48 +132,12 @@ const RoomView=(()=>{
     animate();
   }
   // 只在同一席的连续快照之间更新差异。来自房间的 HTML 先通过 fragment 白名单，
-  // 确保在复用按钮时也能撤掉上个回合的动作、选中标记、牌值和临时锁。
-  function updateTree(parent,fresh) {
-    window.DeepseaLang?.apply(fresh);
-    let old=parent.firstChild;
-    for(const next of Array.from(fresh.childNodes)){
-      if(!old){parent.append(next);continue}
-      const after=old.nextSibling;
-      const swap=old.nodeType!==next.nodeType||old.nodeName!==next.nodeName||
-        old.nodeType===1&&(old.id!==next.id||old.classList[0]!==next.classList[0]||
-        old.matches('input,textarea,select,svg')||old.dataset.art!==next.dataset.art);
-      if(swap){old.replaceWith(next)}
-      else if(old.nodeType===3){
-        if(old.data!==next.data)old.data=next.data;
-      }else if(old.nodeType===1&&!old.isEqualNode(next)){
-        // 相同头像和已加载的花牌插画不会被心跳、确认数和按钮状态打断。
-        const art=old.matches('img[data-art][src]');
-        const face=old.matches('.pc.illustrated[data-court]')&&old.dataset.court===next.dataset.court&&
-          old.getAttribute('aria-label')===next.getAttribute('aria-label')&&old.classList.contains('mini')===next.classList.contains('mini');
-        if(face)next.classList.add('illustrated');
-        for(const {name} of Array.from(old.attributes)){
-          if(name==='open'&&old.matches('details.hy-plans,details.hy-tips,details.pu-log'))continue;
-          if(!next.hasAttribute(name)&&!(art&&['src','loading','decoding'].includes(name)))old.removeAttribute(name);
-        }
-        for(const {name,value} of Array.from(next.attributes))if(old.getAttribute(name)!==value)old.setAttribute(name,value);
-        if(!art&&!face)updateTree(old,next);
-      }
-      old=after;
-    }
-    while(old){const after=old.nextSibling;old.remove();old=after}
-  }
-  function updateBox(box,markup,reuse,content=null){
-    const t=document.createElement('template');
-    t.innerHTML=markup;
-    if(content)t.content.querySelector('#hn-cards').append(content);
-    if(reuse)updateTree(box,t.content);
-    else box.replaceChildren(t.content);
-  }
+  const {updateBox}=TableUI;
   function draw(s,v,before){
     stop();
     const box=id('hn-body'),watch=HeartChannel.spectator(s);
     const title=id('hn-round');
-    title.textContent=`${watch?'观战':s.seat+1+' 号席'} · 第 ${v.round}${v.rounds?' / '+v.rounds:''} 轮`;
+    title.textContent=`${v.adapt?'随机应变 · ':''}${watch?'观战':s.seat+1+' 号席'} · 第 ${v.round}${v.rounds?' / '+v.rounds:''} 轮`;
     if(Object.hasOwn(INN_GAMES,v.mode))title.textContent=watch?'观战席':'单人挑战';
     const oldPool=box.querySelector('.smallpool')?.scrollTop||0;
     const ready=['result','finish'].includes(v.phase);
@@ -172,7 +153,7 @@ const RoomView=(()=>{
       <div id="hn-cards" class="play stack"></div>${confirm}</section>`;
     const reuse=before&&before.match===v.match&&before.mode===v.mode&&!!id('hn-cards');
     updateBox(box,markup,reuse,board);
-    if(v.over&&!watch&&v.mode===s.mode)window.DeepseaApp?.creditMode?.(v.mode);
+    if(v.over&&!watch&&v.mode===s.mode){window.DeepseaApp?.creditMode?.(v.mode);if(v.adapt)window.DeepseaApp?.creditMode?.('adapt')}
     if(v.mode==='tea'&&!watch)TeaControls.bind(box);
     if(v.aim)aim(v.aim,watch);
     if(Object.hasOwn(INN_GAMES,v.mode)&&v.over&&!watch&&s.credited!==v.match){
@@ -194,5 +175,5 @@ const RoomView=(()=>{
     id('hn-cards').replaceChildren(fragment(old?v.html:v.previous,false));
     button.dataset.old=old?'0':'1';button.textContent=old?'看旋移前':'返回棋面';mountImages(id('hn-cards'));
   }
-  return {methods,entry,refresh,create,draw,flip,stop,updateBox,get elapsed(){return aimTime}};
+  return {methods,entry,refresh,refreshCloud,create,draw,flip,stop,updateBox,get elapsed(){return aimTime}};
 })();

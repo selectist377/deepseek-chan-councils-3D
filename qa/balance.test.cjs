@@ -1,11 +1,14 @@
 'use strict';
 // AI 三级难度与潮汐试炼/终极追问的实际对局统计（纯 VM 引擎，不依赖 DOM）。
 // 玩家 0 = 固定参考电脑（深思 lv2）；玩家 1 = 被测试电脑（lv0/1/2）。
-// 只通过公开行动接口推进；随机种子不固定，以样本比例评估。
+// 只通过公开行动接口推进。固定每档样本种子，便于复现统计差异，另可指定 BALANCE_SEED 交叉检验。
 const assert = require('node:assert/strict');
 const api = require('../testkit.js');
 const { MODES, make } = api;
-const N = +(process.env.BALANCE_N || 360);
+const N = +(process.env.BALANCE_N || 1200);
+const baseSeed = Number(process.env.BALANCE_SEED ?? 20261226) >>> 0;
+const realRandom = Math.random;
+console.log('难度抽样种子', baseSeed);
 
 const CASES = {
  classic: lv => ({ n: 2, humans: 1, level: lv, rounds: 16, opt: {} }),
@@ -31,6 +34,8 @@ function play(id, cfg, refLv = 2, maxSteps = 12000) {
 function run(id, key, lv, count) {
   const st = { id, key, lv, n: count, win: 0, draw: 0, loss: 0, rounds: 0, steps: 0, clear: 0, stageSum: 0, stopAt: {}, headline: {} };
   for (let k = 0; k < count; k++) {
+    // 同一局号各档使用相同的初始牌堆，上一局的决策步数不影响下一次抽样。
+    Math.random = seeded(baseSeed + k);
     const cfg = CASES[key](lv);
     const gid = key === 'trial' ? 'duel' : id;
     const { s, steps } = play(gid, cfg);
@@ -103,7 +108,7 @@ assert(!/cfg\.(level|rounds|opt)\s*=/.test(src), 'bot 不应改写规则或难�
 assert(!/s\.hp\[[^\]]+\]\s*[-+]?=/.test(src), 'bot 不应直接改写信念（只能通过 act）');
 
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const realRandom = Math.random;
+Math.random = realRandom;
 let checked = 0;
 try {
   for (let seed = 1; seed <= 40 && checked < 20; seed++) {

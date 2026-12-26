@@ -30,7 +30,7 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
   await click('audio',null,'header');await click('manual',null,'header');
   const chapters=await p.evaluate(()=>[...DEEPSEA_TOUR,...Object.entries(DEEPSEA_MANUAL_RULES).map(([key,shots])=>({key,shots}))]);
   const names=new Set();
-  assert.equal(chapters.length,49);
+  assert.equal(chapters.length,53);
   for(const {key,shots} of chapters){
    if(key.startsWith('tour:'))await click('manual',key,'.album-tabs');
    else await p.evaluate(key=>DeepseaApp.route('@help',key),key);
@@ -54,8 +54,8 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
     }
    await layout(key);
   }
-  assert.equal(names.size,133);
-  await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),43);
+  assert.equal(names.size,143);
+  await click('manual','rules');assert.equal(await p.locator('.rule-index-grid button').count(),47);
   await click('help','mode:guess');await p.locator('#chapter').selectOption('classic');await click('close');
   for(const [width,height] of [[320,660],[390,844],[768,1024],[844,390],[1366,880]]){
    await p.setViewportSize({width,height});await layout('首页'+width);
@@ -75,6 +75,6 @@ const file=path.resolve(args.find(x=>x.endsWith('.html'))||path.join(__dirname,'
   const font=await p.evaluate(()=>[...new Set([...document.querySelectorAll('button, p, .tide-bio b, .menu-dock button, .verse, header, footer')].map(e=>getComputedStyle(e).fontFamily))]);
   console.log('字体',font);
   assert(font.length===1);
-  assert.deepEqual(errors,[]);console.log('PASS 全部 133 张解码、49 组标题与图号、原图缩放返回、5 种视口、剧情选项、配乐与设置');
+  assert.deepEqual(errors,[]);console.log('PASS 全部 143 张解码、53 组标题与图号、原图缩放返回、5 种视口、剧情选项、配乐与设置');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

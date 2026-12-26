@@ -33,7 +33,7 @@ for (const track of content.tracks.filter(t=>!t.format)) {
   assert.ok(track.bass.every(note => note === null || (typeof note === 'number' && Number.isFinite(note))), `${track.id} bass notes valid`);
 }
 // 每位 AI 娘都有至少五条胜/负反馈。
-assert.equal(Object.keys(content.feedback || {}).length, 7);
+assert.equal(Object.keys(content.feedback || {}).length, 9);
 for (const [id, fb] of Object.entries(content.feedback || {})) {
   assert.ok(Array.isArray(fb.win) && fb.win.length >= 5, `${id} win feedback >= 5`);
   assert.ok(Array.isArray(fb.lose) && fb.lose.length >= 5, `${id} lose feedback >= 5`);
@@ -92,4 +92,4 @@ for (let i = 0; i < 6; i++) {
   assert.ok(audioNodes > before, `track ${i} schedules notes`);
   context.window.DeepseaMusic.stop();
 }
-console.log('MUSIC-NARRATIVE: 6 retained scores + 6 winter recordings, 2 removed tracks absent, 7-character win/lose feedback (>=5 each), greetings/reachability, 21 marked lines, spotlight metadata, and WebAudio scheduling passed.');
+console.log('MUSIC-NARRATIVE: 6 retained scores + 6 winter recordings, 2 removed tracks absent, 9-character win/lose feedback (>=5 each), greetings/reachability, 21 marked lines, spotlight metadata, and WebAudio scheduling passed.');

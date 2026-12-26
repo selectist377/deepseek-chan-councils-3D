@@ -18,8 +18,8 @@ const out=path.join(root,'characters/comics'),W=408,H=340,FRAME=6;
     const layers=moods.drawing(id,pose,W,H);
     const base=await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 200" width="${W}" height="${H}">${figure}</svg>`),{unlimited:true}).png().toBuffer();
     const fx=layers?[{input:await sharp(Buffer.from(layers)).extract({left:FRAME%4*W,top:(FRAME>>2)*H,width:W,height:H}).png().toBuffer()}]:[];
-    const data=await sharp(base).composite(fx).webp({quality:82,alphaQuality:90,effort:6}).toBuffer();
-    fs.writeFileSync(path.join(out,key+'.webp'),data);total+=data.length;
+    const data=await sharp(base).composite(fx).avif({quality:49,effort:6,chromaSubsampling:'4:2:0'}).toBuffer();
+    fs.writeFileSync(path.join(out,key+'.avif'),data);total+=data.length;
   }
   console.log(window.InnComics.art.length+' 张漫画人物，共 '+Math.round(total/1024)+' KB');
 })();

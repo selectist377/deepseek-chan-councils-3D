@@ -61,7 +61,7 @@ let count=0;
 for(const id of Object.keys(world.SCENES)){
  plants.length=solids.length=0;
  world._test.build(id);
- assert.equal(plants.length,24,id);
+ assert.equal(plants.length,id==='apparition'?22:24,id);
  assert(solids.length>1000,id+' room geometry');
  const circles=world._test.collisions.filter(c=>c.plant);
  assert.equal(circles.length,20);
