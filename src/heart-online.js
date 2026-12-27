@@ -111,7 +111,6 @@ function openPage(){
     <div id="hn-seats" aria-label="真人席在线状态" role="list" hidden></div>
     <div id="hn-note" role="status" hidden></div>
     <div id="hn-audience" hidden></div>
-    <aside id="hn-pastime" hidden></aside>
     <div class="hn-lane"><div id="hn-stage" hidden></div><div id="hn-body"></div></div>
     <div id="hn-info" aria-live="polite"></div>
     <details class="hn-tips"><summary>规则与重连说明</summary>
@@ -133,7 +132,7 @@ function openPage(){
 function paint(html,top=true){
   if(!isOpen())return;
   const box=id('hn-body');
-  const live=model&&!room?.mode&&model.phase!=='waiting'&&box.dataset.match===String(model.match)||box.querySelector('.hn-lobby')&&html.includes('hn-lobby');
+  const live=model&&!room?.mode&&model.phase!=='waiting'&&box.dataset.match===String(model.match);
   RoomView.updateBox(box,html,!!live);
   mountImages(box);
   if(top&&(!live||box.dataset.round!==String(model.round)))(window.InnDisplay||window).scrollTo(0,0);
@@ -206,11 +205,7 @@ function audience(data){
   </details>${queue.length?`<section class="hn-queue" aria-live="polite"><b>${queue.length} 人申请观战</b><ul>${queue.map(p=>item(p,true)).join('')}</ul></section>`:''}`;
   id('hn-watch-url')?.addEventListener('click',e=>e.target.select());
 }
-function pastime(waiting){
-  Pastime.sync(id('hn-pastime'),waiting);
-}
 function watchTable(v){
-  pastime(!v||!v.over&&v.phase!=='done');
   const tag=id('hn-round');
   const exit=root.querySelector('.hn-exit');
   if(exit)exit.textContent=v?'退出观战':'撤回';
@@ -261,13 +256,6 @@ function warning(code){
 function receiveShared(v){
   const before=model;model=v;submitting=false;
   const watch=net.spectator(room);
-  pastime(v.phase==='waiting'||v.phase==='observe'||v.confirmed&&!v.over||watch&&!v.over);
-  // 心跳或同一状态重发时只同步输入锁。确认、选牌和计时变化仍照常刷新。
-  if(before&&v.phase!=='waiting'&&id('hn-cards')&&
-    ['mode','match','round','phase','turn','step','ready','confirmed','until','html','previous','n','humans'].every(k=>v[k]===before[k])&&
-    !v.aim&&!v.over&&v.mode!=='mirror'){
-    lockButtons();return;
-  }
   if(v.phase==='waiting'){
     id('hn-round').textContent=`${v.joined} / ${v.humans} 人已入座`;
     if(watch){paint(panel('已获准观战','玩家还没到齐，可以先在房间聊天。'));return}
@@ -301,7 +289,6 @@ function submitShared(a,v){
   submitting=true;lockButtons();
 }
 function waitingRoom(view,preparing=false){
-  pastime(true);
   const url=net.invite(room);
   const previous=id('hn-url')?.value===url?window.DeepseaLang?.raw(id('hn-copy-info'))??id('hn-copy-info')?.textContent:'';
   const heading=preparing?'邀请链接已生成':view?'等 '+(view.humans-view.joined)+' 位朋友入座':'为朋友留了一席';
@@ -322,7 +309,7 @@ function waitingRoom(view,preparing=false){
     </div>
     <small>只给好友发送这条链接。房间最多保留 2 小时，<br>分享后记得切回此页面。</small>
   </section>`);
-  id('hn-url').onclick=e=>e.target.select();
+  id('hn-url').addEventListener('click',e=>e.target.select());
 }
 const seatStatus={online:'在线',away:'暂离',offline:'离线',empty:'待入座',unknown:'待同步'};
 function presence(list){
@@ -399,7 +386,7 @@ function fail(code){
   id('hn-round').textContent=room?.mode?'好友房间':'双人联机';
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   id('hn-status').textContent='';id('hn-note').hidden=true;
-  info();netState='';model=null;preview=null;pastime(false);
+  info();netState='';model=null;preview=null;
   id('hn-audience').replaceChildren();id('hn-audience').hidden=true;
   if(code==='full'&&room?.version>=2){
     preview={salon3d:room.salon3d,id:room.id,peer:room.peer,mode:room.mode,version:room.version,watchOnly:true};room=null;
@@ -572,7 +559,6 @@ function receive(v,token){
   }
   if(location.hash.startsWith('#heart='))linkTo('#table='+room.id);
   const previous=model;
-  pastime(!v.active&&v.phase!=='done');
   const changed=!previous||previous.stage!==v.stage||previous.active!==v.active;
   if(stamp&&stamp!==v.stage+'#'+v.step){submitting=false;stamp=''}
   if(changed){selection=[];picked=[];prompt=v.prompt||0;letters=[];answers=[]}

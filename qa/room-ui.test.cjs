@@ -199,30 +199,8 @@ async function run(){
     await until(host,'[data-a="!remove"]');
     assert.ok(reviews>=2);
     await click(player,'!join');
-    const card=await until(host,'#hn-cards .pc');
+    await until(host,'#hn-cards .pc');
     await until(audience,'#hn-cards');
-    // 投掷和猜拳完全留在本机，围观者也能玩，轮到本席时自动收起。
-    for(const w of [player,audience]){
-      const games=await until(w,'#hn-pastime:not([hidden]) .pt-box');
-      games.open=true;
-      const play=k=>games.querySelector('[data-pastime="'+k+'"]').click();
-      const status=()=>games.querySelector('.pt-status').textContent;
-      play(0);assert.match(status(),/正面|反面/);
-      play(1);assert.match(status(),/掷出了 [1-6] 点/);
-      play(2);play(3);assert.match(status(),/你出石头/);
-      play(4);play(5);assert.match(status(),/你出布/);
-    }
-    assert(get(host,'#hn-pastime').hidden);
-    card.click();
-    await until(host,'#hn-cards .pc.select');
-    assert.equal(card,get(host,'#hn-cards .pc'),'只选牌时复用按钮');
-    assert(get(player,'#hn-pastime details').open);
-    await click(host,'ok');
-    await until(player,'#hn-cards button.pc');
-    assert(get(player,'#hn-pastime').hidden&&!get(player,'#hn-pastime details').open);
-    await until(host,'#hn-pastime:not([hidden]) .pt-box');
-    assert(get(audience,'#hn-pastime details').open);
-    assert.match(get(audience,'#hn-pastime .pt-status').textContent,/你出布/);
     assert.equal(get(audience,'.pc'),null);
     for(const w of [host,audience])(await until(w,'.tc-toggle')).click();
     get(host,'#tc-input').value='草稿';

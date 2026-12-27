@@ -6,17 +6,6 @@ const remote=process.argv.slice(2).find(a=>a.startsWith('https://'));
 const hidden=process.argv.includes('--hidden');
 const temporary=process.argv.includes('--temporary');
 const shots=process.env.ROOM_SHOTS;
-// 本地模式把全部房间请求交给同一份内存数据库和真实 Worker，无需发布或消耗线上房间。
-const local=process.argv.includes('--local');
-if(local&&(remote||temporary))throw Error('--local 只用于本地云房测试');
-let judge;
-async function localRoom(r){
-  const q=r.request();
-  const res=await judge.handler.fetch(new Request(q.url(),{
-    method:q.method(),headers:{Origin:new URL(site).origin},body:q.postData()??undefined
-  }),judge.env);
-  await r.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
-}
 const issues=[];
 const pref='/deepseek-chan-councils-3D/';
 const warn=(...a)=>console.log(...a);
@@ -50,7 +39,6 @@ async function snap(p,name){
 async function page(b,w,h){
   const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'zh-CN'});
   if(!remote)await p.route(site+'**',staticPreview);
-  if(local)await p.route('https://*.chatgpt.site/**',localRoom);
   if(temporary)await p.route('https://*.chatgpt.site/**',r=>{issues.push('临时房请求了云房');return r.abort()});
   p.setDefaultTimeout(55000);
   p.on('pageerror',e=>{issues.push(e.message);warn('pageerror',e.message)});
@@ -61,10 +49,6 @@ async function page(b,w,h){
 (async()=>{
   let a,b,c,visitor,browser,other;
   try{
-    if(local){
-      const {database,worker}=require('./room-service.test.cjs');
-      judge={...database(),handler:await worker()};
-    }
     const url=remote||site;
     const launch=channel=>chromium.launch({headless:true,channel,args:['--disable-background-networking','--enable-unsafe-swiftshader']});
     [browser,other]=await Promise.all([launch('chrome'),launch('msedge')]);
@@ -261,6 +245,6 @@ async function page(b,w,h){
     }
     throw e;
   }finally{
-    await browser?.close();await other?.close();judge?.db.close();
+    await browser?.close();await other?.close();
   }
 })().catch(e=>{console.error(e.message.replace(/#(?:heart|play|watch|table)=[^\s]+/g,'#…').slice(0,700));process.exitCode=1});

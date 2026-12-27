@@ -7,7 +7,6 @@ const Deepsea=(()=>{
   try{
    if(!s||!Object.hasOwn(MODES,s.id)||!s.cfg||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string'))return false;
    const m=MODES[s.id],c=s.cfg;
-   if(!validAdapt(c)||m.sizes&&!m.sizes.includes(c.n))return false;
    if(!Number.isInteger(c.n)||c.n<m.min||c.n>m.max||!Number.isInteger(c.humans)||c.humans<0||c.humans>c.n||!Number.isInteger(c.rounds)||c.rounds<0||c.rounds>99||c.rounds===0&&m.rounds!==0||!Number.isInteger(c.level)||c.level<0||c.level>2||!c.opt||typeof c.opt!=='object'||!Number.isInteger(s.r)||s.r<1||!Number.isInteger(s.turn)||s.turn< -1||s.turn>=c.n||typeof s.phase!=='string')return false;
    const numeric=new Set(['score','chips','pool','hp','shield','damage','power','inv','cost','buff','r','b','sr','sb','nr','nb','n','night','w','winner','red','dealer','pt','pts','num','g','until','_tutorialRemainingMs']);
    const numericTree=v=>v===null||typeof v==='number'&&Number.isFinite(v)||Array.isArray(v)&&v.every(numericTree);
@@ -34,32 +33,25 @@ const Deepsea=(()=>{
   meta.slot=Number.isInteger(meta.slot)&&meta.slot>=0&&meta.slot<8?meta.slot:0;for(let i=0;i<8;i++)meta.profiles[i]={...freshProfile(i),...(meta.profiles[i]||{})};
   // 长期进度：跨八份航程共享的等级、成就与统计。
   if(!meta.progress||typeof meta.progress!=='object')meta.progress={};
-  function progress(data){
-   if(!data.progress||typeof data.progress!=='object'||Array.isArray(data.progress))data.progress={};
-   const prog=data.progress;
-   restoreVisitors(prog.visitors);prog.visitors=[...visitors];
-   prog.xp=Number.isInteger(prog.xp)&&prog.xp>=0?prog.xp:0;prog.level=Number.isInteger(prog.level)&&prog.level>=1?prog.level:1;prog.achievements=Array.isArray(prog.achievements)?prog.achievements.filter(x=>typeof x==='string'):[];prog.stats=prog.stats&&typeof prog.stats==='object'?prog.stats:{games:0,wins:0,chats:0,explores:0,talks:0};for(const k of ['games','wins','chats','explores','talks'])if(!Number.isInteger(prog.stats[k])||prog.stats[k]<0)prog.stats[k]=0;
-   return prog;
-  }
-  let prog=progress(meta);
+  const prog=meta.progress;prog.xp=Number.isInteger(prog.xp)&&prog.xp>=0?prog.xp:0;prog.level=Number.isInteger(prog.level)&&prog.level>=1?prog.level:1;prog.achievements=Array.isArray(prog.achievements)?prog.achievements.filter(x=>typeof x==='string'):[];prog.stats=prog.stats&&typeof prog.stats==='object'?prog.stats:{games:0,wins:0,chats:0,explores:0,talks:0};for(const k of ['games','wins','chats','explores','talks'])if(!Number.isInteger(prog.stats[k])||prog.stats[k]<0)prog.stats[k]=0;
   // ===== 成就、收藏与长期等级 =====
   const allFlags=pre=>[...new Set(meta.profiles.flatMap(p=>p.flags).filter(f=>f.startsWith(pre)))];
   const allItems=()=>[...new Set(meta.profiles.flatMap(p=>p.items))];
   const roomIds=World?.SCENES?Object.keys(World.SCENES):['hall',...modeList];
   const visitCount=p=>roomIds.filter(id=>p.visited.includes(id)).length;
   const allVisited=()=>roomIds.filter(id=>meta.profiles.some(p=>p.visited.includes(id)));
-  const playedCount=(p=null)=>{const flags=new Set(p?p.flags:allFlags('game:'));return allModes.filter(id=>flags.has('game:'+id)).length};
+  const playedCount=(p=null)=>{const flags=new Set(p?p.flags:allFlags('game:'));return modeList.filter(id=>flags.has('game:'+id)).length};
   const comicsRead=()=>InnComics.books.filter(b=>allFlags('comic:').includes('comic:'+b.id)).length;
   const ACHIEVEMENTS=[
    {id:'first-game',name:'初次入席',desc:'完整结束任意一场牌局',test:()=>prog.stats.games>=1},
    {id:'first-win',name:'潮头初胜',desc:'第一次在牌局中胜出',test:()=>prog.stats.wins>=1},
    {id:'explorer',name:'拾光旅人',desc:'领取 3 处厅室探索发现',progress:()=>[prog.stats.explores,3],test:()=>prog.stats.explores>=3},
-   {id:'social',name:'七席之友',desc:'与全部七位议席都交谈过',progress:()=>[foundingCast.filter(c=>allFlags('talk:').includes('talk:'+c[0])).length,foundingCast.length],test:()=>foundingCast.every(c=>allFlags('talk:').includes('talk:'+c[0]))},
+   {id:'social',name:'七席之友',desc:'与全部七位议席都交谈过',progress:()=>[cast.filter(c=>allFlags('talk:').includes('talk:'+c[0])).length,cast.length],test:()=>cast.every(c=>allFlags('talk:').includes('talk:'+c[0]))},
    {id:'collector',name:'收藏家',desc:'累计收藏 5 件纪念品',progress:()=>[allItems().length,5],test:()=>allItems().length>=5},
    {id:'ending',name:'故事未完',desc:'解锁任意一个航程结局',test:()=>meta.profiles.some(p=>p.endings.length>0)},
    {id:'chatter',name:'圆桌发言者',desc:'在公开交流中累计发言 10 次',progress:()=>[prog.stats.chats,10],test:()=>prog.stats.chats>=10},
    {id:'scholar',name:'博采众长',desc:'完成 5 种不同的主玩法',progress:()=>[playedCount(),5],test:()=>playedCount()>=5},
-   {id:'allmodes',name:'百戏通览',desc:'完成全部 '+allModes.length+' 种主玩法',progress:()=>[playedCount(),allModes.length],test:()=>playedCount()===allModes.length},
+   {id:'allmodes',name:'百戏通览',desc:'完成全部 '+modeList.length+' 种主玩法',progress:()=>[playedCount(),modeList.length],test:()=>playedCount()===modeList.length},
    {id:'night-clear',name:'鲸歌响起',desc:'通关终极追问三幕',test:()=>allFlags('ultimate:').includes('ultimate:finished')},
    {id:'trial-clear',name:'潮汐试炼者',desc:'完成潮汐试炼三幕连战',test:()=>allFlags('trial:').includes('trial:clear')},
    {id:'world-tour',name:'厅室巡礼',desc:'走遍全部 '+roomIds.length+' 间厅室（含大厅）',progress:()=>[allVisited().length,roomIds.length],test:()=>allVisited().length===roomIds.length},
@@ -118,7 +110,7 @@ const Deepsea=(()=>{
  function unlock(){for(const e of Content.endings)if(!profile().endings.includes(e.id)&&(e.requires||[]).every(x=>profile().items.includes(x)||profile().flags.includes(x))){profile().endings.push(e.id);say('解锁结局 · '+e.title)}persist()}
  // 挂钟、钢琴、漫画这类一次性的小事，记在当前航程里。
  function mark(flag){if(profile().flags.includes(flag))return;addSet('flags',flag);checkAch();persist()}
- function award(){if(!game?.over||game._storyAwarded)return;game._storyAwarded=true;addSet('flags','game:'+game.id);if(game.cfg.adapt)addSet('flags','game:adapt');if(game.id==='night')addSet('flags','ultimate:finished');if(/三幕通关/.test(game.over?.headline||''))addSet('flags','trial:clear');
+ function award(){if(!game?.over||game._storyAwarded)return;game._storyAwarded=true;addSet('flags','game:'+game.id);if(game.id==='night')addSet('flags','ultimate:finished');if(/三幕通关/.test(game.over?.headline||''))addSet('flags','trial:clear');
   const win=firstSeatWon(game);if(win&&game.id==='pursuit')addSet('flags',game.boss===0?'pursuit:boss':'pursuit:party');if(game.id==='harmony'&&(game.letters||[]).filter(m=>m.from<game.cfg.humans).length>=3)addSet('flags','fun:letters');if(game._brain)addSet('flags','fun:brain');prog.stats.games++;if(win)prog.stats.wins++;grantXp(win?55:35,win?'牌局胜利':'完成牌局');unlock();checkAch()}
  function storeGame(){if(game){award();saved=game;store('slot.'+meta.slot,game)}persist()}
  save=function(){storeGame();if(!persistent)for(const el of document.querySelectorAll('[data-save]'))el.textContent='仅本次运行暂存'};
@@ -138,9 +130,7 @@ const Deepsea=(()=>{
      ${btn('<span class="heart-home-icon">♡</span> 倾心夜 <small>' + (window.DEEPSEA_MEDIA?'好友联机 · 本机':'双人 · 新玩法') + '</small>','@setup','heart','heart-home')}
      ${btn('<span aria-hidden="true">♛</span> 永恒追讨 <small>追潮王庭 · 新玩法</small>','@setup','pursuit','pu-home')}
      ${btn('<span aria-hidden="true">♫</span> 风华合韵 <small>合韵乐馆 · 4 至 12 席</small>','@setup','harmony','hy-home')}
-     ${btn('<span aria-hidden="true">◐</span> 暗面月宫 <small>镜中异象</small>','@room','apparition','moon-home')}
-     ${btn('<span aria-hidden="true">⚄</span> 随机应变 <small>自选阵容</small>','@setup','adapt','moon-home adapt-home')}
-     ${btn('选择玩法 <small>'+(modeList.length+1)+'</small>','@modes','','mode-btn')}
+     ${btn('选择玩法 <small>'+modeList.length+'</small>','@modes','','mode-btn')}
      ${btn('3D 酒馆 <small>开始游戏</small>','@world','','world-btn')}
      <div class="links">${btn('互动教学','@tutorialplay','','quiet')}${btn('自定义对局','@setup','classic','quiet')}${btn('休闲小游戏','@playBook','','quiet inn-direct')}${btn('漫游指引','@tutorial','world','quiet')}${btn('七席花牌','@court',0,'quiet deck-link')}</div>
     </div>
@@ -148,10 +138,9 @@ const Deepsea=(()=>{
     <div class="home-status"><span class="eyebrow" title="${esc(p.name)}">存档 ${slotN}</span><span>Lv.${prog.level}　${prog.stats.wins} 胜 / ${prog.stats.games} 局</span><span>${persistent?'自动保存已开启':'仅本页暂存，请导出存档'}</span></div>
    </div>
    <div id="hero">${hero()}</div></div>
-   <section id="modes"><div class="section-head"><h2>选择玩法</h2>${btn('查看场景','@rooms','','small')}</div><div class="mode-grid">${Adaptive.tile()}${modeList.map((id,i)=>{const m=MODES[id];return `<button type="button" data-a="@setup" data-v="${id}" class="mode-tile tone${i%4}"><span class="tile-head"><i>${symbols[i]||'✦'}</i>${themes[i]}<small>${seatCount(m)}</small></span><b>${m.title} <span>↗</span></b><span>${m.tagline}</span></button>`}).join('')}</div></section><footer><span>对议牌 · 鲸灯酒馆 · 立绘版 · ${window.DEEPSEA_MEDIA?'网页试玩':'离线试玩'}</span>${btn('航海手记','@journal','','quiet small')}${btn('图示手册','@manual','','quiet small')}${btn('制作与原作署名','@help','credit','quiet small')}</footer>${persistent?'':'<p class="warn">当前环境不支持本地保存；可用存档导出保留进度。</p>'}`;
+   <section id="modes"><div class="section-head"><h2>选择玩法</h2>${btn('查看场景','@rooms','','small')}</div><div class="mode-grid">${modeList.map((id,i)=>{const m=MODES[id];return `<button type="button" data-a="@setup" data-v="${id}" class="mode-tile tone${i%4}"><span class="tile-head"><i>${symbols[i]||'✦'}</i>${themes[i]}<small>${seatCount(m)}</small></span><b>${m.title} <span>↗</span></b><span>${m.tagline}</span></button>`}).join('')}</div></section><footer><span>对议牌 · 鲸灯酒馆 · 立绘版 · ${window.DEEPSEA_MEDIA?'网页试玩':'离线试玩'}</span>${btn('航海手记','@journal','','quiet small')}${btn('图示手册','@manual','','quiet small')}${btn('制作与原作署名','@help','credit','quiet small')}</footer>${persistent?'':'<p class="warn">当前环境不支持本地保存；可用存档导出保留进度。</p>'}`;
  };
 
- const roomCast=()=>locationId==='apparition'?cast:foundingCast;
  const corners=[
   ['cat','橘猫软垫','摸摸它'],['music','留声机','换一首歌'],['bar','鲸灯吧台','给客人调茶'],
   ['fire','砖砌壁炉','拨动炉火'],['clock','壁炉挂钟','拨转时辰'],['glass','海景长窗','读漂流信'],['light','鲸鱼吊灯','变换天色']
@@ -162,7 +151,7 @@ const Deepsea=(()=>{
   if(!World?.supported)return `${header()}<div class="fallback-world panel stack">
    <h2>${placeName(locationId)} · 兼容模式</h2><p>设备暂未启用 WebGL。这里可以直接玩小游戏、入座打牌或找角色聊天。</p>
    <div class="row">${seat}${play}${btn('游玩簿 · 4 款小游戏','@playBook','','primary')}${btn('酒馆菜单','@innMenu')}</div>
-   ${roomCards()}<div class="row">${roomCast().map(([id,name])=>btn(name,'@talk',id,'small')).join('')}</div></div>`;
+   ${roomCards()}<div class="row">${cast.map(([id,name])=>btn(name,'@talk',id,'small')).join('')}</div></div>`;
   return `<div id="inn-markers" aria-label="场内互动"></div>
    <div class="inn-bar">
     <button class="inn-title" type="button" data-a="@home" aria-label="返回主菜单"><img data-art="whale-logo" alt=""><span><small>‹ 返回首页</small><b id="inn-district">${placeName(locationId)}</b></span></button>
@@ -198,10 +187,10 @@ const Deepsea=(()=>{
   sofaSide=(side||World?.zone)==='west'?'west':'east';
   const wing=sofaSide==='west'?'西厅':'东厅';
   show('inviteList',wing+' · 沙发邀约',`<p class="parlor-rule">选一位朋友到沙发前小叙。回应后她会回到原位，下次从书签处继续。</p>
-   <div class="sofa-friends">${roomCast().map(([id,name,nick],i)=>btn(`${avatar(i)}<span><b>${esc(name)}</b><small>${bookmark(id)!=='intro'?'继续上次的话题':esc(nick)+' · 相知 '+(Number(profile().relationships[id])||0)}</small></span>`,'@invite',id)).join('')}</div>`,'inn-modal');
+   <div class="sofa-friends">${cast.map(([id,name,nick],i)=>btn(`${avatar(i)}<span><b>${esc(name)}</b><small>${bookmark(id)!=='intro'?'继续上次的话题':esc(nick)+' · 相知 '+(Number(profile().relationships[id])||0)}</small></span>`,'@invite',id)).join('')}</div>`,'inn-modal');
  }
  function inviteFriend(id){
-  if(!roomCast().some(c=>c[0]===id)||screen!=='world')return;
+  if(!cast.some(c=>c[0]===id)||screen!=='world')return;
   closePanel();
   if(World?.supported&&World.invite(id,sofaSide))persist();
   dialogue(id,bookmark(id));
@@ -285,8 +274,8 @@ const Deepsea=(()=>{
  }
  function wander(){
   show('wander','逛逛酒馆',`<p class="parlor-rule">选个地方或一位角色，走近后点击或按 E 互动。</p>${btn('沙发邀约 · 选一位朋友聊剧情','@inviteList','','primary sofa-link')}<div class="inn-options">
-    ${(locationId==='harmony'?[['piano','海风琴','弹一段合韵'],...corners]:locationId==='apparition'?corners.map(c=>c[0]==='light'?['light','月相仪','转动星环']:c):corners).map(([id,title,detail])=>btn(`<b>${title}</b><small>${detail}　›</small>`,'@visit',id)).join('')}</div>
-    <div class="visit-friends">${roomCast().map(([id,name])=>btn(`<span><img data-art="${id}" alt=""></span>${name}`,'@visit',id)).join('')}</div>
+    ${(locationId==='harmony'?[['piano','海风琴','弹一段合韵'],...corners]:corners).map(([id,title,detail])=>btn(`<b>${title}</b><small>${detail}　›</small>`,'@visit',id)).join('')}</div>
+    <div class="visit-friends">${cast.map(([id,name])=>btn(`<span><img data-art="${id}" alt=""></span>${name}`,'@visit',id)).join('')}</div>
     ${galleryButton()}<p class="parlor-note">左右侧厅各有两台游戏机。轻点墙上的画可以赏画。</p>`,'inn-modal');
  }
  const shoreLetters=[
@@ -342,7 +331,7 @@ const Deepsea=(()=>{
    case 'bar':return arcade.start('tea');
    case 'music':return musicPanel();
    case 'clock':return clockPanel();
-   case 'light':if(locationId==='apparition'){sound('glass');return say('月相仪 · '+World.signal('light'))}chooseSky(({bright:'warm',warm:'night',night:'bright'})[uiState.theme]);sound('glass');return say('鲸灯 · '+skyNames[uiState.theme]);
+   case 'light':chooseSky(({bright:'warm',warm:'night',night:'bright'})[uiState.theme]);sound('glass');return say('鲸灯 · '+skyNames[uiState.theme]);
    case 'fire':p.flame=World.signal('fire');persist();return say(p.flame?'火苗又蹿了起来。':'炉火熄了，能听见窗外的海浪。');
    case 'cat':World.signal('cat');sound('glass');return say(['橘猫蹭了蹭你的手心。','它歪过头，尾巴摇得更欢了。','咕噜，咕噜……它还想再被摸一摸。'][rnd(3)]);
    case 'glass':{
@@ -363,7 +352,7 @@ const Deepsea=(()=>{
  let closeTip=()=>{};
  render=function(top=false){
   closeTip();InnPad.release();if(!sceneKey||screen!=='world'||sceneKey!==locationId)World?.dismissGuest?.();document.body.classList.toggle('in-world',screen==='world');document.body.classList.toggle('at-table',!!game);applyUi();
-  if(screen==='world'){if(World?.supported)World.activate?.(locationId);root.className='world';root.innerHTML=worldHUD();mountImages(root);bindJoystick()}else{old.render(top);if(game){if(!root.querySelector('.table-top [data-a="@leave"]'))root.querySelector('.table-top')?.insertAdjacentHTML('beforeend',btn('离桌走动','@leave','','small'));root.querySelector('.companion')?.classList.add('paper-companion');}}
+  if(screen==='world'){if(World?.supported)World.activate?.(locationId);root.className='world';root.innerHTML=worldHUD();mountImages(root);bindJoystick()}else{old.render(top);if(game){root.querySelector('.table-top')?.insertAdjacentHTML('beforeend',btn('离桌走动','@leave','','small'));root.querySelector('.companion')?.classList.add('paper-companion');}}
   TableChat.attach();root.classList.toggle('heart-active',game?.id==='heart');
   if(screen==='setup')syncRules();else if(game&&screen==='play')decorateTable();
   window.RoundTable?.local(game,screen,covered);
@@ -421,58 +410,14 @@ const Deepsea=(()=>{
    if(h.type==='event')return awardExploreEvent(h);if(h.type==='chair'){if(screen!=='world'||!World?.sit?.(h.id))return false;render();say('已坐下。可选择「站起」恢复走动，或「直接入座」开局。');return true}if(h.type==='character')dialogue(h.id,World?.guest===h.id?bookmark(h.id):'intro');else if(h.type==='table'){chosen=h.id;route('@setup',h.id)}else if(h.type==='archive')journal();else rooms()}
  function bindJoystick(){InnPad.bind(World)}
  function rooms(){show('rooms','对议牌 · 厅室导览',`<p class="muted">每间厅都有中央牌桌和两个休闲侧厅。点人物谈话，点牌桌开局。</p>${roomCards()}`,'rooms-modal')}
- // 月宫的支线不改七席的剧情道具、书签和结局。
- const visits={
-  kimi:[
-   ['先别过来。往左，两步。','看见月亮刚好停在我肩上了吗？我叫 Kimi。今晚这座宫殿里，只有一件事能让我回头。……你怎么还不喊我名字？',
-    ['Kimi！现在回头。','嗯？……刚才那下帅吧。我在镜子前练了三个晚上。第四晚，终于有人站在镜子外面喊我了。'],
-    ['镜子里有你架好的风扇。','嘘，小点声。开到二档，披风才不会糊脸。你拿着遥控，以后我出牌就靠你了。']],
-   ['慢点走，牌刚飞过去。','正常人是把牌放桌上。我呢，让牌自己落到它该去的地方。接下来这张，会落在你面前。',
-    ['那我伸手接住。','喂，别笑。上面写的是我的座位号。你要是缺人，点我就行。'],
-    ['它进我的茶杯了。','……水上漂，见过吗？算了，你拿我的杯子。我去洗。']],
-   ['这一面镜子，我已经擦干净了。','你终于来了。我要试一招，翻牌的瞬间起身，转过去只留背影。你来喊停。',
-    ['停。你还没看牌呢。','我知道。赢了就这么走，输了……你偷偷把我拽回来。'],
-    ['我也背过去。','两个人都背过去，谁知道输赢啊？……不过这个背靠背，保留。']]
-  ],
-  minimax:[
-   ['晚上好，请当心台阶。','我是 MiniMax。您愿意替我拿一下茶匙吗？我想行个见面礼，可帽子上的这位一鞠躬就要滑下来。',
-    ['我托着它，您慢些。','谢谢您。瞧，它把最喜欢的那颗糖放进您手心了。它很少这样快就肯交朋友，我也是。'],
-    ['不必拘礼，一起坐吧。','那么，我就坐在您对面了。茶由我来斟，第一张牌请您先出。']],
-   ['您来得正好，水刚烧开。','请问，您在茶里放几块糖？上一位客人说，赢一分加一块。到后来，茶匙都立住了。',
-    ['就一块，谢谢。','好的，剩下的分数我就替您收下了。……开个玩笑，您还没出牌呢。'],
-    ['猜猜我能赢几分。','那得请您多留一局了。第一局我想仔细看看您的牌风。']],
-   ['您介意入镜吗？','我在拍月宫的夜景。镜头一转到窗边，就拍到了您刚才赢牌的笑容。',
-    ['可以留给我看看吗？','当然。请稍等，我得先把自己在画外鼓掌的声音调轻一点。'],
-    ['这次换我来拍您。','那就劳烦您了。小章鱼，别抢镜，今天我们两个都要入画。']]
-  ]
- };
- function visitorDialogue(id){
-  if(screen!=='world'||locationId!=='apparition'||!Object.hasOwn(visits,id))return;
-  const count=Number(profile().relationships[id])||0;
-  const [greeting,text,...replies]=visits[id][count%visits[id].length];
-  const name=cast.find(c=>c[0]===id)[1];
-  return {visitor:true,name:name+' · 天外来客',greetings:[greeting],nodes:{intro:{text,choices:replies.map(([label,line])=>({label,line}))}}};
- }
- function meetVisitor(id,c,ch){
-  const k=cast.findIndex(x=>x[0]===id),name=cast[k][1],first=!canChoose(k);
-  talking=null;
-  visitors.add(id);prog.visitors=[...visitors];
-  const rel=profile().relationships;
-  rel[id]=Math.min(99,(Number(rel[id])||0)+1);
-  prog.stats.talks++;grantXp(4,'与 '+name+' 交谈');persist();
-  show('visitor',c.name,`<div class="dialogue-layout dialogue-stage"><div class="dialogue-portrait" data-pose="smile" data-cue="moon-${id}"><span class="dialogue-orbit"></span><img data-art="${id}" alt=""></div>
-   <div class="dialogue-copy"><div class="eyebrow">${first?'✦ 已解锁 · 全部玩法均可选用':'暗面月宫 · 相知 '+rel[id]}</div><p class="dialogue-text">${esc(ch.line)}</p>
-   <div class="row">${btn('选用 '+name+' · 镜中异象','@guestPlay',k,'primary')}${btn('再逛一会儿','@close','','quiet')}</div></div></div>`,'story-modal character-focus');
- }
  function dialogue(id,node='intro'){
-  const c=visitorDialogue(id)||Content.characters[id];if(!c)return say('这位议席尚在整理手记。');const n=c.nodes[node]||c.nodes.intro;talking={id,node:c.nodes[node]?node:'intro'};
+  const c=Content.characters[id];if(!c)return say('这位议席尚在整理手记。');const n=c.nodes[node]||c.nodes.intro;talking={id,node:c.nodes[node]?node:'intro'};
   if(World?.guest===id)return sofaStory(c,n);
   const greeting=c.greetings[(profile().relationships[id]||0)%c.greetings.length];
   const mood=facePrefs[id]||(talking.node==='intro'?'idle':['toast','care','promise','record','echo','return'].includes(talking.node)?'smile':'guess');
   show('dialogue',c.name,`<div class="dialogue-layout dialogue-stage"><div class="dialogue-portrait" data-pose="${mood}"${facePrefs[id]?` data-expression="${mood}"`:''} data-cue="story-${esc(talking.node)}" aria-hidden="true"><span class="dialogue-orbit"></span><img data-art="${id}" alt=""></div><div class="dialogue-copy"><div class="eyebrow">此刻，听 ${esc(c.name)} 说</div><small class="gold">${World?.guest===id?'沙发小叙':placeName(locationId)} · 相知 ${profile().relationships[id]||0}</small>${talking.node==='intro'?`<p class="dialogue-greeting">${esc(typeof greeting==='string'?greeting:greeting?.text||'')}</p>`:''}<p class="dialogue-text">${esc(n.text)}</p><div class="stack dialogue-choices" role="group" aria-label="回应 ${esc(c.name)}">${n.choices.map((ch,i)=>btn(`<span class="choice-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(ch.label)}`,'@reply',i,i===0?'primary':'')).join('')}</div>${World?.guest===id&&talking.node!=='intro'?btn('从头聊','@storyReset',id,'small'):''}</div></div>`,'story-modal character-focus');
  }
- function reply(i){if(!talking)return;const {id,node}=talking,c=visitorDialogue(id)||Content.characters[id],ch=c?.nodes?.[node]?.choices?.[+i];if(!ch)return;
-  if(c.visitor)return meetVisitor(id,c,ch);
+ function reply(i){if(!talking)return;const {id,node}=talking,c=Content.characters[id],ch=c.nodes[node].choices[+i];if(!ch)return;
   profile().storyBookmarks={...profile().storyBookmarks,[id]:ch.next&&ch.next!=='close'?ch.next:'intro'};
   profile().relationships[id]=Math.min(99,(profile().relationships[id]||0)+1);addSet('flags','talk:'+id);addSet('items',ch.grant);addSet('flags',ch.flag);if(ch.grant){const got=(Array.isArray(ch.grant)?ch.grant:[ch.grant]).map(k=>Content.items.find(x=>x.id===k)?.name||k);say('获得 · '+got.join('、'))}unlock();prog.stats.talks++;grantXp(4,'与 '+c.name+' 交谈');checkAch();
   if(World?.guest===id){
@@ -481,7 +426,7 @@ const Deepsea=(()=>{
    return;
   }
   if(ch.next&&ch.next!=='close')dialogue(id,ch.next);else closePanel()}
- function journal(){const p=profile(),need=levelNeed(prog.level),pct=Math.min(100,Math.round(prog.xp/need*100));show('journal','航海手记 · '+p.name,`<div class="journal-stats"><span><b>${p.items.length}</b> / ${Content.items.length} 件物品</span><span><b>${p.endings.length}</b> / ${Content.endings.length} 个结局</span><span><b>${playedCount(p)}</b> / ${allModes.length} 种玩法</span><span><b>${prog.achievements.length}</b> / ${ACHIEVEMENTS.length} 项成就</span></div>
+ function journal(){const p=profile(),need=levelNeed(prog.level),pct=Math.min(100,Math.round(prog.xp/need*100));show('journal','航海手记 · '+p.name,`<div class="journal-stats"><span><b>${p.items.length}</b> / ${Content.items.length} 件物品</span><span><b>${p.endings.length}</b> / ${Content.endings.length} 个结局</span><span><b>${playedCount(p)}</b> / ${modeList.length} 种玩法</span><span><b>${prog.achievements.length}</b> / ${ACHIEVEMENTS.length} 项成就</span></div>
  <section class="progress-card" aria-label="长期进度"><div class="level-badge">Lv.${prog.level}</div><div class="progress-copy"><b>长期等级 · 长夜同行</b><span>经验 ${prog.xp} / ${need}　·　累计完成牌局 ${prog.stats.games}　胜出 ${prog.stats.wins}　交流发言 ${prog.stats.chats}　探索 ${prog.stats.explores}</span><div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${prog.xp}"><i style="width:${pct}%"></i></div><small>${prog.lastTip?esc(prog.lastTip):'升级只会给出小提示，不会改变牌局数值。'}</small></div></section>
  <h3>成就墙</h3><p class="hint">成就合并统计八份航程。进度按本版厅室与玩法计算，已获得的星星会保留。</p><div class="ach-grid">${ACHIEVEMENTS.map(a=>{const got=prog.achievements.includes(a.id);return `<div class="ach ${got?'unlocked':''}"><b>${got?'★':'☆'} ${esc(a.name)}</b><small>${esc(a.desc)}${a.progress?' · '+(([n,of])=>Math.min(n,of)+' / '+of)(a.progress())+(got&&!a.test()?'（旧版已获）':''):''}</small></div>`}).join('')}</div>
  <h3>随身物品</h3><div class="collection-grid">${Content.items.map(it=>`<div class="collection ${p.items.includes(it.id)?'unlocked':'locked'}"><b>${p.items.includes(it.id)?'✦ '+esc(it.name):'◇ 未知纪念品'}</b><p>${p.items.includes(it.id)?esc(it.description):'与酒馆里的议席交谈，或完成一场牌局。'}</p></div>`).join('')}</div><h3>可以走向的结局</h3><div class="stack">${Content.endings.map(e=>{const yes=p.endings.includes(e.id),met=(e.requires||[]).filter(x=>p.items.includes(x)||p.flags.includes(x)).length;return `<div class="collection ${yes?'unlocked':''}"><b>${esc(e.title)}</b><p>${yes?esc(e.text):'尚未解锁 · '+met+' / '+e.requires.length+' 条线索。'+e.requires.map(k=>Content.items.find(x=>x.id===k)?.name||(k.startsWith('game:')?'完成「'+(MODES[k.slice(5)]?.title||k.slice(5))+'」':k.startsWith('talk:')?'与 '+(Content.characters[k.slice(5)]?.name||k.slice(5))+' 交谈':'继续倾听各席的往事')).join('；')}</p>${yes?btn('回看这个结局','@ending',e.id,'small'):''}</div>`}).join('')}</div>`,'journal-modal')}
@@ -530,7 +475,7 @@ const Deepsea=(()=>{
   if(!active)return help('world');
   const nav=sections.concat({key:'rules',heading:'规则图解'}).map(s=>btn(s.heading,'@manual',s.key,'small '+(s.key===(rules?'rules':active.key)?'on':''))).join('');
   const indexBlock=()=>{
-   const kinds=[['mode','酒馆与 '+allModes.length+' 种玩法'],['base','基础牌规'],['extra','笔记扩展'],['policy','执行方针']];
+   const kinds=[['mode','酒馆与 '+modeList.length+' 种玩法'],['base','基础牌规'],['extra','笔记扩展'],['policy','执行方针']];
    const all=[...Object.entries(Guide.modes).map(([k,v])=>['mode:'+k,v.title]),...Object.entries(Guide.specials).map(([k,v])=>[k,v.title])];
    return kinds.map(([prefix,title])=>`<h3>${title}</h3><div class="rule-index-grid">${all.filter(([k])=>k.startsWith(prefix+':')).map(([key,label])=>btn(esc(label),'@help',key,'small')).join('')}</div>`).join('');
   };
@@ -576,7 +521,7 @@ const Deepsea=(()=>{
   return shots.length?`<div class="plate-top"><span>${book?book[0]+' · '+shots.length+' 张实机图解，点图放大。':'示例牌局相互独立，点图可放大。'}</span>${booklet}${btn('图解目录','@manual','rules','small')}</div>${plateGroup(shots)}`:'';
  }
 
- function currentTutorialKeys(){if(!game||game.cfg.fast)return [];const opt=game.cfg.opt||{},keys=game.cfg.adapt?['mode:adapt','mode:'+game.id]:['mode:'+game.id];if(['night','classic','duel','pursuit'].includes(game.id)){if(game.id!=='pursuit')keys.push('base:'+(opt.base||'plain'));for(const k of ['shift','declare','return','ask','show','link','again','invert','color','browse','gift','bet','invest'])if(opt[k])keys.push('extra:'+k)}if(/^[0-8]$/.test(opt.policy))keys.push('policy:'+opt.policy);const pk=game.policy?.k??game.policy?.id;if(Number.isInteger(pk))keys.push('policy:'+pk);return keys}
+ function currentTutorialKeys(){if(!game||game.cfg.fast)return [];const opt=game.cfg.opt||{},keys=['mode:'+game.id];if(['night','classic','duel'].includes(game.id)){keys.push('base:'+(opt.base||'plain'));for(const k of ['return','ask','show','link','again','invert','color','browse','gift','bet','invest'])if(opt[k])keys.push('extra:'+k)}if(/^[0-8]$/.test(opt.policy))keys.push('policy:'+opt.policy);const pk=game.policy?.k??game.policy?.id;if(Number.isInteger(pk))keys.push('policy:'+pk);return keys}
   function chapterList(){return [...Object.entries(Guide.modes).map(([k,v])=>[k,v.title]),...Object.entries(Guide.specials).map(([k,v])=>[k,'规则 · '+v.title]),['glossary','术语速查'],['notes','原始规则原稿'],['changes','补充约定'],['credit','原作与署名']]}
  function glossaryBody(){return `<div class="glossary-grid">${GLOSSARY.map(k=>`<div class="glossary-item"><b>${esc(TERMS[k][0])}</b><p>${esc(TERMS[k][1])}</p></div>`).join('')}</div><p class="hint">桌面端可悬停带下划线的术语，触屏可点按查看。也可在「游戏设置」里开关术语提示。</p>`}
  help=function(id='world'){
@@ -588,7 +533,6 @@ const Deepsea=(()=>{
  // 与开局设置联动：只显示当前规则真正需要的数值，并实时更新说明。
  function syncRules(){
   const f=document.getElementById('config');if(!f||!f.elements)return;
-  Adaptive.bind(f);
   const el=n=>f.elements[n];
   const spread=document.getElementById('heart-spread');
   if(el('sea')&&el('sea').value==='open'&&!spread){
@@ -602,7 +546,6 @@ const Deepsea=(()=>{
   if(el('base')){const d=document.getElementById('base-desc');if(d){const o=el('base').selectedOptions?.[0];d.textContent=o?.dataset?.desc||''}}
    if(el('variation')&&document.getElementById('hy-variation'))document.getElementById('hy-variation').textContent=MODES.harmony.variations[Number(el('variation').value)][1];
   if(typeof RoomView!=='undefined')RoomView.refresh();
-  Adaptive.refresh();
   if(el('policy')){const d=document.getElementById('policy-desc');if(d){const o=el('policy').selectedOptions?.[0];d.textContent=o?.dataset?.desc||''}}
   if(el('return')){const on=!!el('return').checked;for(const x of f.querySelectorAll('[data-cond="return"]')){x.hidden=!on;for(const control of x.querySelectorAll('input,select,textarea'))control.disabled=!on}}
   if(el('invert')){const on=!!el('invert').checked;for(const x of f.querySelectorAll('[data-cond="invert"]')){x.hidden=!on;for(const control of x.querySelectorAll('input,select,textarea'))control.disabled=!on}}
@@ -621,7 +564,7 @@ const Deepsea=(()=>{
   const choices=id=>faces.map(([pose,label])=>btn(label,'@setFace',id+'.'+pose)).join('');
   show('innFaces','酒馆表情',`<p class="mood-help">自然表情跟随待机和剧情。选「猜牌」或「笑眼」会固定她在漫游、沙发小叙和对话时的表情，不影响对局。</p>
    <div class="mood-row mood-all"><b>全部角色</b><div>${choices('all')}</div></div>
-   <div class="mood-list">${cast.map(([id,name],i)=>!canChoose(i)?'':`<div class="mood-row" data-actor="${id}"><img alt=""><div><b>${esc(name)}</b><div role="group" aria-label="${esc(name)} 的表情">${choices(id)}</div></div></div>`).join('')}</div>`,'mood-modal');
+   <div class="mood-list">${cast.map(([id,name])=>`<div class="mood-row" data-actor="${id}"><img alt=""><div><b>${esc(name)}</b><div role="group" aria-label="${esc(name)} 的表情">${choices(id)}</div></div></div>`).join('')}</div>`,'mood-modal');
   paintFaces();
  }
  function paintFaces(){
@@ -662,7 +605,7 @@ const Deepsea=(()=>{
   show('settings','游戏设置',`<div class="settings-grid">
    <div class="setting-card"><h3>语言 / Language</h3><p>界面、规则、剧情和台词可切换为英文，随时能换回来，存档通用。</p><div class="seg">${langButton('zh','中文')}${langButton('en','English')}</div></div>
    <div class="setting-card"><h3>缩放与画面比例</h3><p>${InnDisplay.label()} · 首页、酒馆和牌桌通用</p>${btn('调整画面','@screenOptions')}</div>
-   <div class="setting-card"><h3>酒馆表情</h3><p>为已结识的角色单独选表情，或一起恢复自然待机。</p>${btn('设置人物表情','@innFaces')}</div>
+   <div class="setting-card"><h3>酒馆表情</h3><p>为七席单独选表情，或一起恢复自然待机。</p>${btn('设置人物表情','@innFaces')}</div>
    <div class="setting-card"><h3>画面主题</h3><p>默认使用更明亮的「晨汐」照明；也可切回暖灯或夜色，不影响牌局规则。</p><div class="seg">${themes.map(([k,n])=>btn(n,'@settheme',k,uiState.theme===k?'on':'')).join('')}${btn('拨挂钟 '+InnClock.text(clock.at),'@clock')}</div></div>
    <div class="setting-card"><h3>文字大小</h3><p>放大界面与规则文字，适合小屏或长辈阅读。</p><div class="seg">${btn('标准','@settext','md',uiState.text==='md'?'on':'')}${btn('大号','@settext','lg',uiState.text==='lg'?'on':'')}</div></div>
    <div class="setting-card"><h3>术语提示</h3><p>带虚线的词（信念、议点、均点等）桌面悬停或触屏点按即可看白话解释。</p><div class="seg">${btn('开启','@settip','on',uiState.tips!==false?'on':'')}${btn('关闭','@settip','off',uiState.tips===false?'on':'')}${btn('术语速查表','@glossary','')}</div></div>
@@ -671,7 +614,7 @@ const Deepsea=(()=>{
    <div class="setting-card"><h3>牌面样式</h3><p>J、Q、K 和两张王可显示角色插画，牌值与规则不变。</p><div class="seg">${btn('七席花牌','@faceStyle','court',CourtArt.on?'on':'')}${btn('素面','@faceStyle','plain',!CourtArt.on?'on':'')}${btn('图鉴','@court',0)}</div></div>
    <div class="setting-card"><h3>漫游摇杆</h3><p>拖动调整位置，放大网页时也会跟随屏幕。</p>${btn('调整摇杆','@adjustPad')}</div>
    <div class="setting-card"><h3>声音</h3><p>音效与留声机配乐可在此或顶部栏随时开关。</p><div class="seg">${audioButtons()}</div></div>
-   <div class="setting-card"><h3>漫游集</h3><p>酒馆与暗面月宫的四格漫画，已读 ${comicsRead()} / ${InnComics.books.length} 话。</p>${btn('翻开漫游集','@comics')}</div>
+   <div class="setting-card"><h3>漫游集</h3><p>七位角色打烊后的四格漫画，已读 ${comicsRead()} / ${InnComics.books.length} 话。</p>${btn('翻开漫游集','@comics')}</div>
    <div class="setting-card"><h3>API 角色</h3><p>接入你自己的模型服务，让角色真的聊天、发表情、扔道具和出牌。当前：${esc(InnBrain.summary())}</p>${btn('接入 API','@brain')}</div>
    <div class="setting-card"><h3>数据与存档</h3><p>八份独立航程保存在本机浏览器；可在读取存档中导出或导入 JSON 备份。</p><div class="seg">${btn('读取存档','@saves','','primary')}${btn('玩法手册','@help','world','')}</div></div>
    </div>`,'settings-modal');
@@ -945,7 +888,6 @@ const Deepsea=(()=>{
    case '@room':return enterWorld(v,true);
    case '@rooms':return rooms();
    case '@interact':return World?.supported?World.interact():route('@setup',locationId==='hall'?'classic':locationId);
-   case '@guestPlay':if(canChoose(+v)){choose(+v);return route('@setup','apparition')}return;
    case '@talk':return dialogue(v);
    case '@reply':return reply(+v);
    case '@journal':return journal();
@@ -974,13 +916,10 @@ const Deepsea=(()=>{
    case '@slotdelete':{const i=+v;if(!Number.isInteger(i)||i<0||i>7)return;meta.profiles[i]=freshProfile(i);store('slot.'+i,null);if(i===0)store('save',null);if(i===meta.slot){saved=null;game=null;covered=false;screen='home';sceneKey='';render()}persist();return manage()}
    case '@export':return exportSaves();
    case '@import':return document.getElementById('save-import')?.click();
-   case '@importconfirm':{const d=window.__pendingSaveImport;if(!d)return;game=null;meta=d.meta;prog=progress(meta);meta.slot=Math.max(0,Math.min(7,+meta.slot||0));d.meta.profiles.forEach(p=>{if(!p.spots||typeof p.spots!=='object')p.spots={}});d.slots.forEach((g,i)=>store('slot.'+i,g));saved=d.slots[meta.slot];delete window.__pendingSaveImport;persist();enterWorld(profile().world.scene);return say('航程已导入')}
+   case '@importconfirm':{const d=window.__pendingSaveImport;if(!d)return;game=null;meta=d.meta;meta.slot=Math.max(0,Math.min(7,+meta.slot||0));d.meta.profiles.forEach(p=>{if(!p.spots||typeof p.spots!=='object')p.spots={}});d.slots.forEach((g,i)=>store('slot.'+i,g));saved=d.slots[meta.slot];delete window.__pendingSaveImport;persist();enterWorld(profile().world.scene);return say('航程已导入')}
    case '@film':return filmPanel(v==='music');
    case '@comics':return show('comics','漫游集',InnComics.shelf(id=>allFlags('comic:').includes('comic:'+id)),'inn-modal comics-modal');
-   case '@paperComic':case '@comic':{
-    const i=Number(v);
-    if(!InnComics.available(i))return route('@comics');
-    const b=InnComics.books[i];show('comics','漫游集 · '+b.title,InnComics.page(i,a==='@paperComic'),'inn-modal comics-modal');return mark('comic:'+b.id)}
+   case '@comic':{const i=Math.max(0,Math.min(InnComics.books.length-1,Math.trunc(+v)||0)),b=InnComics.books[i];show('comics','漫游集 · '+b.title,InnComics.page(i),'inn-modal comics-modal');return mark('comic:'+b.id)}
    case '@brain':case '@brainSkip':case '@brainSave':case '@brainToggle':case '@brainForget':case '@brainModels':case '@brainTest':return InnBrain.route(a);
    case '@album':album=['classic','local'].includes(v)?v:'winter';return musicPanel();
    case '@music':album=Music?.kind?Music.kind(Music.track(Music.current)):'winter';return musicPanel();
@@ -998,14 +937,7 @@ const Deepsea=(()=>{
    case '@tourskip':return nextTour(true);
    case '@tourback':if(tour){tour.index=Math.max(0,tour.index-1);tourView()}return;
    case '@resume':if(saved){locationId=saved.id;sceneKey=''}break;
-   case '@adapt':return Adaptive.action(v);
-   case '@adaptMode':
-    if(!Adaptive.active||screen!=='setup'||!modeList.includes(v))return;
-    chosen=locationId=v;sceneKey='';window.RoundTable?.setOrigin(v);return render(true);
-   case '@setup':{
-    if(v==='adapt')v=Adaptive.begin(true);else Adaptive.begin(false);
-    if(!MODES[v])return;
-   }window.RoundTable?.setOrigin(screen==='world'?locationId:v);locationId=v;sceneKey='';break;
+   case '@setup':if(!MODES[v])return;window.RoundTable?.setOrigin(screen==='world'?locationId:v);locationId=v;sceneKey='';break;
   }
   return old.route(a,v)
  };
@@ -1038,7 +970,7 @@ const Deepsea=(()=>{
   arcade.credit(id,score);return true;
  }
  function creditMode(id){
-  if(!allModes.includes(id)||profile().flags.includes('game:'+id))return;
+  if(!modeList.includes(id)||profile().flags.includes('game:'+id))return;
   addSet('flags','game:'+id);unlock();checkAch();persist();
  }
  return {creditMode,creditMini,get state(){return {screen,location:locationId,slot:meta.slot,profile:JSON.parse(JSON.stringify(profile())),worldStatus,tutorial:tour?{...tour}:null,ui:{...uiState},pendingHints:CTX_HINTS.map(h=>h.key).filter(k=>!profile().tutorials['hint:'+k])}},route,enterWorld,get content(){return Content},get guide(){return Guide},exportSaves,importSaves};

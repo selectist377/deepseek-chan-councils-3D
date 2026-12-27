@@ -113,10 +113,8 @@ async function exercise(handler,n,humans){
     const over=await spectator('finish');
     assert.match(over.html,/最终身份与议点/);
     if(n===humans){
-      const first=(over.html.match(/第一 · 胜/g)||[]).length;
-      assert(first>=2 && first<=n);
-      assert.equal(over.over.headline,first===n?'全桌共同获胜':'并列第一 · 共同获胜');
-      assert.equal((over.html.match(/hy-won/g)||[]).length,first);
+      assert.equal(over.over.headline,'全桌共同获胜');
+      assert.equal((over.html.match(/hy-won/g)||[]).length,n);
       assert.match(over.html,/全员不扣　<b>1 \/ 4/);
     }
     await together('again');
