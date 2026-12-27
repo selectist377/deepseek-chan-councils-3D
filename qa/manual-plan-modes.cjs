@@ -131,6 +131,7 @@ module.exports=[
  ]},
  require('./manual-plan-harmony.cjs'),
  require('./manual-plan-pursuit.cjs'),
+ ...require('./manual-plan-moon.cjs'),
  {key:'mode:world',shots:[
   {file:'rule-mode-world-1.jpg',title:"在橘猫身边试试互动",
    caption:"点「逛逛」能直达人物或摆件旁。看到提示后按 E、点提示或点实物，都能和它互动。",

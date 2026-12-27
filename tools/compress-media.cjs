@@ -1,6 +1,6 @@
 'use strict';
 // 把原始素材压成游戏里用的版本。只有换素材时才需要运行，需要 sharp 与 ffmpeg（含 libaom）。
-// 用法：node tools/compress-media.cjs <原始素材目录> [motion] [moods] [art] [plates] [audio] [film] [pdf]
+// 用法：node tools/compress-media.cjs <原始素材目录> [motion] [moods] [art] [stills] [plates] [audio] [film] [pdf]
 // 原始素材保存在 git 记录里：git archive e7c618a characters src media docs | tar -x -C <原始素材目录>
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process');
 const sharp=require('sharp');
@@ -67,10 +67,11 @@ async function manual(from,to){
 const jobs={
   motion:src=>cast.flatMap(id=>['idle','guess','smile'].flatMap(pose=>['wide','lite'].map(size=>{
     const file=`characters/motion/${id}/${pose}-${size}`;
-    return ()=>clip(path.join(src,file+'.webp'),file+'.avif',pose==='idle'?(size==='wide'?38:36):34);
+    return ()=>fs.existsSync(path.join(src,file+'.webp'))&&clip(path.join(src,file+'.webp'),file+'.avif',pose==='idle'?(size==='wide'?38:36):34);
   }))),
   // 每位角色三张底图，每行四格。表情和道具的特效由 src/moods.js 在玩家本机画上去。
   moods:src=>cast.flatMap(id=>Object.entries(moods.cells).map(([pose,count])=>async()=>{
+    if(!fs.existsSync(path.join(src,`characters/motion/${id}/${pose}-wide.webp`)))return;
     const {data,info}=await sharp(path.join(src,`characters/motion/${id}/${pose}-wide.webp`),{animated:true}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
     const [w,h]=moods.size,row=info.width*4,cells=[];
     for(let i=0;i<count;i++){
@@ -82,8 +83,15 @@ const jobs={
     put(`characters/reactions/${id}/${pose}.avif`,await sharp(sheet).avif({quality:45,effort:6,chromaSubsampling:'4:2:0'}).toBuffer());
   })),
   art:src=>names(path.join(src,'characters'),'.png').map(n=>async()=>{
-    put('characters/art/'+n.replace('.png','.webp'),await sharp(path.join(src,'characters',n)).webp(n==='whale-logo.png'?{lossless:true,effort:6}:{quality:88,alphaQuality:95,effort:6}).toBuffer());
+    const original=sharp(path.join(src,'characters',n));
+    if(n==='whale-logo.png')put('characters/art/whale-logo.webp',await original.webp({lossless:true,effort:6}).toBuffer());
+    else put('characters/art/'+n.replace('.png','.avif'),await original.avif({quality:53,effort:6,chromaSubsampling:'4:2:0'}).toBuffer());
   }),
+  stills:src=>cast.flatMap(id=>['stand','guess-still','smile-still'].map(pose=>async()=>{
+    const key='characters/motion/'+id+'/'+pose;
+    if(!fs.existsSync(path.join(src,key+'.webp')))return;
+    put(key+'.avif',await sharp(path.join(src,key+'.webp')).avif({quality:53,effort:6,chromaSubsampling:'4:2:0'}).toBuffer());
+  })),
   plates:src=>names(path.join(src,'src/plates'),'.jpg').map(n=>async()=>{
     put('src/plates/'+n.replace('.jpg','.avif'),await sharp(path.join(src,'src/plates',n)).avif({quality:46,effort:5,chromaSubsampling:'4:2:0'}).toBuffer());
   }),

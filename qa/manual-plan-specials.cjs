@@ -112,13 +112,13 @@ module.exports=[
    ann:[{"sel":".panel small","label":"对席公开牌"},{"sel":".panel > div.hint","idx":1,"label":"明察与加分记录"},{"sel":".scores .score","idx":0,"label":"本席议点"},{"sel":".hand","label":"仍在手里的牌"},{"sel":"[data-a=\"ok\"]","label":"选好后确认"}]},
  ]},
  {key:'extra:link',shots:[
-  {file:'rule-extra-link-1.jpg',title:"共联由红席发起",
+  {file:'rule-extra-link-1.jpg',title:"共链由红席发起",
    caption:"摊牌以后，红席可以选择翻开牌堆顶牌，也可以略过。每席每局只有三次发动机会。",
    setup:(H)=>{const s=H.roundsClassic({link:true},{r:1});const j=H.evalNow(s,[H.C.h(8),H.C.s(6)]);Object.assign(s,{r:1,red:0,score:[1,0],phase:'link',turn:0,base:'plain',evt:{},sel:[],sp:'',seen:[[],[]],queue:[],lines:['摊牌　♥8 ／ ♠6　红 8 · 黑 6　你胜','你 · 胜出 +1'],reveals:[{j,play:[[H.effective(s,H.C.h(8))],[H.effective(s,H.C.s(6))]],bets:[[],[]],w:0}],links:[3,2],pile:deck().slice(0,20),bin:[],h:[[H.C.c(13),H.C.h(7),H.C.d(4)],[H.C.c(9),H.C.h(6),H.C.d(5),H.C.s(3)]]});H.show(s);return s.phase;},
-   ann:[{"sel":".panel > div.hint","idx":0,"label":"共联规则"},{"sel":".scores","label":"本轮红席"},{"sel":".panel .hand","label":"你的余牌"},{"sel":".panel > div.hint","idx":1,"label":"上一次摊牌记录"},{"sel":".panel [data-a=\"link\"]","label":"发动共联"}]},
+   ann:[{"sel":".panel > div.hint","idx":0,"label":"共链规则"},{"sel":".scores","label":"本轮红席"},{"sel":".panel .hand","label":"你的余牌"},{"sel":".panel > div.hint","idx":1,"label":"上一次摊牌记录"},{"sel":".panel [data-a=\"link\"]","label":"发动共链"}]},
   {file:'rule-extra-link-2.jpg',title:"同花色或同点都能弃",
    caption:"顶牌是 ♣7。选 ♣K 符合同花色条件，选 ♥7 则符合同点条件。最多弃一张。",
-   setup:(H)=>{const s=H.roundsClassic({link:true},{r:1});Object.assign(s,{r:1,red:0,score:[1,0],phase:'linkdrop',turn:0,base:'plain',evt:{},sel:[H.C.c(13)],sp:'',seen:[[],[]],queue:[],lines:['摊牌　♥8 ／ ♠6　红 8 · 黑 6　你胜','你 · 胜出 +1','共联 · ♣7'],reveals:[],links:[2,2],top:H.C.c(7),pile:deck().slice(0,19),bin:[],h:[[H.C.c(13),H.C.h(7),H.C.d(4)],[H.C.c(9),H.C.h(6),H.C.d(5),H.C.s(3)]]});H.show(s);return s.phase;},
+   setup:(H)=>{const s=H.roundsClassic({link:true},{r:1});Object.assign(s,{r:1,red:0,score:[1,0],phase:'linkdrop',turn:0,base:'plain',evt:{},sel:[H.C.c(13)],sp:'',seen:[[],[]],queue:[],lines:['摊牌　♥8 ／ ♠6　红 8 · 黑 6　你胜','你 · 胜出 +1','共链 · ♣7'],reveals:[],links:[2,2],top:H.C.c(7),pile:deck().slice(0,19),bin:[],h:[[H.C.c(13),H.C.h(7),H.C.d(4)],[H.C.c(9),H.C.h(6),H.C.d(5),H.C.s(3)]]});H.show(s);return s.phase;},
    ann:[{"sel":".panel h2","label":"公开的顶牌"},{"sel":".panel .hand","label":"手里的余牌"},{"sel":".panel .hand .pc.select","label":"已选同花色的 ♣K"},{"sel":".panel .hand .pc","idx":1,"label":"也可以选同点的 ♥7"},{"sel":"[data-a=\"ok\"]","label":"确认弃牌"}]},
  ]},
  {key:'extra:again',shots:[

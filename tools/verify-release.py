@@ -27,6 +27,8 @@ ORIGINAL_IMAGES = {
     'qianwen': '7e7c797b719662e7cfce233f02ce333b70f4453d9b68f7e9cddad12152344976',
     'zhipu': 'f6e95b9efcb6d49b2eb1a8b411f88d68a654a272e5ab6700b25f094049b7d163',
     'grok': 'c5fdb28a8ddb17617955bfc30e88c9fabc65c5a987d1494ee04bb432179b5272',
+    'kimi': 'ed97077eded865de78445552387fc77d1fb59a414540f051ac54887b757502ef',
+    'minimax': '69379ff0313bb390fdb89c6cc52597c5469d767f70cedfae371ecdb566fb231e',
     'whale-logo': '41726d1e72175f5a1a187d6c5e099122f1747d102dd5512d2c898b0f85e3d39c',
 }
 
@@ -168,15 +170,16 @@ def verify_offline():
     for name, checksum in ORIGINAL_IMAGES.items():
         original = ROOT / 'characters' / (name + '.png')
         require(file_digest(original) == checksum, '原图校验失败 ' + name)
-        # 仓库保留原图，游戏使用由它压出的同尺寸 WebP。
-        slim = ROOT / 'characters/art' / (name + '.webp')
-        require(slim.read_bytes()[8:12] == b'WEBP', '压缩原画格式错误 ' + name)
+        # 原画完整保留。游戏内单独编码同尺寸的透明 AVIF，鲸灯图标保留 WebP。
+        logo = name == 'whale-logo'
+        slim = ROOT / 'characters/art' / (name + ('.webp' if logo else '.avif'))
+        require(slim.read_bytes()[8:12] == (b'WEBP' if logo else b'avif'), '压缩原画格式错误 ' + name)
         expected['art-' + name] = file_digest(slim)
     for directory, pattern, prefix, count in (
-        ('src/plates', '*.avif', 'shot-', 133),
+        ('src/plates', '*.avif', 'shot-', 143),
         ('src/audio', '*.ogg', 'music-', 6),
         ('src/audio', '*.m4a', 'music-', 6),
-        ('characters/comics', '*.webp', 'comic-', 37)
+        ('characters/comics', '*.avif', 'comic-', 65)
     ):
         files = list((ROOT / directory).glob(pattern))
         require(len(files) == count, '资源数量不符合 B2 版本 ' + directory)
@@ -186,10 +189,12 @@ def verify_offline():
     page = (ROOT / 'index.html').read_text(encoding='utf-8')
     motions = {}
     for actor in ORIGINAL_IMAGES.keys() - {'whale-logo'}:
+        extras = ('apple', 'stamp-guess', 'stamp-smile', 'stamp-tea') if actor in {'kimi', 'minimax'} else ()
         for pose in ('thumb', 'poster', 'stand', 'table', 'guess-still', 'smile-still',
                      'idle-lite', 'guess-lite', 'smile-lite',
-                     'idle-wide', 'guess-wide', 'smile-wide'):
-            path = f'characters/motion/{actor}/{pose}.' + ('avif' if pose.endswith(('-lite', '-wide')) else 'webp')
+                     'idle-wide', 'guess-wide', 'smile-wide', *extras):
+            avif = pose == 'stand' or pose.endswith(('-lite', '-wide', '-still'))
+            path = f'characters/motion/{actor}/{pose}.' + ('avif' if avif else 'webp')
             checksum = file_digest(ROOT / path)
             motions['whale-night/' + path] = checksum
             require(path + '?v=' + checksum[:10] in page, '网页未引用当前立绘 ' + path)
