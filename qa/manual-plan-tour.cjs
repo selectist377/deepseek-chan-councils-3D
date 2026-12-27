@@ -10,12 +10,12 @@ const mini=(id,title,caption,ann,post)=>page('mini-'+id,title,caption,(H,id)=>{H
 module.exports=[
  {key:'tour:start',heading:'从首页开始',shots:[
   page('home','第一局从这里开始','点头像选对手，点人物看立绘。点「快速对局」直接打五轮经典对议。「七席花牌」里可以看全 14 张角色牌或换回素面。',home,[
-   action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),mark('.hy-home','风华合韵 · 4 到 12 席'),action('modes','查看十六种玩法'),action('world','进入酒馆'),action('court','查看七席花牌'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
+   action('quick','五轮快速对局'),mark('.heart-home','倾心夜双人桌'),mark('.hy-home','风华合韵 · 4 到 12 席'),action('modes','查看十三种玩法'),action('world','进入酒馆'),action('court','查看七席花牌'),mark('#hero [data-a="@host"]','点击头像换对手',0),mark('header [data-a="@manual"]','重新打开图示手册')
   ],{height:1000,fixed:true}),
-  page('cast','给角色换个表情','点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。',H=>{H.home();DeepseaApp.route('@gallery',3);DeepseaApp.route('@pose','smile')},[
-   mark('.cast-tabs','切换动作或查看原画'),mark('.gallery .roster','切换已解锁的角色'),mark('.gallery [data-a="@choose"]','选作本局对手')
+  page('cast','让七席换个表情','点首页的人物进入立绘册。点「待机」「猜牌」或「笑眼」看动作，点「原画」看完整插画。再点一次表情可以重播。牌桌上的表情只和公开阶段有关，猜不出对方手里有什么牌。',H=>{H.home();DeepseaApp.route('@gallery',3);DeepseaApp.route('@pose','smile')},[
+   mark('.cast-tabs','切换动作或查看原画'),mark('.gallery .roster','切换七位议席'),mark('.gallery [data-a="@choose"]','选作本局对手')
   ],{height:940,wait:220}),
-  page('select','从十六种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
+  page('select','从十四种玩法中选一桌','点首页「选择玩法」就会来到这里。点玩法卡片进入开局设置，也可以从右上角查看场景。',home,[
    mark('#modes .section-head','选择玩法与查看场景'),mark('#modes [data-v="classic"]','经典对议'),mark('#modes [data-v="orbit"]','旋驻言棋'),mark('#modes [data-v="guess"]','旁敲侧击'),mark('#modes [data-v="heart"]','倾心夜'),mark('#modes [data-v="harmony"]','风华合韵')
   ],{fixed:true,height:1230,seek:H=>document.getElementById('modes').scrollIntoView({block:'start'})}),
   page('tutorial','跟着教学先认牌','互动教学使用固定示例，不会占用存档。按提示选择手牌，比较均点，再回答关于王牌的问题。',H=>{H.home();DeepseaApp.route('@tutorialplay')},[
@@ -40,7 +40,7 @@ module.exports=[
   room('wander','不用自己找路','点「逛逛」找摆件、约朋友到沙发聊天，或从下方的「鲸灯画廊」选一幅画。每位朋友的故事进度分别保存在当前航程。',()=>DeepseaApp.route('@wander'),[
    mark('#overlay .sofa-link','去沙发继续剧情'),mark('#overlay .inn-options','六处摆件'),mark('.visit-friends','七名角色'),mark('#overlay [data-a="@close"]','返回当前视角')
   ]),
-  room('halls','探索十六间厅室','大厅之外有十五间玩法厅。镜中异象在暗面月宫，随机应变沿用所选玩法的厅室。点「换厅室」选目的地，点「直接入座」开局。',()=>DeepseaApp.route('@rooms'),[
+  room('halls','十四间厅室去哪里','每种玩法都有对应厅室。点击「换厅室」选择目的地，想打牌时再点「直接入座」。',()=>DeepseaApp.route('@rooms'),[
    mark('.room-grid [data-v="hall"]','酒馆大厅'),mark('.room-grid [data-v="classic"]','经典对议所在厅室'),mark('.room-grid [data-v="banquet"]','荒宴所在厅室'),mark('.room-grid [data-v="heart"]','蔷薇夜阁 · 倾心夜'),mark('.room-grid [data-v="harmony"]','合韵乐馆 · 风华合韵')
   ],{height:1140,fixed:false}),
   room('quality','电脑吃力时先开流畅优先','打开酒馆右上角的菜单，点画质即可切换。自动模式会根据负载调整渲染分辨率，流畅优先会主动降低绘图开销。',()=>DeepseaApp.route('@innMenu'),[
@@ -50,7 +50,7 @@ module.exports=[
    mark('.frame-slider','缩小、放大或拖动滑条'),mark('.frame-grid','自适应及五种固定比例'),mark('.frame-end','恢复默认或完成')
   ]),
   room('expressions','给她选个表情','从酒馆菜单点「酒馆表情」。每人可以分别设置。选「自然」恢复待机和剧情变化，固定表情只在漫游和对话里生效。',()=>{DeepseaApp.route('@innFaces');DeepseaApp.route('@setFace','deepseek.smile')},[
-   mark('.mood-all','一次调整全部角色'),mark('.mood-list [data-actor="deepseek"]','只为 DeepSeek 固定笑眼'),mark('.mood-list [data-actor="grok"]','点自然可单独还原')
+   mark('.mood-all','一次调整七位角色'),mark('.mood-list [data-actor="deepseek"]','只为 DeepSeek 固定笑眼'),mark('.mood-list [data-actor="grok"]','点自然可单独还原')
   ],{height:1000}),
   room('sofa-visit','在沙发前聊一段','在西厅或东厅点「沙发邀约」，选中的朋友会来到沙发和茶几之间。点一句回应，她会回到原位。下次再邀请，就从保存的话题继续。',()=>{DeepseaApp.route('@inviteList','west');DeepseaApp.route('@invite','deepseek')},[
    mark('#overlay [data-a="@sofaView"]','暂时收起对话看全景'),mark('#overlay .sofa-replies','回应一句并保存剧情进度')
@@ -88,7 +88,7 @@ module.exports=[
    mark('.dialogue-portrait','正在交谈的角色'),mark('.dialogue-text','当前剧情'),mark('.dialogue-choices','点击回应继续')
   ]),
   page('journal','在手记里查看收集进度','物品、约定和结局随航程保存，等级和成就由八份航程共享。厅室巡礼含大厅和全部玩法厅，百戏通览统计实际完成的主玩法。旧版成就保留。',H=>{H.home();DeepseaApp.route('@journal')},[
-   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :nth-child(9)','完成 16 种主玩法'),mark('.ach-grid > :nth-child(12)','走遍 16 间厅室')
+   mark('.journal-stats','物品、结局、玩法与成就'),mark('.progress-card','共享的等级和经验'),mark('.ach-grid > :nth-child(9)','完成 14 种主玩法'),mark('.ach-grid > :nth-child(12)','走遍 15 间厅室')
   ],{fixed:true,height:1160})
  ]},
  {key:'tour:settings',heading:'音乐和存档',shots:[

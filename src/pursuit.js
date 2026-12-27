@@ -5,14 +5,12 @@ MODES.pursuit=(()=>{
   // 魔王的信念按总人数算，魔王自己也算一个。
   const HERO=40,PER=20,HAND=4;
   const camps=['挑战者方','魔王方'],tones=['红','黑'];
-  const phaseName={announce:'通名',recommit:'决定是否改扣',shift:'移驾',show:'明察',ask:'互问',answer:'回答',challenge:'信或质疑',commit:'暗扣',bet:'牌注',spark:'议点',deed:'行动',encore:'连辩',link:'共链',linkdrop:'共链弃牌',recover:'弃牌补手',browse:'共览选牌',result:'本轮结算',done:'终局'};
+  const phaseName={show:'明察',ask:'互问',answer:'回答',challenge:'信或质疑',commit:'暗扣',bet:'牌注',spark:'议点',deed:'行动',encore:'连辩',link:'共联',linkdrop:'共联弃牌',recover:'弃牌补手',browse:'共览选牌',result:'本轮结算',done:'终局'};
   // 高阶特殊规则沿用针锋相对的名目，双人条款改写成多人可执行的版本。回归始终开启。
   const extra={
-    ...TableVariants.rules,
-    shift:['移驾','每席整局限 8 次。补牌前，挑战者可送魔王 1 张余牌，魔王可送一名存活挑战者 1 张。下轮该牌不计入均点，开轮时对方整手来自你则得 1 议点。'],
     ask:['互问','每轮魔王与轮值挑战者互问一次，只答是或否，可以说谎。质疑会公开两人的手牌，猜对的提问者或被误解的回答者得 1 议点，本轮停止互问。'],
     show:['明察','每轮扣牌前，各席公开至少一张入手后没明察过的牌。一次公开全部手牌得 1 议点。'],
-    link:['共链','每方每局 3 次。对决结束后执红方可翻开牌堆顶牌，存活各席可弃 1 张同花色或同点的手牌，随后补牌。'],
+    link:['共联 · 连接','每方每局 3 次。对决结束后执红方可翻开牌堆顶牌，存活各席可弃 1 张同花色或同点的手牌，随后补牌。'],
     again:['连辩','每方每局 3 次。对决结束后执红方可用余牌再打一组，由魔王对一位挑战者，另扣 1–2 张。'],
     invert:['反述','按选定的轮次奇偶和牌面奇偶，把对应点数改为负数。议事点数为负时，行动值按绝对值算。'],
     color:['调色','牌面与轮次奇偶不同时，红黑互换。'],
@@ -65,8 +63,6 @@ MODES.pursuit=(()=>{
     s.play=row(s,()=>[]);s.bets=row(s,()=>[]);
     s.duels=[];s.order=[];s.at=0;s.queue=[];s.after='';s.acted=0;s.temp='';s.evt={};s.qa=null;s.shown=-1;
     s.gifted=[];s.ties=[];s.told=[];s.rouge=0;s.rival=-1;s.guard={r:0};s.winningSeats=[];
-    if(rule(s,'shift'))s.courier={left:row(s,()=>8),tags:row(s,()=>[]),played:row(s,()=>[])};
-    if(rule(s,'declare'))s.calls=row(s,()=>null);
     s.speech='诸多信念，等你们一张一张来讨。';
     refill(s);begin(s);
   }
@@ -96,11 +92,6 @@ MODES.pursuit=(()=>{
     const list=heroes(s),k=(s.r-1)%list.length;
     s.order=list.slice(k).concat(list.slice(0,k));
     s.at=0;
-    if(s.courier)for(const i of living(s)){
-      const tags=s.courier.tags[i],from=tags[0]?.from;
-      if(Number.isInteger(from)&&camp(s,i)!==camp(s,from)&&tags.length===s.h[i].length&&
-         tags.every(mark=>mark?.from===from))gain(s,from,1,'移驾 · 对方全手来自你');
-    }
     if(richWin(s))return;
     policy(s);
     const fresh=living(s).filter(i=>s.h[i].some(c=>!s.seen[i].includes(c)));
@@ -121,9 +112,8 @@ MODES.pursuit=(()=>{
     switch(id){
       case 0:{
         const n=1+rnd(Math.max(1,Math.min(HAND,...all.map(i=>s.h[i].length))));
-        const hands=all.map(i=>shuffle(markedHand(s,i)));
-        const packs=hands.map(h=>h.splice(0,n));
-        all.forEach((i,j)=>dealMarked(s,i,hands[j].concat(packs[(j+all.length-1)%all.length])));
+        const packs=all.map(i=>shuffle(s.h[i]).splice(0,n));
+        all.forEach((i,j)=>s.h[i].push(...packs[(j+all.length-1)%all.length]));
         s.seen=row(s,()=>[]);
         text='各席顺时针传 '+n+' 张';break;
       }
@@ -137,9 +127,8 @@ MODES.pursuit=(()=>{
       case 4:e.delta=pick([1,-1]);text=e.delta>0?'偶数 +1，奇数 −1':'偶数 −1，奇数 +1';break;
       case 5:{
         const kind=rnd(3);
-        for(const i of all)s.h[i]=s.h[i].map((c,k)=>{
+        for(const i of all)s.h[i]=s.h[i].map(c=>{
           if(!s.pile.length||(c>51?0:val(c)>10?1:2)!==kind)return c;
-          if(s.courier)s.courier.tags[i][k]=null;
           s.bin.push(c);return s.pile.pop();
         });
         text='换掉'+['王牌','花牌','数字牌'][kind];break;
@@ -153,11 +142,11 @@ MODES.pursuit=(()=>{
       }
       case 7:if(rnd(2)){e.low=true;text='较小的议事点数获胜'}else{e.floor=true;text='议事点数向下取整'}break;
       default:{
-        const kind=rnd(s.cfg.adapt?2:3);
+        const kind=rnd(3);
         if(kind===0){s.rouge=1-s.rouge;text='本轮红黑互换'}
         else if(kind===1){
-          const mix=shuffle(all.flatMap(i=>markedHand(s,i)));
-          for(const i of all)dealMarked(s,i,mix.splice(0,s.h[i].length));
+          const mix=shuffle(all.flatMap(i=>s.h[i]));
+          for(const i of all)s.h[i]=mix.splice(0,s.h[i].length);
           s.seen=row(s,()=>[]);text='手牌混洗重分';
         }else{s.temp=pick(['color','invert']);text='临时生效 · '+extra[s.temp][0]}
       }
@@ -218,11 +207,11 @@ MODES.pursuit=(()=>{
     return out;
   }
   // 纯函数。AI 试算与正式摊牌共用，所以电脑没有另一套规则。
-  function clash(s,hero,a,b,omitted=[]){
+  function clash(s,hero,a,b){
     const list=a.concat(b),e=s.evt,on=magic(s);
     const buff=[0,0];
     for(const i of [hero,s.boss])if(s.inv[i]>=2)buff[tone(s,i)]=1;
-    const j=evaluate(list.filter((_,k)=>!omitted[k]).map(c=>effective(s,c)),{flip:false,low:e.low,floor:e.floor,mono:e.mono,buff});
+    const j=evaluate(list.map(c=>effective(s,c)),{flip:false,low:e.low,floor:e.floor,mono:e.mono,buff});
     let win=j.w<0?-1:j.w^s.rouge,crown=false;
     const jokers=[a,b].map(x=>x.some(c=>c>51));
     if(on&&jokers[0]!==jokers[1]){win=jokers[0]?0:1;crown=true}
@@ -236,18 +225,11 @@ MODES.pursuit=(()=>{
   }
 
   function resolve(s,hero,again=false){
-    const a=s.play[hero],b=s.play[s.boss];
-    const omitted=s.courier?[...s.courier.played[hero],...s.courier.played[s.boss]].map(t=>t?.until===s.r):[];
-    const c=clash(s,hero,a,b,omitted);
+    const a=s.play[hero],b=s.play[s.boss],c=clash(s,hero,a,b);
     const pair=[hero,s.boss];
     const duel={hero,cards:[a.slice(),b.slice()],j:c.j,win:c.win,crown:c.crown,x:c.x,hit:c.hit,aid:c.aid,shape:c.shape,top:c.top,suits:c.suit.why.map(([w,t])=>[w,t]),again,deed:''};
     s.duels.push(duel);
     note(s,(again?'连辩　':'')+name(s,hero)+' '+faces(a)+' 对 魔王 '+faces(b)+'　红 '+c.j.r+' · 黑 '+c.j.b+'　'+(c.win<0?'平局':camps[c.win]+'胜')+(c.crown?'（王牌强制）':''));
-    if(omitted.includes(true))tell(s,'移驾免计 · '+faces(a.concat(b).filter((_,k)=>omitted[k])));
-    if(c.win>=0){
-      const i=pair[c.win];
-      if(TableVariants.honest(s.calls?.[i],s.play[i]))gain(s,i,1,'通名属实且未改扣');
-    }
     c.suit.out.forEach((n,w)=>{if(n)gain(s,pair[w],n,'花色')});
     if(!again&&c.win>=0){
       const first=s.duels.length===1,stake=s.bets[hero].length+(first?s.bets[s.boss].length:0);
@@ -319,7 +301,6 @@ MODES.pursuit=(()=>{
       // 阵亡后不再摸牌。手牌和尚未亮出的扣牌都进入弃牌堆，不公开牌面。
       s.shield[i]=0;s.pts[i]=0;
       s.bin.push(...s.h[i].splice(0));
-      if(s.courier)s.courier.tags[i]=[];
       tell(s,title(s,i)+' 信念归零，离席');
     }
     return real;
@@ -354,16 +335,6 @@ MODES.pursuit=(()=>{
   function tidy(s){
     if(checkOver(s))return;
     for(const i of seats(s))s.bin.push(...s.play[i].splice(0),...s.bets[i].splice(0));
-    if(s.courier&&s.r<s.cfg.rounds){
-      const senders=living(s).filter(i=>s.h[i].length&&s.courier.left[i]>0);
-      if(senders.length){
-        s.aim[s.boss]=heroes(s)[0];
-        return gather(s,'shift',senders);
-      }
-    }
-    beforeDraw(s);
-  }
-  function beforeDraw(s){
     if(s.r%4===0&&s.bin.length)recycle(s,'回归 · 弃牌已洗回牌堆');
     const thirst=living(s).filter(i=>rule(s,'invest')&&s.inv[i]>=6&&s.rescue[i]>0&&s.h[i].length<HAND);
     if(thirst.length&&s.bin.length)return gather(s,'recover',thirst);
@@ -379,15 +350,12 @@ MODES.pursuit=(()=>{
     const list=living(s),k=s.r%list.length;
     for(let lap=0;lap<HAND;lap++)for(let j=0;j<list.length;j++){
       const h=s.h[list[(j+k)%list.length]];
-      if(h.length<HAND&&s.pile.length){
-        h.push(s.pile.pop());
-        if(s.courier)s.courier.tags[list[(j+k)%list.length]].push(null);
-      }
+      if(h.length<HAND&&s.pile.length)h.push(s.pile.pop());
     }
   }
   function closing(s){
     refill(s);
-    // 牌注、连辩和共链会多耗牌。有人空手且牌堆见底时提前洗回，不让任何一席干等。
+    // 牌注、连辩和共联会多耗牌。有人空手且牌堆见底时提前洗回，不让任何一席干等。
     if(living(s).some(i=>!s.h[i].length)&&s.bin.length){recycle(s,'牌堆见底 · 提前回归');refill(s)}
     if(s.cfg.rounds&&s.r>=s.cfg.rounds)return end(s,'达到 '+s.cfg.rounds+' 轮上限');
     s.seen=s.seen.map((list,i)=>list.filter(c=>s.h[i].includes(c)));
@@ -403,30 +371,6 @@ MODES.pursuit=(()=>{
     rest(s,'done');
     finish(s,w<0?'追讨未分胜负':w?'魔王守住王座':'挑战者讨回一切',detail);
     sound(w>=0&&s.winningSeats.includes(0)?'win':'lose');
-  }
-
-  // 两副牌有相同的牌面，记录移驾必须跟随手牌位置，不能按花色点数作键。
-  const markedHand=(s,i)=>s.h[i].map((card,k)=>[card,s.courier?.tags[i][k]??null]);
-  function dealMarked(s,i,pairs){
-    s.h[i]=pairs.map(p=>p[0]);
-    if(s.courier)s.courier.tags[i]=pairs.map(p=>p[1]);
-  }
-  function removeAt(s,i,ks){
-    const out=ks.map(k=>s.h[i][k]);
-    dealMarked(s,i,markedHand(s,i).filter((_,k)=>!ks.includes(k)));
-    return out;
-  }
-  function confirmPlay(s,got){
-    for(const i of seats(s)){
-      if(!got[i].length)continue;
-      s.bin.push(...s.play[i]);
-      if(s.courier)s.courier.played[i]=got[i].map(k=>s.courier.tags[i][k]);
-      s.play[i]=removeAt(s,i,got[i]);
-    }
-    if(s.after==='encoring')return resolve(s,s.rival,true);
-    const rich=living(s).filter(i=>s.h[i].length);
-    if(rule(s,'bet')&&rich.length)return gather(s,'bet',rich);
-    return duelling(s);
   }
 
   // 全部交齐后推进。每一支都从 picks 取值，取完即清，联机重放不会重复结算。
@@ -461,44 +405,22 @@ MODES.pursuit=(()=>{
         s.queue=[];return covering(s);
       }
       case 'commit':{
-        if(!rule(s,'declare'))return confirmPlay(s,got);
-        s.reserved=got;
-        s.callDraft=row(s,()=>TableVariants.draft());
-        s.calls=row(s,()=>null);
-        return gather(s,'announce',living(s).filter(i=>got[i].length));
-      }
-      case 'announce':{
-        const speakers=living(s).filter(i=>s.reserved[i].length);
-        for(const i of speakers)s.calls[i]={list:got[i],changed:false};
-        tell(s,'通名 · '+speakers.map(i=>name(s,i)+' '+TableVariants.words(got[i])).join('　'));
-        return gather(s,'recommit',speakers);
-      }
-      case 'recommit':{
-        const final=row(s,i=>{
-          if(!got[i].length)return s.reserved[i];
-          s.calls[i].changed=!TableVariants.eq(got[i],s.reserved[i]);
-          return got[i];
-        });
-        s.reserved=[];s.callDraft=[];
-        return confirmPlay(s,final);
-      }
-      case 'shift':{
-        const mail=[];
-        for(const i of living(s))if(got[i].length){
-          const to=i===s.boss?s.aim[i]:s.boss;
-          mail.push([i,to,removeAt(s,i,got[i])[0]]);
+        const extraHand=s.after==='encoring';
+        for(const i of seats(s)){
+          if(!got[i].length)continue;
+          s.bin.push(...s.play[i]);
+          s.play[i]=got[i].map(k=>s.h[i][k]);
+          s.h[i]=s.h[i].filter((_,k)=>!got[i].includes(k));
         }
-        for(const [from,to,card] of mail){
-          s.h[to].push(card);
-          s.courier.tags[to].push({from,until:s.r+1});
-          s.seen[to]=s.seen[to].filter(c=>c!==card);
-          tell(s,name(s,from)+' 移驾给 '+name(s,to)+' 一张，余 '+(--s.courier.left[from])+' 次');
-        }
-        return beforeDraw(s);
+        if(extraHand)return resolve(s,s.rival,true);
+        const rich=living(s).filter(i=>s.h[i].length);
+        if(rule(s,'bet')&&rich.length)return gather(s,'bet',rich);
+        return duelling(s);
       }
       case 'bet':
         for(const i of seats(s))if(got[i].length){
-          s.bets[i]=removeAt(s,i,got[i]);
+          s.bets[i]=got[i].map(k=>s.h[i][k]);
+          s.h[i]=s.h[i].filter((_,k)=>!got[i].includes(k));
         }
         return duelling(s);
       case 'spark':{
@@ -526,13 +448,13 @@ MODES.pursuit=(()=>{
         const i=got.findIndex(v=>v.length);
         if(got[i][0]!=='link')return tidy(s);
         s.links[s.rouge]--;s.shown=s.pile.pop();
-        tell(s,'共链翻开 '+face(s.shown));
+        tell(s,'共联翻开 '+face(s.shown));
         return gather(s,'linkdrop',living(s).filter(k=>s.h[k].some(c=>match(c,s.shown))));
       }
       case 'linkdrop':
         for(const i of seats(s))if(got[i].length){
-          const c=removeAt(s,i,got[i])[0];
-          s.bin.push(c);tell(s,name(s,i)+' 共链弃 '+face(c));
+          const c=s.h[i].splice(got[i][0],1)[0];
+          s.bin.push(c);tell(s,name(s,i)+' 共联弃 '+face(c));
         }
         s.bin.push(s.shown);s.shown=-1;return tidy(s);
       case 'recover':case 'browse':{
@@ -543,10 +465,7 @@ MODES.pursuit=(()=>{
           const list=wish.get(k),c=pool.splice(k,1)[0];
           if(s.phase==='browse'&&list.length>1){
             s.bin.push(c);tell(s,'共览同选 '+face(c));for(const i of list)gain(s,i,1,'共览');
-          }else{
-            s.h[list[0]].push(c);
-            if(s.courier)s.courier.tags[list[0]].push(null);
-          }
+          }else s.h[list[0]].push(c);
         }
         if(s.phase==='recover'){
           seats(s).forEach(i=>{if(got[i].length)s.rescue[i]--});
@@ -561,7 +480,7 @@ MODES.pursuit=(()=>{
   // 挑选类阶段的张数范围。
   function range(s,i){
     const room=HAND-s.h[i].length;
-    return ({shift:[0,1],recommit:[0,2],commit:[1,2],bet:[0,2],show:[1,s.h[i].length],linkdrop:[0,1],recover:[0,Math.min(2,room,s.bin.length)],
+    return ({commit:[1,2],bet:[0,2],show:[1,HAND],linkdrop:[0,1],recover:[0,Math.min(2,room,s.bin.length)],
       browse:[Math.min(room,s.pile.length),Math.min(room,s.pile.length)]})[s.phase]||null;
   }
   const source=(s,i)=>s.phase==='browse'?s.pile:s.phase==='recover'?s.bin:s.h[i];
@@ -609,13 +528,6 @@ MODES.pursuit=(()=>{
     if(s.over)return false;
     if(s.phase==='result'&&a==='next'){s.r++;begin(s);return true}
     if(!canAct(s,i)||typeof v!=='string')return false;
-    if(s.phase==='announce'){
-      const real=s.reserved[i].map(k=>s.h[i][k]);
-      const entry=TableVariants.claim(real,s.callDraft[i],a,v,true);
-      if(Array.isArray(entry))return lock(s,i,entry);
-      if(entry){s.ticket[i]++;return true}
-      return false;
-    }
     if(a==='card'||a==='clear'){
       const lim=range(s,i);if(!lim)return false;
       if(a==='clear'){s.drafts[i]=[];s.ticket[i]++;return true}
@@ -629,7 +541,7 @@ MODES.pursuit=(()=>{
       s.ticket[i]++;sound('pick');return true;
     }
     if(a==='aim'){
-      if(!/^\d$/.test(v)||!targets(s,i).includes(+v)||!['deed','spark','encore','shift'].includes(s.phase)||s.phase==='shift'&&i!==s.boss)return false;
+      if(!/^\d$/.test(v)||!targets(s,i).includes(+v)||!['deed','spark','encore'].includes(s.phase))return false;
       s.aim[i]=+v;s.ticket[i]++;return true;
     }
     return lock(s,i,reading(s,i,a,v));
@@ -663,13 +575,6 @@ MODES.pursuit=(()=>{
     const level=s.cfg.level,boss=i===s.boss,h=s.h[i];
     const go=entry=>lock(s,i,entry);
     switch(s.phase){
-      case 'announce':return go(TableVariants.announce(s.reserved[i].map(k=>h[k]),playStyles[portraitIndex(s,i)],level));
-      case 'recommit':return go(rnd(4)?[]:chooseCards(s,i,level));
-      case 'shift':{
-        if(boss)s.aim[i]=pick(heroes(s));
-        const order=h.map((_,k)=>k).sort((a,b)=>val(h[a])-val(h[b]));
-        return go(level&&val(h[order[0]])>9||!rnd(4)?[]:order.slice(0,1));
-      }
       case 'commit':return go(chooseCards(s,i,level));
       case 'bet':{
         if(!level)return go(shuffle(h.map((_,k)=>k)).slice(0,rnd(2)));
@@ -783,14 +688,11 @@ MODES.pursuit=(()=>{
   function chooser(s,i){
     const lim=range(s,i),list=s.drafts[i],pool=source(s,i),far=pool!==s.h[i];
     const usable=k=>s.phase!=='linkdrop'||match(pool[k],s.shown);
-    const item=(c,k)=>{
-      const tile=usable(k)?pc(c,'card',String(k),list.includes(k)):pc(c);
-      return !far&&s.courier?.tags[i][k]?.until===s.r?'<div>'+tile+'<small>移驾免计</small></div>':tile;
-    };
+    const item=(c,k)=>usable(k)?pc(c,'card',String(k),list.includes(k)):pc(c);
     const order=pool.map((c,k)=>[c,k]);if(far)order.sort((a,b)=>a[0]-b[0]);
     const body=order.map(([c,k])=>item(c,k)).join('');
     const n=list.length,ready=n>=lim[0]&&n<=lim[1]&&(s.phase!=='show'||list.some(k=>!s.seen[i].includes(s.h[i][k])));
-    const word=({shift:n?'送出所选':'本轮不送',recommit:n?'重新扣牌':'维持原扣',commit:n?'暗扣 '+n+' 张':'选 1–2 张暗扣',bet:n?'押上 '+n+' 张':'不押注',show:n?'公开 '+n+' 张':'选一张没公开过的牌',
+    const word=({commit:n?'暗扣 '+n+' 张':'选 1–2 张暗扣',bet:n?'押上 '+n+' 张':'不押注',show:n?'公开 '+n+' 张':'选一张没公开过的牌',
       linkdrop:n?'弃掉这张':'不弃牌',recover:n?'取回 '+n+' 张':'不取牌',browse:'选好 '+n+' / '+lim[1]})[s.phase];
     return `${far?'<div class="smallpool"><div class="hand">'+body+'</div></div>'+cards(s.h[i]):'<div class="hand pu-hand">'+body+'</div>'}
       <div class="pu-ops">${n?btn('重选','clear'):''}${btn(word,'ok','','primary',!ready)}</div>`;
@@ -802,9 +704,6 @@ MODES.pursuit=(()=>{
   }
   function actions(s,i){
     const boss=i===s.boss,d=s.duels.at(-1),aim=s.aim[i],to=aim===i?'自己':aim>=0?name(s,aim):'';
-    if(s.phase==='announce')return TableVariants.report(s.reserved[i].map(k=>s.h[i][k]),s.callDraft[i],true);
-    if(s.phase==='recommit')return '<p>原扣牌　'+faces(s.reserved[i].map(k=>s.h[i][k]))+'</p>'+chooser(s,i);
-    if(s.phase==='shift')return '<p>剩余 '+s.courier.left[i]+' 次 · 送给'+(boss?esc(name(s,aim)):'魔王')+'</p>'+(boss?aims(s,i):'')+chooser(s,i);
     if(range(s,i))return chooser(s,i);
     switch(s.phase){
       case 'deed':return aims(s,i)+`<div class="pu-ops">${boss?
@@ -819,7 +718,7 @@ MODES.pursuit=(()=>{
     }
     return '';
   }
-  const prompt={shift:'可送对方一张余牌，下轮该牌不计均点。',recommit:'声明完毕。可维持原扣或重新选牌。',commit:'选 1–2 张暗扣。魔王的牌要和每位挑战者各比一次。',bet:'可再押 0–2 张余牌，赢下对决就按双方押注张数得议点。',show:'公开至少一张没明察过的牌，全部公开得 1 议点。',
+  const prompt={commit:'选 1–2 张暗扣。魔王的牌要和每位挑战者各比一次。',bet:'可再押 0–2 张余牌，赢下对决就按双方押注张数得议点。',show:'公开至少一张没明察过的牌，全部公开得 1 议点。',
     deed:'你赢下了这一组，选一项行动。',spark:'攒够 2 议点，可以兑现一次。',ask:'向对方问一个只能答是或否的问题。',encore:'执红方可用余牌再打一组。',link:'翻开牌堆顶牌，同花色或同点的手牌可以换掉。',linkdrop:'同花色或同点的牌可弃 1 张，随后补牌。',recover:'从弃牌中挑 0–2 张补手。',browse:'从明置的牌堆里挑补牌，别和对方选同一张。'};
   function viewFor(s,i,room=false){
     const live=s.turn>=0&&!s.over,own=i>=0&&i<s.cfg.n,active=own&&canAct(s,i);
@@ -828,13 +727,12 @@ MODES.pursuit=(()=>{
     const table=[s.boss,...seats(s).filter(k=>k!==s.boss)].map(k=>person(s,k,own?i:-1)).join('');
     const past=(spot?s.duels.slice(0,-1):s.duels).slice().reverse();
     const waitingOn=live?seats(s).filter(k=>s.picks[k]===null).map(k=>name(s,k)).join('、'):'';
-    const lastShown=s.shown>=0?`<div class="pu-top"><small>共链翻开</small>${cards([s.shown])}</div>`:'';
+    const lastShown=s.shown>=0?`<div class="pu-top"><small>共联翻开</small>${cards([s.shown])}</div>`:'';
     const tools=s.over||room?'':live?'':`<div class="pu-ops">${btn('下一轮 · 补牌换色','next','','primary')}${spectating(s)&&!s.cfg.online?btn('快进到终局','skim'):''}</div>`;
     return `<section class="panel stack pu-table" data-phase="${s.phase}">
       <div class="pu-head"><h3>${phaseName[s.phase]}</h3><small>本轮 <span class="red">${camps[s.rouge]}执红</span> · <span class="black">${camps[1-s.rouge]}执黑</span></small><small>牌堆 ${s.pile.length} · 第 ${Math.ceil(s.r/4)*4} 轮末回归</small></div>
       ${s.evt.text?`<p class="pu-policy"><b>${policies[s.evt.id][0]}</b>　${esc(s.evt.text)}</p>`:''}
       ${spot?battle(s,last):''}${lastShown}
-      ${s.phase==='recommit'?'<p>'+s.calls.map((m,k)=>m?esc(name(s,k))+' '+TableVariants.words(m.list):'').filter(Boolean).join('　')+'</p>':''}
       ${active?`<div class="pu-act"><p>${prompt[s.phase]||''}</p>${actions(s,i)}</div>`:
         own&&live&&alive(s,i)&&s.h[i].length?`<div class="pu-act"><p>你的手牌 · 等待 ${esc(waitingOn)}</p>${cards(s.h[i])}</div>`:
         live?`<p class="pu-wait">${own&&!alive(s,i)?'你已离席，可以继续观战。':''}等待 ${esc(waitingOn)}</p>`:''}
@@ -877,16 +775,15 @@ MODES.pursuit=(()=>{
       </div></details>`;
 
   function valid(s){
-    if(!TableVariants.valid(s))return false;
     const n=s.cfg.n,within=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
     const arr=(a,p)=>Array.isArray(a)&&a.length===n&&a.every(p);
     const cardsOk=list=>Array.isArray(list)&&list.every(c=>within(c,0,53));
     if(!within(s.boss,0,n-1)||!Object.hasOwn(phaseName,s.phase)||!within(s.rouge,0,1)||!within(s.shown,-1,53)||
       !arr(s.max,v=>within(v,1,400))||!arr(s.hp,v=>within(v,0,400))||s.hp.some((v,i)=>v>s.max[i])||
       !['shield','score','pts','inv','rescue','ticket'].every(k=>arr(s[k],v=>within(v,0,1e6)))||
-      !arr(s.aim,v=>within(v,-1,n-1))||!arr(s.h,h=>cardsOk(h)&&h.length<=(s.courier?108:2*HAND))||
+      !arr(s.aim,v=>within(v,-1,n-1))||!arr(s.h,h=>cardsOk(h)&&h.length<=2*HAND)||
       !['open','seen','play','bets'].every(k=>arr(s[k],cardsOk))||!cardsOk(s.pile)||!cardsOk(s.bin)||
-      !arr(s.drafts,d=>Array.isArray(d)&&d.every(k=>within(k,0,107)))||!arr(s.picks,(p,i)=>p===null||Array.isArray(p)&&p.length<=(s.phase==='show'?s.h[i].length:HAND))||
+      !arr(s.drafts,d=>Array.isArray(d)&&d.every(k=>within(k,0,107)))||!arr(s.picks,p=>p===null||Array.isArray(p)&&p.length<=HAND)||
       ![s.links,s.encores].every(a=>Array.isArray(a)&&a.length===2&&a.every(v=>within(v,0,3)))||
       !Array.isArray(s.order)||!s.order.every(i=>within(i,0,n-1))||!Array.isArray(s.queue)||!Array.isArray(s.told)||!s.told.every(t=>typeof t==='string')||
       !Array.isArray(s.duels)||!s.duels.every(d=>within(d?.hero,0,n-1)&&Array.isArray(d.cards)&&d.cards.length===2&&d.cards.every(cardsOk)&&Array.isArray(d.suits)&&Array.isArray(d.shape)&&typeof d.deed==='string'&&d.j))return false;
@@ -897,7 +794,7 @@ MODES.pursuit=(()=>{
     for(const c of [s.pile,s.bin,...s.h,...s.play,...s.bets,s.shown>=0?[s.shown]:[]].flat())count[c]++;
     return count.every(v=>v===2);
   }
-  return {title:'永恒追讨',tagline:'挑战者与魔王对峙已久，欠下的，今晚一起讨回来。',min:2,max:9,seats:5,rounds:30,
+  return {title:'永恒追讨',tagline:'八位挑战者，一位魔王。欠下的，今晚一起讨回来',min:2,max:9,seats:5,rounds:30,
     init,act,actAs,canAct,bot,end,valid,view:s=>viewFor(s,s.turn>=0?s.turn:s.cfg.humans===1?0:-1),viewFor,options,help,
     extra,policies,clash,suits,patterns,botInput};
 })();

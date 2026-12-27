@@ -25,7 +25,7 @@ function choose(view){
     else if(find('card'))move=!html.includes('aria-pressed="true"')?find('card'):open[0];
     else move=primary?ready.find(x=>x.tag.includes('空位')):ready.find(x=>!x.tag.includes('空位'));
   }else{
-    move=find('pose','flat')||find('honest')||find('silent')||find('seal')||find('vote','yes')||find('ok')||find('drink')||find('cup')||find('skip')||find('answer')||find('trust')||find('fight')||find('deed')||find('spark')||find('encore')||find('ask')||
+    move=find('seal')||find('vote','yes')||find('ok')||find('drink')||find('cup')||find('skip')||find('answer')||find('trust')||find('fight')||find('deed')||find('spark')||find('encore')||find('ask')||
       find('invest')||find('link','0')||find('again','0')||find('gift')||find('boon')||find('take')||find('keep')||
       find('draw')||find('next')||find('move','追证')||find('bid')||find('side')||plain('select')||plain('card');
   }
@@ -37,8 +37,8 @@ async function run(){
   let total=0;
   try{
     for(const item of [...Object.keys(MODES).filter(k=>k!=='heart').map(mode=>({mode})),
-        {mode:'classic',humans:2,opt:{declare:'1',shift:'1'}},{mode:'team',humans:4},{mode:'guess',humans:9},{mode:'harmony',humans:12},{mode:'pursuit',humans:9},{mode:'pursuit',humans:3,opt:{boss:'me',policy:'random',ask:'1',again:'1',bet:'1'}},{mode:'salon',humans:6},{mode:'referee',humans:3},
-        {mode:'duel',humans:1,opt:{trial:'1'}},{mode:'team',humans:2,fill:true},{mode:'harmony',humans:2,adapt:true},{mode:'pursuit',humans:2,adapt:true,opt:{declare:'1'}}]){
+        {mode:'team',humans:4},{mode:'guess',humans:9},{mode:'harmony',humans:12},{mode:'pursuit',humans:9},{mode:'pursuit',humans:3,opt:{boss:'me',policy:'random',ask:'1',again:'1',bet:'1'}},{mode:'salon',humans:6},{mode:'referee',humans:3},
+        {mode:'duel',humans:1,opt:{trial:'1'}},{mode:'team',humans:2,fill:true}]){
       const {mode}=item,m=MODES[mode],id=token(16),access=token(32),observer=token(32);
       const humans=item.humans||(m.solo||m.max===1?1:2),players=Array.from({length:humans},()=>token(32));
       const cfg={mode,n:Math.max(m.seats,humans),humans,rounds:m.rounds?1:0,cast:2,level:1,opt:item.opt||{}};
@@ -51,12 +51,6 @@ async function run(){
         return data;
       };
       const host=players[0],poll=key=>send(key,'sync'),chat=(key,fields)=>send(key,'chat',{nonce:token(16),...fields});
-      if(item.adapt){
-        Object.assign(cfg,{cast:7,adapt:true,lineup:Array(cfg.n-cfg.humans).fill(7)});
-        assert(cfg.lineup.length>=2);
-        assert.equal((await send(host,'create',{access,cfg:{...cfg,lineup:[7]}})).error,'invalid');
-        if(mode==='pursuit')assert.equal((await send(host,'create',{access,cfg:{...cfg,opt:{shift:'1',declare:'1'}}})).error,'invalid');
-      }
       const first=await send(host,'create',{access,cfg});
       assert.equal(first.role,'player',mode+' '+first.error);
       assert.deepEqual(first.seats,['online',...Array(cfg.humans-1).fill('empty')],mode+' 候场真人席');
@@ -66,11 +60,11 @@ async function run(){
       assert.equal((await chat(observer,{text:'pending'})).error,'unauthorized');
       const key=(await poll(host)).people[0].key;
       await send(host,'review',{key,action:'allow'});
-      const hello={nonce:token(16),text:item.adapt?'@Kimi 你好！':'@Grok 你好！'};
+      const hello={nonce:token(16),text:'@Grok 你好！'};
       await chat(observer,hello);await chat(observer,hello);
       const shared=(await chat(host,{stamp:'gemini:1'})).messages;
       assert.equal(shared.filter(x=>x.text===hello.text).length,1);
-      assert.equal(shared[1].role,'ai');assert.equal(shared[1].seat,item.adapt?7:6);assert.equal(shared.at(-1).stamp,'gemini:1');
+      assert.equal(shared[1].role,'ai');assert.equal(shared[1].seat,6);assert.equal(shared.at(-1).stamp,'gemini:1');
       assert.equal((await chat(observer,{stamp:'invalid:1'})).error,'chatInvalid');
       for(let i=1;i<players.length;i++)assert.equal((await send(players[i],'join',{access})).seat,i);
       if(item.fill){
@@ -89,11 +83,6 @@ async function run(){
       assert.equal((await send(token(32),'join',{access})).error,'full');
       assert.equal((await send(observer,'move',{move:{}})).error,'unauthorized');
       let count=0,view=(await poll(host)).view;
-      if(item.adapt){
-        assert.deepEqual(view.lineup,cfg.lineup);
-        assert.equal(view.adapt,true);
-        assert.match(view.html,/Kimi Ⅱ/);
-      }
       while(view.phase!=='finish'&&count++<800){
         const publicView=(await poll(observer)).view;
         assert(!JSON.stringify(publicView).includes('data-a="select"')&&!publicView.notes&&!publicView.current);
@@ -128,7 +117,6 @@ async function run(){
       assert.equal(view.phase,'finish',mode+' 未结算');
       for(const player of players)view=(await send(player,'move',{move:{match:1,a:'again',step:view.step}})).view;
       assert.equal(view.match,2);
-      if(item.adapt)assert.deepEqual(view.lineup,cfg.lineup,'重赛保留同名角色座次');
       await send(host,'review',{key,action:'remove'});
       assert.equal((await chat(observer,{text:'removed'})).error,'unauthorized');
       assert.equal((await poll(observer)).error,'removed');

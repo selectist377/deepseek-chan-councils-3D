@@ -45,9 +45,7 @@ const cast=[
  ['gemini','Gemini','双星','两种颜色，两条路。这次你选哪一边？'],
  ['qianwen','Qwen','千问','先别亮牌，听我问完这一句。'],
  ['zhipu','Zhipu','智谱','等这一轮结束，再告诉你我的想法。'],
- ['grok','Grok','夜航','你敢把没尝过的那一杯递给我吗？'],
- ['kimi','Kimi','棱镜','等风把我这缕头发吹起来，你再说开始。……风扇呢？'],
- ['minimax','MiniMax','绯音','请坐。茶可以续杯，刚刚输给我的那一分可不能收回哦。']
+ ['grok','Grok','夜航','你敢把没尝过的那一杯递给我吗？']
 ];
 // 牌风影响同一难度内的取舍，不改变手牌、牌值或胜负规则。
 const playStyles = [
@@ -57,25 +55,11 @@ const playStyles = [
   {name:'双奏', desc:'偏爱双牌组合，擅长拉开红黑均点。', pair:.21, joker:0, spread:.1, doubt:.3, lie:.3},
   {name:'反制', desc:'爱打出对方颜色的小牌，压低均点。', pair:.02, joker:-.06, spread:.06, doubt:.5, lie:.18},
   {name:'蓄势', desc:'前半局留王牌，后半局加快进攻。', pair:-.05, joker:0, spread:.05, doubt:.21, lie:.12},
-  {name:'奇袭', desc:'偏爱王牌翻盘，互问时常常虚张声势。', pair:.035, joker:.34, spread:.36, doubt:.46, lie:.55},
-  {name:'压轴', desc:'爱把两张大牌留给追分的那一刻，通名时爱放烟雾。', pair:.08, joker:.09, spread:.17, doubt:.39, lie:.43},
-  {name:'礼让', desc:'尽量用一张牌小胜，优先送出对方颜色的小牌。', pair:-.16, joker:-.1, spread:.04, doubt:.23, lie:.09}
+  {name:'奇袭', desc:'偏爱王牌翻盘，互问时常常虚张声势。', pair:.035, joker:.34, spread:.36, doubt:.46, lie:.55}
 ];
 const adviser=s=>Number.isInteger(s.cfg.cast)&&cast[s.cfg.cast]?s.cfg.cast:0;
-// 七位常驻角色保留旧存档的轮值顺序。两位访客只在明确受邀时出现。
-const foundingCast=cast.slice(0,7);
-const portraitIndex=(s,i)=>{
-  const n=i-s.cfg.humans,k=adviser(s),listed=s.cfg.adapt&&s.cfg.lineup?.[n];
-  if(Number.isInteger(listed)&&cast[listed])return listed;
-  if(k>=foundingCast.length&&n<=0)return k;
-  return ((k<foundingCast.length?k+n:n-1)+foundingCast.length*2)%foundingCast.length;
-};
-function seatSuffix(s,i){
-  let copy=0;
-  for(let j=s.cfg.humans;j<i;j++)if(portraitIndex(s,j)===portraitIndex(s,i))copy++;
-  return copy?' '+(['','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ','Ⅹ','Ⅺ','Ⅻ'][copy]||String(copy+1)):'';
-}
-function who(s,i){if(i<s.cfg.humans)return s.cfg.humans===1?'你':`${i+1} 号席`;return cast[portraitIndex(s,i)][1]+seatSuffix(s,i)}
+const portraitIndex=(s,i)=>(adviser(s)+i-s.cfg.humans+cast.length*2)%cast.length;
+function who(s,i){if(i<s.cfg.humans)return s.cfg.humans===1?'你':`${i+1} 号席`;return cast[portraitIndex(s,i)][1]+(i-s.cfg.humans>=cast.length?' Ⅱ':'')}
 function avatar(k){const [id,label]=cast[k];return `<span class="facepic f-${id}" aria-hidden="true"><img data-art="${id}" alt="${label}" draggable="false"></span>`}
 function seatPic(s,i){return i<s.cfg.humans?`<span class="chairno" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>`:avatar(portraitIndex(s,i))}
 function btn(label,a,v='',cls='',disabled=false){return `<button type="button" class="btn ${cls}" data-a="${esc(a)}" data-v="${esc(v)}" ${disabled?'disabled':''}>${label}</button>`}
@@ -97,17 +81,5 @@ function firstSeatWon(s){
   return !!totals && totals[0]===Math.max(...totals) && totals.some(t=>t<totals[0]);
 }
 function finish(s,headline,detail=''){s.over={headline,detail};s.turn=-1;note(s,`${headline} ${detail}`)}
-// 可替换的牌规、方针、变奏和扩展共用一个名额。玩法固有规则与限时等普通设置照常保留。
-const adaptDefaults={
- base:'plain',policy:'',variation:'0',shift:'',declare:'',return:'',ask:'',show:'',link:'',
- again:'',invert:'',color:'',browse:'',gift:'',bet:'',invest:'',trial:''
-};
-function validAdapt(cfg){
- if(cfg.adapt!==true)return cfg.adapt==null&&cfg.lineup==null;
- const list=cfg.lineup;
- return Array.isArray(list)&&list.length===cfg.n-cfg.humans&&
-   list.every(k=>Number.isInteger(k)&&!!cast[k])&&(!list.length||list[0]===cfg.cast)&&
-   Object.entries(adaptDefaults).filter(([key,off])=>cfg.opt?.[key]!=null&&String(cfg.opt[key])!==off).length<=1;
-}
-function make(id,cfg={}){const m=MODES[id],s={id,cfg:{n:m.seats,humans:1,rounds:m.rounds,level:1,opt:{},...cfg},r:1,turn:0,phase:'',log:[]};if(!validAdapt(s.cfg))throw Error('随机应变的阵容或特殊规则无效');m.init(s);return s}
+function make(id,cfg={}){const m=MODES[id],s={id,cfg:{n:m.seats,humans:1,rounds:m.rounds,level:1,opt:{},...cfg},r:1,turn:0,phase:'',log:[]};m.init(s);return s}
 function pump(s){let steps=0;while(!s.over&&s.turn>=s.cfg.humans){if(++steps>200)throw Error('自动对局未交接');MODES[s.id].bot(s)}}

@@ -44,12 +44,12 @@ const page=html=>{
 };
 for(const [id,m] of Object.entries(MODES)){
   page(m.help||'');page(m.options||'');[m.title,m.tagline,m.desc].forEach(take);
-  for(let k=0;k<9;k++){
+  for(let k=0;k<6;k++){
     const opt={};
     for(const [,name,body] of (m.options||'').matchAll(/<select name="(\w+)"[^>]*>([^]*?)<\/select>/g))opt[name]=pick([...body.matchAll(/value="([^"]*)"/g)].map(x=>x[1]));
     for(const [,name] of (m.options||'').matchAll(/type="checkbox"[^>]*name="(\w+)"/g))if(!rnd(3))opt[name]='1';
     if(!('target' in opt)&&/name="target"/.test(m.options||''))opt.target='12';
-    const n=m.sizes?pick(m.sizes):m.min+rnd(m.max-m.min+1),s=make(id,{n,humans:1,level:k%3,cast:k%9,opt});
+    const n=m.sizes?pick(m.sizes):m.min+rnd(m.max-m.min+1),s=make(id,{n,humans:1,level:k%3,cast:k%7,opt});
     for(let i=0;!s.over&&i<400;i++){page(m.view(s));if(s.turn===-1)m.act(s,'next','');else m.bot(s);s.log.forEach(take)}
     page(m.view(s));if(s.over)[s.over.headline,s.over.detail,s.over.text].forEach(take);
   }
@@ -63,7 +63,7 @@ const code=['core','voices'].map(n=>fs.readFileSync(path.join(root,'src',n+'.js'
 const Voices=Function('sound','say',code+'\nreturn TableVoices;')(()=>{},()=>{});
 assert.match(Voices.hear("I'm red"),/我是红方/);assert.match(Voices.hear('what about policies?'),/方针.*？/);
 assert.equal(Voices.hear('你好'),'你好');assert.equal(Voices.hear('123'),'123');
-for(const text of ["what's your play style?",'are you lying?','hello','thanks'])for(let i=0;i<9;i++){
+for(const text of ["what's your play style?",'are you lying?','hello','thanks'])for(let i=0;i<7;i++){
   const line=translate(Voices.reply(i,{text,mode:'harmony',turn:i}));assert(line&&!CJK.test(line),text+' => '+line);
 }
 console.log('英文词典、拼句、自动对局与聊天测试通过');

@@ -89,8 +89,7 @@
 }
 /* 特效会飞到画框边上，手机上完整显示，不裁两侧。 */
 #overlay .gallery:not([data-pose=idle],[data-pose=original],[data-pose=guess],[data-pose=smile])>:is(img,canvas){object-fit:contain;object-position:center bottom}
-#overlay .gallery .roster{grid-column:1;width:100%;min-width:0;display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;gap:clamp(5px,1.75vw,14px);padding:0}
-#overlay .gallery .roster:has(button:nth-child(8)){gap:clamp(3px,1.1vw,9px)}
+#overlay .gallery .roster{grid-column:1;display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;gap:clamp(5px,1.75vw,14px);padding:0}
 #overlay .gallery .roster button{width:clamp(28px,10vw,50px);height:auto;aspect-ratio:1;min-width:0;min-height:0;padding:0}
 #overlay .gallery>.btn{grid-column:1;margin:0;min-width:190px}
 #overlay .cast-tabs{
@@ -143,13 +142,13 @@
   height:100%;align-self:center;object-position:center;object-fit:contain;transform:none
  }
  #overlay .artbook .modal-body{padding:0 10px 9px 0}
- #overlay .gallery{--window:calc(91dvh - 72px);grid-template-columns:minmax(0,1fr) min(49vw,325px);
+ #overlay .gallery{--window:calc(91dvh - 72px);grid-template-columns:1fr min(42vw,325px);
   grid-template-rows:repeat(4,minmax(38px,auto));column-gap:12px;row-gap:6px;min-height:var(--window)}
  #overlay .gallery::before,#overlay .gallery>:is(img,canvas){grid-area:1/1/5/2;height:var(--window)}
  #overlay .cast-state{grid-area:1/1/5/2}
  #overlay .gallery :is(.cast-tabs,.cast-clips,.roster),#overlay .gallery>.btn{grid-column:2}
  #overlay .gallery .cast-clips{width:100%}
- #overlay .gallery .roster,#overlay .gallery .roster:has(button:nth-child(8)){gap:4px}
+ #overlay .gallery .roster{gap:4px}
  #overlay .gallery .roster button{width:min(5.1vw,40px)}
  #overlay .gallery .cast-tabs{width:100%;gap:1px}
  #overlay .gallery .cast-tabs button{min-height:33px;font-size:13px}
