@@ -102,7 +102,7 @@ function openPage(){
   root.innerHTML=`<div class="hn-shell">
     <div class="hn-nav">
       <div>${headIcon}<div><b>${roomTitle()}</b><small id="hn-round">${extra?'好友房间':'双人联机'}</small></div></div>
-      <span id="hn-status" role="status"></span>${button('离开','exit','small hn-exit')}
+      <span id="hn-status" role="status"></span>${window.InnCompass?.toolButton()||''}${button('离开','exit','small hn-exit')}
     </div>
     ${temporary?`<div class="hn-temporary"><b>临时房</b>
       <div><span>${room?.seat===0?'你是房主，请保持本页在前台。':'房主在场才能继续。只和信任的朋友玩。'}</span><small id="hn-routes" hidden></small></div>
@@ -258,15 +258,28 @@ function warning(code){
   if(code==='illegal'){submitting=false;stamp='';lockButtons()}
   info(errors[code]||'请稍后重试。');
 }
+// 同一席的连续快照可能只变了其他人的确认数。牌、阵容、回合或权限变化仍走完整渲染。
+function sameSnapshot(a,b,ignore=null){
+  if(!a||!b)return false;
+  const keys=Object.keys(b);
+  if(keys.length!==Object.keys(a).length)return false;
+  return keys.every(k=>Object.hasOwn(a,k)&&(a[k]===b[k]||ignore?.has(k)||
+    (typeof b[k]==='object'&&JSON.stringify(a[k])===JSON.stringify(b[k]))));
+}
+const ackFields=new Set(['ready','step']);
 function receiveShared(v){
   const before=model;model=v;submitting=false;
   const watch=net.spectator(room);
   pastime(v.phase==='waiting'||v.phase==='observe'||v.confirmed&&!v.over||watch&&!v.over);
-  // 心跳或同一状态重发时只同步输入锁。确认、选牌和计时变化仍照常刷新。
-  if(before&&v.phase!=='waiting'&&id('hn-cards')&&
-    ['mode','match','round','phase','turn','step','ready','confirmed','until','html','previous','n','humans'].every(k=>v[k]===before[k])&&
-    !v.aim&&!v.over&&v.mode!=='mirror'){
-    lockButtons();return;
+  if(before&&v.phase!=='waiting'&&id('hn-cards')&&!v.aim&&v.mode!=='mirror'){
+    if(sameSnapshot(before,v)){lockButtons();return}
+    if((v.phase==='result'||v.phase==='finish')&&sameSnapshot(before,v,ackFields)){
+      const text=id('hn-body').querySelector('.hn-confirm-row small');
+      if(text||watch){
+        if(text)text.textContent=`${v.ready} / ${v.humans} 席已确认`;
+        lockButtons();return;
+      }
+    }
   }
   if(v.phase==='waiting'){
     id('hn-round').textContent=`${v.joined} / ${v.humans} 人已入座`;
@@ -580,6 +593,10 @@ function receive(v,token){
   // 对方仅完成了自己的选择时，不重建输入框，避免手机输入法丢字。
   if(!changed&&previous.step===v.step&&v.phase==='look'){
     info(v.otherReady?'对方已看完牌':'');lockButtons();return;
+  }
+  // 跳过重发的回包，保留已选手牌、焦点和正在读取的问答。
+  if(!changed&&sameSnapshot(previous,v)&&id('hn-body').querySelector('.heart-game')){
+    lockButtons();return;
   }
   const paintToken=++lastPaint;
   if(v.phase==='meet'){

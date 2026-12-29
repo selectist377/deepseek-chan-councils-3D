@@ -57,7 +57,7 @@ function sequence(buf) {
 }
 for (const id of ids) {
   const entries=Object.entries(media[id]);
-  assert.equal(entries.length,['kimi','minimax'].includes(id)?16:12);
+  assert.equal(entries.length,['kimi','minimax'].includes(id)?18:12);
   for(const [action,url] of entries){
     const moving=/-(lite|wide)$/.test(action),avif=moving||action==='stand'||action.endsWith('-still');
     const file='characters/motion/'+id+'/'+action+(avif?'.avif':'.webp');
@@ -73,7 +73,11 @@ for (const id of ids) {
     }
     if(!moving){
       const still=frames(buf);
-      if(action==='apple'||action.startsWith('stamp-')){
+      if(action.startsWith('ace-')){
+        assert.equal(buf.toString('ascii',12,16),'VP8 ',file);
+        assert((buf.readUInt16LE(26)&0x3fff)>=500,file);
+        assert((buf.readUInt16LE(28)&0x3fff)>=640,file);
+      }else if(action==='apple'||action.startsWith('stamp-')){
         assert.equal(buf.toString('ascii',12,16),'VP8 ',file);
         assert.equal(buf.readUInt16LE(26)&0x3fff,384,file);
         assert.equal(buf.readUInt16LE(28)&0x3fff,384,file);

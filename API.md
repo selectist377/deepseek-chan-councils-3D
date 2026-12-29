@@ -1,5 +1,12 @@
 # 鲸灯酒馆 B2 本地接口
 
+## 沉浸操作与收集状态
+
+- `InnCompass.enter()` 请求全屏，浏览器拒绝时保留窗口内操作。`InnCompass.open()` 只在当前页面可操作时打开轮盘。`InnCompass.leave()` 结束沉浸，仅退出本功能取得的全屏。`InnCompass.active` 表示沉浸操作是否启用。
+- 轮盘在执行前重新检查当前页面和按钮状态。它复用本地或联机桌的操作入口，不读取其他席位的牌。遮牌、交接或弹出确认框会关闭轮盘。
+- `CourtArt.enabled(card)` 会考虑当前牌属于 A 还是花牌。`CourtArt.aces` 和 `CourtArt.on` 是各自的开关。`inn-card-art` 通知 3D 牌面同步刷新。牌值、裁定和房间协议保持原样。
+- `progress.assisted` 和各航程的 `assisted` 数组记录作弊码来源。旧档缺少这些字段时按空集处理。补齐图鉴不会修改胜率、等级或经验。柜藏领取沿用每份航程的 `seenEvents`，分厅室与柜子种类去重。
+
 沿用上游全局对象，以下调用用于本地调试。可在进入酒馆后使用。
 
 ## 月宫和自选阵容
@@ -75,7 +82,7 @@ MODES.id = {
 
 `window.DeepseaWorld` 提供 `init({art,onScene,onMove,onNear,onInteract,onStatus})`、`enter(sceneId,{view:'walk'|'table',host,position:{x,z,yaw}})`、`move(x,y)`、`interact()`、`setBlocked(boolean)`、`setLighting('bright'|'warm'|'night')`、`dispose()`；只读 `position`、`supported`、`theme` 与 `SCENES`。`setLighting` 同步三套灯光、雾与背景，传非法主题返回 `false`。行走与加速分别是 4.6 / 6.8 单位每秒，`ShiftLeft`/`ShiftRight` 均可加速。WebGL 上下文丢失时暂停渲染并通过 `onStatus('lost')` 通知，恢复后发 `onStatus('ready')` 继续原牌局（不自动刷新页面）；WebGL 初始化失败则返回兼容模式，所有菜单和牌桌仍由 DOM 绘制；`_test` 仅供 CPU 场景构建、碰撞与几何检查。
 
-`window.DeepseaContent` 含 `characters`、`items`、`endings`、`tracks`。人物节点为 `{text,choices:[{label,next,grant?,flag?}]}`，next 为节点名或 close；物品与标记累积去重。结局的 requires 数组按 AND 判定，满足条件即加入航程。所有故事数据为纯文字，渲染前转义。带 `〔原作《对议牌》4.5〕` 标记的台词按原文保留。
+`window.DeepseaContent` 含 `characters`、`items`、`endings`、`tracks`。人物节点为 `{text,choices:[{label,next,grant?,flag?}]}`，next 为节点名或 close；物品与标记累积去重。结局的 requires 数组按 AND 判定，满足条件即加入航程。所有故事数据为纯文字，渲染前转义。来源说明统一保存在素材署名页。
 
 `window.DeepseaGuide` 含 `modes`（world 与十一玩法）、`specials`（base:* / extra:* / policy:*），章节含 title、intro、steps、rules、example。`window.DeepseaMusic` 使用内置 Ogg 和 Web Audio 循环播放，解码受限时回退到简化合成。重复点选同一首不会重播。
 

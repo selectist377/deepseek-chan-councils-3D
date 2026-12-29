@@ -16,7 +16,7 @@ const ctx = new Proxy({}, {
 });
 const document = {createElement: () => ({getContext: () => ctx})};
 const side = {
-  window, document, CourtArt: {pips: [], on: false}, Path2D: class {},
+  window, document, CourtArt: {pips: [], enabled: () => false}, Path2D: class {},
   val: c => c < 52 ? c % 13 + 1 : 0, face: String, rank: String, red: c => c < 26 || c === 53
 };
 for (const name of ['round-scene', 'round-social', 'table-cards']) {

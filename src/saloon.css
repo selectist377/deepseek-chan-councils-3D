@@ -100,8 +100,8 @@ body #overlay .sofa-story .section-head .btn{font-size:14px;min-height:34px;padd
 #overlay .sofa-replies .btn{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:44px;text-align:left;line-height:1.4;font-size:15px;padding:9px 12px;border:1px solid #85c7cd54;border-radius:11px;background:#173e51;color:#f1fbfc;font-weight:500;letter-spacing:.01em;white-space:normal}
 #overlay .sofa-replies .btn span{font:italic 17px Georgia,serif;color:#ffdc9c}
 #overlay .sofa-replies .btn:is(:focus-visible,:hover){background:#216263;border-color:#91eadf}
-.sofa-foot{display:flex;align-items:center;justify-content:space-between;color:#b7cbd3}
-.sofa-foot small{font-size:12px}
+.sofa-foot{display:flex;align-items:center;gap:6px;justify-content:flex-end;color:#b7cbd3;flex-wrap:wrap}
+.sofa-foot small{font-size:12px;flex:1 0 120px}
 #overlay .sofa-foot .btn{min-height:32px;padding:4px 10px;font-size:13px}
 @media(min-width:700px) and (orientation:landscape){
  body.sofa-conversation #overlay{justify-content:flex-end;align-items:center;padding-inline:2.1vw;background:linear-gradient(90deg,transparent 54%,#06102499)}
@@ -117,7 +117,7 @@ body #overlay .sofa-story .section-head .btn{font-size:14px;min-height:34px;padd
 @media(max-width:699px) and (max-height:490px){
  body.sofa-conversation #overlay .sofa-story{max-height:55%}
  #overlay .sofa-story .modal-body{grid-template-columns:1fr 1fr;align-items:start}
- .sofa-foot{display:none}
+ .sofa-foot{grid-column:1/-1}.sofa-foot small{display:none}
 }
 /* 调茶时空勺可直接选料，不用找准小号图标。 */
 .tea-cup .empty-scoop{position:relative;overflow:hidden;color:#a4f1db;font-size:19px;border-color:#83cab9a8;background:#24626230}
@@ -185,3 +185,56 @@ body #overlay .sofa-story .section-head .btn{font-size:14px;min-height:34px;padd
  #overlay .art-detail :is(.art-story,.art-heading){margin:0;font-size:14px;line-height:1.58}
  .art-buttons{width:100%}
 }
+
+/* 取物时把面板靠边，留出真实柜体和取放动作。 */
+#overlay:has(.shelf-modal){align-items:center;justify-content:flex-end;padding:clamp(12px,3.5vw,60px);background:linear-gradient(90deg,#03132812 52%,#07111eda);backdrop-filter:none}
+#overlay .shelf-modal{width:min(368px,100%);max-height:100%;background:linear-gradient(158deg,#122f48fa,#0c1b32fa);border-color:#ebc98d66}
+.shelf-modal .modal-body{padding:17px}
+.shelf-content{display:grid;gap:15px;text-align:left;line-height:1.65}
+.shelf-content small{font-size:14px;color:#bfdae4}
+.shelf-content p{margin:0}
+.shelf-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shelf-items .pick-item{display:grid;place-items:center;gap:14px;padding:12px 1px 9px;border-color:#f6cb8144;background:linear-gradient(#081b2f,#123650);font-size:14px;white-space:normal}
+.keepsake{display:block;position:relative;width:35px;height:66px;--lacquer:#14848a;background:linear-gradient(90deg,#031a3c88,#fff3 23%,transparent 40%,#07071d77),var(--lacquer);box-shadow:0 4px 0 #0004,inset 0 -2px 0 #f5d499}
+.keepsake.pick-1{--lacquer:#b34260}
+.keepsake.pick-2{--lacquer:#7652aa}
+.wine.keepsake{margin-top:18px;border-radius:14px 14px 6px 6px;height:48px}
+.wine.keepsake:before{content:"";position:absolute;top:-17px;left:11px;width:13px;height:22px;background:linear-gradient(#e8ac5b 0 25%,#f3d790 26% 35%,var(--lacquer) 36%);border-radius:3px}
+.wine.keepsake b{display:block;background:#ffecbc;position:absolute;inset:15px 0 9px;border-block:2px solid #bf804d}
+.keepsake b:after{content:"";display:block;width:10px;height:10px;position:absolute;top:50%;left:50%;background:var(--lacquer);border:1px solid #f9d789;transform:translate(-50%,-50%) rotate(45deg)}
+.books.keepsake{border-radius:5px 2px 2px 4px;border-right:6px ridge #f0daa5;transform:rotate(6deg)}
+.books.keepsake b{position:absolute;inset:7px 0;border-block:4px double #fdd78f}
+.books.keepsake b:after{background:#ffda98}
+@media(max-width:900px){#overlay:has(.shelf-modal){align-items:flex-end;justify-content:center;background:linear-gradient(transparent 35%,#071325ac);padding:10px}
+ .shelf-modal .modal-body{padding:11px 15px}.shelf-content{gap:8px}.shelf-items .pick-item{gap:6px}}
+@media(max-height:520px){#overlay:has(.shelf-modal){align-items:center;justify-content:flex-end}.shelf-items .pick-item{padding:7px 2px}.shelf-content{font-size:14px;line-height:1.42}}
+
+/* 作弊码标记同时用文字和纹理表示，避免仅通过颜色区分。 */
+#overlay .code-modal{width:min(560px,100%)}
+.code-entry{display:flex;gap:8px;flex-wrap:wrap}
+#code-value{flex:1 1 200px;min-width:0;width:100%;font:inherit;font-size:max(16px,1em);color:#f6fbff;background:#08162a;border:1px solid #90cdd071;border-radius:10px;padding:12px}
+.code-warning{border-left:3px solid #ff8886;padding:8px 12px;background:#58182866;color:#ffd8cb;line-height:1.65;font-size:14px}
+#code-result:not(:empty){display:grid;gap:12px;border-radius:12px;padding:15px;background:#ffffff0a;color:#fff3da}
+#code-result p{margin:0;line-height:1.65}
+.codex-book{margin:13px 0;padding:10px 15px;border-radius:13px;background:#9bcff10d;border:1px solid #9bcff139}
+.codex-book summary{color:#c2ebe8;padding:6px 0;font-weight:700;cursor:pointer}
+.record-grid{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
+.record{display:grid;gap:5px;text-align:left;align-content:center;justify-items:start;min-height:60px;min-width:0;background:#162e42;color:#f6ead1;border:1px solid #ffffff24;border-radius:10px;padding:10px;font:inherit;font-size:14px;overflow-wrap:anywhere}
+.record small,.unknown-face{color:#bbcfdf}
+.record:not(:disabled)[data-a]{cursor:pointer}
+.record[data-a]:hover{border-color:#eec37b}
+.record .facepic,.unknown-face{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#0a1729}
+.record .facepic img{width:100%;height:100%;object-fit:cover}
+#overlay .ach.assisted,#overlay .collection.assisted,#overlay .record.assisted,#overlay .art-preview.assisted,#overlay .cm-cover.assisted,#overlay .cm-cover.assisted .cm-title,#overlay .art-preview.assisted span{background:linear-gradient(113deg,#68182b,#491828);color:#fff2e7;border-color:#f57879}
+#overlay .assisted small,#overlay .assisted p,#overlay .assisted b{color:#ffdad5}
+.code-stamp{display:inline-block;background:#a4273d;color:white;border:1px solid #ffb3a4a8;border-radius:5px;font-style:normal;font-size:12px;line-height:1.6;padding:0 5px;margin:0 3px;vertical-align:middle;white-space:nowrap}
+@media(max-width:480px){.record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.codex-book{padding:10px}.code-entry .btn{flex:auto}}
+
+#overlay .gallery>.photo-zoom{position:absolute;z-index:4;top:8px;right:8px;min-width:0;padding:8px 11px;background:#0b223bea;color:#ffedb9;border:1px solid #ffda8759}
+#overlay .original-view{width:fit-content;min-width:min(345px,95vw);max-width:96vw;background:radial-gradient(ellipse at center,#1c4661,#091629)}
+#overlay .original-view:has(.actual){width:min(96vw,1400px)}
+#overlay .original-view .print-scroll img{max-height:calc(95dvh - 85px)}
+#overlay .original-view .print-scroll.actual img{max-height:none}
+@media(max-width:460px){#overlay .gallery>.photo-zoom{font-size:12px;right:4px;top:4px;padding:6px}}
+@media(max-height:480px) and (orientation:landscape){#overlay .gallery>.photo-zoom{left:4px;right:auto;top:4px}}
+@media(max-width:420px){#overlay .court-shelf .row .btn{font-size:12px;padding:7px}}

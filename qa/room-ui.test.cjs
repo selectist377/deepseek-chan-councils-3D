@@ -183,7 +183,10 @@ async function run(){
     assert.equal(v2.localStorage.getItem('councils.heart.room2.last'),null);
     const album=page(baseURL+'#court');
     await until(album,'.court-label','Grok');
-    assert.equal(album.document.querySelectorAll('.court-rail .illustrated').length,14);
+    assert.equal(album.document.querySelectorAll('.court-rail .illustrated').length,18);
+    await click(album,'@aceSkin');
+    assert.equal(album.localStorage.getItem('councils.aces.1'),'plain');
+    assert.equal(album.localStorage.getItem('councils.faces.1'),null);
     await click(album,'@courtSkin');
     assert.equal(album.localStorage.getItem('councils.faces.1'),'plain');
     const host=page(baseURL+'#open-classic');

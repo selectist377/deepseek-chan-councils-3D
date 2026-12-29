@@ -41,10 +41,9 @@ for (const [id, fb] of Object.entries(content.feedback || {})) {
   assert.ok(fb.lose.every(x => typeof x === 'string' && x.length > 4), `${id} lose text`);
 }
 
-const marked = Object.values(content.characters)
-  .flatMap(character => character.greetings)
-  .filter(line => line.includes('〔原作《对议牌》4.5〕'));
-assert.equal(marked.length, 21, 'originally marked lines remain present');
+const greetings=Object.values(content.characters).flatMap(c=>c.greetings);
+assert.equal(greetings.length,56);
+assert(greetings.every(line=>typeof line==='string'&&!/〔[^〕]*〕/.test(line)),'问候语不应带有来源版本标记');
 for (const [id, character] of Object.entries(content.characters)) {
   assert.equal(character.greetings.length, 8, `${id} greeting count`);
   const seen = new Set(['intro']);
@@ -92,4 +91,4 @@ for (let i = 0; i < 6; i++) {
   assert.ok(audioNodes > before, `track ${i} schedules notes`);
   context.window.DeepseaMusic.stop();
 }
-console.log('MUSIC-NARRATIVE: 6 retained scores + 6 winter recordings, 2 removed tracks absent, 9-character win/lose feedback (>=5 each), greetings/reachability, 21 marked lines, spotlight metadata, and WebAudio scheduling passed.');
+console.log('MUSIC-NARRATIVE: 6 retained scores + 6 winter recordings, 2 removed tracks absent, 9-character win/lose feedback (>=5 each), greetings/reachability, clean dialogue, spotlight metadata, and WebAudio scheduling passed.');

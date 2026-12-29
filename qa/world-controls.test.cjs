@@ -49,7 +49,7 @@ for(const id of Object.keys(W.SCENES)){
   counts.machines+=machines.length;
   for(const m of machines){const p=W._test.project(m);assert(p);assert.equal(W._test.objectAt(p.x,p.y),m)}
  }
- for(const prop of ['cat','music','bar','fire','glass',...(id==='harmony'?['piano']:[]),'light',...W._test.actors.map(a=>a.id)]){
+ for(const prop of ['cat','music','bar','fire','glass','wine','books',...(id==='harmony'?['piano']:[]),'light',...W._test.actors.map(a=>a.id)]){
   if(W._test.actors.some(a=>a.id===prop))counts.actors++;else counts.props++;
   assert(W.visit(prop),id+' cannot visit '+prop);frame();
   assert.equal(nearby?.id,prop,id+' E at '+prop);

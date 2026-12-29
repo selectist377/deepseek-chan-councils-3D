@@ -89,7 +89,7 @@ function annotate(items){
  const W=innerWidth,V=innerHeight;
  const layer=document.createElement('div');layer.id='manual-ann';
  layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:99990;font-family:var(--text-face)';
- const chat=document.querySelector('.tc-dialog[open]');
+ const chat=document.querySelector('.tc-dialog[open],#inn-compass[open]');
  (chat||document.body).appendChild(layer);
  if(chat){const r=chat.getBoundingClientRect();layer.style.translate=(-r.x-chat.clientLeft)+'px '+(-r.y-chat.clientTop)+'px'}
  const issues=[],recs=[],labels=[];

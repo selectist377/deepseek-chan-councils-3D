@@ -176,7 +176,7 @@ def verify_offline():
         require(slim.read_bytes()[8:12] == (b'WEBP' if logo else b'avif'), '压缩原画格式错误 ' + name)
         expected['art-' + name] = file_digest(slim)
     for directory, pattern, prefix, count in (
-        ('src/plates', '*.avif', 'shot-', 143),
+        ('src/plates', '*.avif', 'shot-', 147),
         ('src/audio', '*.ogg', 'music-', 6),
         ('src/audio', '*.m4a', 'music-', 6),
         ('characters/comics', '*.avif', 'comic-', 65)
@@ -190,6 +190,8 @@ def verify_offline():
     motions = {}
     for actor in ORIGINAL_IMAGES.keys() - {'whale-logo'}:
         extras = ('apple', 'stamp-guess', 'stamp-smile', 'stamp-tea') if actor in {'kimi', 'minimax'} else ()
+        if extras:
+            extras += ('ace-night', 'ace-moon') if actor == 'kimi' else ('ace-red', 'ace-light')
         for pose in ('thumb', 'poster', 'stand', 'table', 'guess-still', 'smile-still',
                      'idle-lite', 'guess-lite', 'smile-lite',
                      'idle-wide', 'guess-wide', 'smile-wide', *extras):
@@ -201,6 +203,9 @@ def verify_offline():
             if not pose.endswith('-wide'):
                 expected[f'cast-{actor}-{pose}'] = checksum
     require(not re.search(r'type="image/\w+" id="(?:cast|react|art|shot)-', page), '网页不应内嵌立绘和截图')
+    medallion = ROOT / 'src/compass.webp'
+    require('src/compass.webp?v=' + file_digest(medallion)[:10] in page, '网页未引用罗盘徽章')
+    require(b'data:image/webp;base64,' + base64.b64encode(medallion.read_bytes()) in html, '离线罗盘图像损坏')
     # 英文词典。网页按需下载，离线包内嵌同一份。
     pack = (ROOT / 'lang/en.js').read_bytes()
     words = {zh: en for group in json.loads((ROOT / 'lang/en.json').read_text(encoding='utf-8')).values()
@@ -226,6 +231,9 @@ def verify_offline():
         require(digest(archive.read('media/shengdan.mp4')) == file_digest(ROOT/'media/shengdan.mp4'), '离线包宣传片不一致')
         require(digest(archive.read('media/cover.jpg')) == file_digest(ROOT/'media/cover.jpg'), '离线包封面不一致')
         require(archive.read('对议牌.html') == html, '离线包内的游戏未更新')
+        tabletop = (ROOT / 'docs/Tabletop-Rules.pdf').read_bytes()
+        require(tabletop.startswith(b'%PDF-') and archive.read('对议牌-双模式规则.pdf') == tabletop,
+                '两套桌面试玩规则与离线包不一致')
         for title, stem in (('风华合韵', 'Fenghua-Heyun'), ('永恒追讨', 'Yongheng-Zhuitao')):
             manual = (ROOT / 'docs' / (stem + '.pdf')).read_bytes()
             require(manual.startswith(b'%PDF-') and archive.read(title + '-图文手册.pdf') == manual,
@@ -251,14 +259,15 @@ def verify_offline():
         require(set(motions) <= names, '源码包缺少立绘')
         require('whale-night/src/saloon.css' in names, '源码包缺少酒馆样式 saloon.css')
         require('whale-night/lang/en.json' in names, '源码包缺少英文词典')
-        for stem in ('Fenghua-Heyun', 'Yongheng-Zhuitao'):
+        require('whale-night/docs/Tabletop-Rules.docx' in names, '源码包缺少桌面规则可编辑稿')
+        for stem in ('Fenghua-Heyun', 'Yongheng-Zhuitao', 'Tabletop-Rules'):
             require('whale-night/docs/' + stem + '.pdf' in names, '源码包缺少图文手册 ' + stem)
         require(len(names) == len(archive.namelist()) == len(rows) + 1 and
                 names == set(archive.namelist()), '清单条目不匹配')
     # 离线包、单文件游戏、网页版的游戏素材都要控制在 50 MB 以内。宣传片和 PDF 手册点开才下载，单独列出。
     paths = set(re.findall(r'"((?:characters|src|lang)/[\w./-]+\.\w+)(?:\?v=\w+)?"', page))
     paths |= {'index.html', 'vendor/three.min.js', 'media/cover.jpg'}
-    extra = sum((ROOT / name).stat().st_size for name in ('media/shengdan.mp4', 'docs/Fenghua-Heyun.pdf', 'docs/Yongheng-Zhuitao.pdf'))
+    extra = sum((ROOT / name).stat().st_size for name in ('media/shengdan.mp4', 'docs/Fenghua-Heyun.pdf', 'docs/Yongheng-Zhuitao.pdf', 'docs/Tabletop-Rules.pdf'))
     web = sum((ROOT / name).stat().st_size for name in paths)
     sizes = {'offline_zip': (RELEASES / 'Councils-v2-Offline.zip').stat().st_size, 'offline_html': len(html), 'web_game': web}
     for name, size in sizes.items():

@@ -138,7 +138,7 @@ function finishBatch(){
      const base=3*(offset+j);
      position.fromBufferAttribute(attrs.position,j).applyMatrix4(mx).toArray(v,base);
      normal.fromBufferAttribute(attrs.normal,j).applyNormalMatrix(normalMatrix).toArray(n,base);
-     const shade=material===lit?1:.95+.05*attrs.position.getY(j);
+     const shade=attrs.lustre?attrs.lustre.getX(j):material===lit?1:.95+.05*attrs.position.getY(j);
      rgb[base]=paint.r*shade;rgb[base+1]=paint.g*shade;rgb[base+2]=paint.b*shade;
     }
     offset+=count;
@@ -394,10 +394,76 @@ function books(x,y,z,count,size=.16){
   const xx=x+i*size*1.1,hue=[pine,coral,0xbe7e47,0x648076,0x4c457a,0x9a3643,0x376584][Math.floor(rnd()*7)];
   box(xx,y+h/2,z,k,h,size*1.83,hue);
   box(xx,y+h*.76,z+size*.93,k*.72,.032,.011,brass);
+  if(i%2===0)box(xx,y+h*.54,z+size*.93,k*.38,.058,.012,ivory);
+  if(i%3===0)box(xx,y+h*.855,z+size*.93,k*.86,.014,.01,gilt);
   if(i%3===1)box(xx,y+h*.16,z+size*.93,k*.83,.026,.014,gilt);
  }
 }
-function shelf(x,z,w=3.5,yaw=0,bottles=false){
+// 主厅后墙两座柜子各有三件可抽取物，书脊和瓶封的颜色顺序与操作面板一致。
+const keepsakes=new Map();
+let taking=null;
+function resetPull(){
+ if(!taking)return;
+ const {node,x,y,z}=taking;
+ node.position.set(x,y,z);node.rotation.set(0,0,0);
+ taking=null;invalidate();
+}
+function pullShelf(type,i){
+ resetPull();
+ const node=keepsakes.get(type)?.[i];
+ if(!node||reduced())return;
+ const {x,y,z}=node.position;
+ taking={node,x,y,z,start:performance.now()};
+ invalidate();
+}
+function animatePull(t){
+ if(!taking)return;
+ const {node,x,y,z,start}=taking,u=(t-start)/1600;
+ if(u>=1||reduced())return resetPull();
+ const step=Math.min(1,Math.max(0,Math.min(u*3,(1-u)*3)));
+ const k=step*step*(3-2*step);
+ node.position.set(x,y+k*.15,z+.78*k);
+ node.rotation.set(-.11*k,.38*k,.105*k);invalidate();
+}
+function displayRow(type,y){
+ const row=[],rack=new T.Group();group.add(rack);
+ keepsakes.set(type,row);
+ const wine=type==='wine';
+ for(let i=0;i<3;i++){
+  const x=(i-1)*.83,c=[pine,0xa53a52,0x614589][i];
+  box(x,y+.021,.29,.562,.05,.437,walnut);
+  box(x,y+.04,.509,.565,.019,.021,gilt);
+  for(let j=0;j<=i;j++)box(x+(j-i/2)*.047,y+.01,.524,.015,.031,.012,ivory);
+  if(!wine){
+   for(const edge of [-1,1]){
+    const ox=x+edge*.173;
+    box(ox,y+.294,.301,.11,.478,.296,0x513448);
+    for(const h of [.09,.464])box(ox,y+h,.454,.103,.024,.012,honey);
+   }
+  }
+  row.push(model(rack,x,y+.051,.324,()=>{
+   if(wine){
+    drum(0,.181,0,.139,.351,c,.129,16);
+    drum(0,.409,0,.129,.11,c,.051,14);
+    drum(0,.505,0,.051,.104,c,.05,14);
+    drum(0,.577,0,.061,.09,gilt,.058,14);
+    drum(0,.542,0,.062,.022,coral);
+    drum(0,.194,0,.14,.194,ivory,.14,16);
+    drum(0,.313,0,.137,.027,gilt);
+    box(.006,.193,.14,.085,.086,.012,c,0,dielectric,0,Math.PI/4);
+    orb(-.072,.344,.104,.013,.065,.012,0xffdda6);
+   }else{
+    box(0,.292,0,.19,.584,.343,c);
+    box(0,.292,-.024,.151,.548,.33,ivory);
+    for(const h of [.045,.084,.485,.55])box(0,h,.175,.19,.018,.014,gilt);
+    box(0,.291,.176,.105,.105,.015,brass,0,dielectric,0,Math.PI/4);
+    box(0,.291,.189,.059,.059,.013,c,0,dielectric,0,Math.PI/4);
+    box(.064,.07,.187,.027,.157,.013,coral);
+   }
+  }));
+ }
+}
+function shelf(x,z,w=3.5,yaw=0,bottles=false,display=false){
  nest(x,0,z,yaw,()=>{
   // 两翼沙发后的柜子也有父级旋转，不能直接把局部坐标用作障碍物。
   const center=worldPos(0,0,.18),alongX=Math.abs(frame.elements[0])>.5;
@@ -412,8 +478,13 @@ function shelf(x,z,w=3.5,yaw=0,bottles=false){
   for(let j=0;j<4;j++){
    const y=1+j*.74;box(0,y,.18,w,.09,.7,honey);
    box(0,y,.54,w,.028,.04,brass);
-   if(bottles)for(let i=0;i<Math.floor(w/.35);i++)bottle(-w*.5+.27+i*.34,y+.05,.32,i+j,.78+rnd()*.33);
+   if(display&&j===1)displayRow(bottles?'wine':'books',y+.05);
+   else if(bottles)for(let i=0;i<Math.floor(w/.35);i++)bottle(-w*.5+.27+i*.34,y+.05,.32,i+j,.78+rnd()*.33);
    else books(-w*.5+.2,y+.05,.32,Math.floor((w-.28)/.19),.17);
+  }
+  for(const side of [-1,1]){
+   box(side*w*.48,2.42,.491,.036,2.866,.028,brass);
+   for(const y of [1.086,3.801])gem(side*w*.48,y,.52,.065,gilt);
   }
   soft(0,3.93,.17,w+.3,.21,.8,honey,.055);box(0,4.1,.12,w+.1,.12,.73,brass);
   shadow(0,.28,w*1.25,2);
@@ -427,6 +498,8 @@ function bottle(x,y,z,i,s=1){
  drum(x,y+.64*s,z,.052*s,.067*s,brass,.052*s,10);
  drum(x,y+.23*s,z,.114*s,.17*s,i%2?ivory:0xe5bf76,.114*s,10);
  gem(x,y+.23*s,z+.113*s,.039*s,color);
+ drum(x,y+.069*s,z,.112*s,.018*s,brass,.113*s,9);
+ box(x-.042*s,y+.386*s,z+.102*s,.018*s,.083*s,.01*s,ivory);
 }
 function pendant(x,y,z,scale=1){
  const r=scale*.29;
@@ -799,7 +872,7 @@ function building(def){
  }
  bay(0,3.34,-9.78,10.4,0,sky,true);
  for(const x of [-4.02,4.02])potted(x,1.49,-9.395,.53);
- for(const x of [-7,7])shelf(x,-9.63,3.04,0,x<0);
+
  garland(-8.45,-.05,5.19,-3.15,15);garland(.05,8.45,5.19,-3.15,15);
  for(const side of [-1,1]){
   for(let i=0;i<5;i++)box(side*(.16+i*.235),1.62,11.31,.228,3.24,.17,i%2?honey:cherry);
@@ -1122,12 +1195,60 @@ function kitty(){
  });
  collisions.push({x,z,w:1.76,d:1.57});
 }
+// 喇叭由一条外扩的曲线旋转而成。内壁反向绕面，十二条凸棱在口沿收成花瓣。
+function brassHorn(){
+ const point=(t,a,inside=false)=>{
+  const scallop=.5-.5*Math.cos(12*a);
+  const radius=.082+.12*t+.46*t**3-.039*scallop*t**5-(inside?.011:0);
+  return [radius*Math.cos(a),radius*Math.sin(a),.92*t-.052*scallop*t**6];
+ };
+ for(const inside of [true,false]){
+  const bell=geom('horn-'+inside,()=>{
+   const vertices=[],indices=[],shine=[],steps=72,levels=14;
+   for(let j=0;j<=levels;j++)for(let i=0;i<steps;i++){
+    const a0=tau*i/steps,t=j/levels;
+    vertices.push(...point(t,a0,inside));
+    const fold=.84+.23*Math.cos(12*a0+.9)+.084*Math.sin(a0*4);
+    shine.push(fold*(inside?.12+1.16*t*t:.53+.63*t)+.29*Math.max(0,Math.cos(a0*2+.4))*t);
+    if(!j)continue;
+    const a=(j-1)*steps+i,b=(j-1)*steps+(i+1)%steps,c=a+steps,d=b+steps;
+    indices.push(...(inside?[a,c,b,b,c,d]:[a,b,c,b,d,c]));
+   }
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+   g.setAttribute('lustre',new T.Float32BufferAttribute(shine,1));
+   g.setIndex(indices);g.computeVertexNormals();return g;
+  });
+  batchPart(bell,inside?0xda8634:0xbe682b,0,0,0,1,1,1,0,0,0,brushed);
+ }
+ for(let i=0;i<72;i++)rod(point(1,i*tau/72),point(1,(i+1)*tau/72),.022,gilt,brushed,6);
+ for(let i=0;i<12;i++)for(let j=1;j<=8;j++){
+  const a=i*tau/12;
+  rod(point((j-1)/8,a,true),point(j/8,a,true),.009,gilt,brushed,5);
+ }
+ drum(0,0,.058,.086,.024,ink,.086,14,dielectric,half);
+ for(const t of [.19,.29,.39])hoop(0,0,.92*t,point(t,0,true)[0],.009,0x8a3f24,0);
+}
 function gramophone(){
  const x=5.08,z=4.38;
  nest(x,0,z,-.4,()=>{
   shadow(0,0,3.18,2.37);soft(0,.65,0,1.67,1.25,1.19,wood);
   for(const y of [.175,1.178])soft(0,y,0,1.8,.119,1.33,honey,.04);
-  for(let j=-2;j<=2;j++)box(j*.22,.663,.614,.108,.671,.04,brass);
+  soft(0,.663,.615,1.363,.786,.035,walnut,.014);
+  for(let j=-5;j<=5;j++)box(j*.114,.663,.644,.032,.66,.03,brass);
+  for(const y of [.309,1.011])box(0,y,.648,1.28,.026,.028,gilt);
+  for(const a of [-1,1]){
+   for(const b of [-1,1])orb(a*.689,.102,b*.485,.128,.096,.128,brass);
+   box(a*.76,.658,.589,.053,.86,.035,brass);
+   drum(a*.687,1.313,.432,.063,.131,brass,.056,12);
+  }
+  hoop(0,.663,.677,.222,.028,gilt,0);
+  drum(0,.663,.682,.204,.038,pine,.204,22,dielectric,half);
+  gem(0,.663,.724,.115,gilt);
+  rod([.793,.803,.247],[1.054,.803,.247],.038,gilt);
+  rod([1.054,.803,.247],[1.054,.564,.404],.033,brass);
+  rod([1.031,.564,.404],[1.287,.564,.404],.064,walnut);
+  for(const y of [1.264,1.371])hoop(0,y,0,.488,.021,gilt,half,brushed,48);
   drum(0,1.332,0,.472,.11,ink,.472,36);
   const vinyl=model(group,0,1.394,0,()=>{
    for(const r of [.19,.232,.271,.31,.35,.393,.437])hoop(0,0,0,r,.006,r===.437?brass:0x58697a,half,brushed,32);
@@ -1136,8 +1257,15 @@ function gramophone(){
    for(let i=0;i<5;i++)box(.217+.048*i,.002,.071,.031,.005,.043,0x96b7bc,.23);
   });
   rod([-.582,1.333,-.322],[-.582,1.49,-.322],.061,brass);
-  rod([-.582,1.49,-.322],[-.302,1.434,.17],.019,gilt);
-  soft(-.302,1.418,.17,.076,.057,.114,ivory,.017,.46);
+  const arm=model(group,-.582,1.49,-.322,()=>{
+   drum(0,0,0,.075,.089,gilt);
+   rod([0,0,0],[.039,.093,.228],.031,gilt);
+   rod([.039,.093,.228],[.268,.035,.49],.026,gilt);
+   drum(.268,.019,.49,.077,.051,brass,.079,18);
+   drum(.268,-.016,.49,.055,.035,ivory);
+   rod([.268,-.022,.49],[.292,-.083,.49],.008,ink);
+  });
+  let spin=0,lastBeat=0;
   const notes=model(group,-.61,2.43,.64,()=>{
    for(const [x,y] of [[0,0],[.173,.087]]){
     orb(x,y,0,.073,.052,.035,0x95ffed,.33,0,0,lit);
@@ -1149,17 +1277,16 @@ function gramophone(){
   animators.push(t=>{
    const playing=!!window.DeepseaMusic?.playing&&!window.DeepseaMusic.paused;
    notes.visible=playing;
-   if(playing){vinyl.rotation.y=-t*3.52;notes.position.y=2.436+.091*Math.sin(t*4);notes.rotation.z=.126*Math.sin(t*3.1)}
+   if(playing)spin+=Math.min(.12,Math.max(0,t-lastBeat));
+   lastBeat=t;
+   vinyl.rotation.y=-spin*3.52;
+   arm.rotation.y=playing?.07+.098*Math.sin(spin*.046):-.54;
+   arm.rotation.x=playing?0:-.17;
+   if(playing){notes.position.y=2.436+.091*Math.sin(t*4);notes.rotation.z=.126*Math.sin(t*3.1)}
   });
   rod([.58,1.24,-.34],[.58,1.895,-.34],.07,brass);
   rod([.58,1.855,-.34],[.189,2.135,-.33],.099,brass);
-  nest(.19,2.123,-.328,0,()=>{
-   drum(0,0,.416,.114,.871,brass,.61,14,brushed,half);
-   drum(0,0,.863,.551,.018,0xb75c23,.565,14,dielectric,half);
-   drum(0,0,.885,.22,.021,walnut,.23,16,dielectric,half);
-   hoop(0,0,.876,.608,.063,gilt,0);
-   for(let i=0;i<14;i++){const a=i*tau/14;rod([0,0,.04],[.61*Math.cos(a),.61*Math.sin(a),.874],.016,gilt)}
-  },-.31);
+  nest(.19,2.123,-.328,0,brassHorn,-.245);
  });
  collisions.push({x,z,w:1.69,d:1.29});
 }
@@ -1459,6 +1586,7 @@ function syncActorExtras(a){
 }
 let common=null,capturedEvent,roomParts=null,roomResources=new Set();
 function layout(id){
+ resetPull();
  const def=SCENES[id];active=id;
  if(roomParts){group.remove(roomParts);for(const r of roomResources)r.dispose?.();roomResources.clear()}
  roomParts=new T.Group();group.add(roomParts);
@@ -1490,6 +1618,7 @@ function build(id){
  furnishMaterials(def);
  const moon=active==='apparition';
  if(moon)palace();else{building(def);chandelier()}
+ for(const x of [-7,7])shelf(x,-9.63,3.04,0,x<0,true);
  counter();hearth();wings();kitty();gramophone();
  for(const s of [-1,1]){
   potted(7.46*s,floorTop,5.28,1.38);potted(7.6*s,floorTop,9.61,1.2);
@@ -1514,12 +1643,15 @@ function build(id){
  const spot=(id,x,z,y,radius,label,top)=>hotspots.push({id,type:'prop',x,z,y,radius,label,top,zone:'main'});
  spot('cat',-5.06,4.29,1.11,.92,'摸摸橘猫',2.22);
  spot('music',5.08,4.38,1.84,1.14,'听留声机',3.24);
+ spot('wine',-7,-9.19,2.12,1.29,'从酒柜取一瓶',3.78);
+ spot('books',7,-9.19,2.12,1.29,'从书柜抽一本',3.78);
  spot('fire',6.39,-4.2,1.16,1.32,'拨动壁炉',2.91);
  spot('clock',6.39,-4.3,3.81,.8,'拨动挂钟',4.72);
  spot('bar',-6.29,-3.48,1.44,1.43,'调一杯茶',2.67);
  if(moon)spot('light',0,0,5.95,1.21,'转动月相仪',6.95);
  else spot('light',0,0,3.66,1.13,'切换鲸灯',4.5);
- if(['concert','throne'].includes(def.layout))spot('glass',0,-9.47,3.08,.98,'眺望海湾',3.62);
+ if(moon)spot('glass',0,-9.47,3.06,1.7,'凝望明月',5.2);
+ else if(['concert','throne'].includes(def.layout))spot('glass',0,-9.47,3.08,.98,'眺望海湾',3.62);
  else spot('glass',0,-9.47,2.66,1.67,'眺望海湾',3.18);
  // 探索物在地毯上方发光，拾取后连同提示一起隐藏。
 
@@ -1575,6 +1707,7 @@ function signal(id){
 }
 function clear(){
  if(!scene)return;
+ resetPull();keepsakes.clear();
  walkCards?.dispose();walkCards=null;
  frames.clear();wallpaper=ceiling=null;decorIndex=-1;
  for(const map of images.values())map.dispose();
@@ -1672,14 +1805,14 @@ function visit(key){
  if(!h||!supported||!['walk','seated'].includes(view))return false;
  if(seated!==null)stand();
  const [x,z]=h.type==='painting'?[h.zone==='main'?-4.34:h.zone==='west'?-13.45:13.45,h.z]:({
-  piano:[0,-6.46],cat:[-3.93,6.29],music:[3.99,6.35],fire:[5.01,-2.11],clock:[5.62,-1.35],bar:[-5.04,-1.42],glass:[.03,-7.16],light:[0,4.92],
+  wine:[-6.89,-7.13],books:[6.89,-7.13],piano:[0,-6.46],cat:[-3.93,6.29],music:[3.24,6.23],fire:[5.01,-2.11],clock:[5.62,-1.35],bar:[-5.04,-1.42],glass:[.03,-7.16],light:[0,4.92],
   deepseek:active==='apparition'?[-4.41,6.85]:[-1.831,5.723],chatgpt:[4.39,-1.81],claude:[-3.211,-5.702],gemini:active==='apparition'?[4.41,6.85]:[1.876,5.724],
   kimi:[-1.51,5.83],minimax:[1.58,5.83],
   qianwen:[-4.085,-2.13],zhipu:[-5.8,2.384],grok:[5.591,2.297]
  })[key];
  if(hit(x,z))return false;
  position={x,z};const dx=x-h.x,dz=z-h.z;
- const targetY=h.type==='character'?(key==='claude'?2.135:2.027):h.y;
+ const targetY=h.type==='character'?(key==='claude'?2.135:2.027):key==='music'?1.64:h.y;
  look={yaw:Math.atan2(dx,dz),pitch:Math.atan2(targetY-(config.eyeHeight||1.7),Math.hypot(dx,dz))};
  if(h.type==='character')signal(key);
  keys.clear();move={x:0,y:0};drag=null;near=null;focus=null;activeZone='';
@@ -1865,10 +1998,10 @@ function drawMarkers(){
  if(call)call.hidden=where==='main'||sofaInView||blocked||view!=='walk';
 }
 let dirty=true,lastCamera='',lastPaint=0,lastLimit=0,renderScale=1,lowPower=false;
-let slowFrames=0,optimalFrames=0,asleep=false,wasBlocked=false;
+let slowFrames=0,optimalFrames=0,asleep=false,wasBlocked=false,restoreDetail=0;
 function invalidate(){dirty=true}
 function setQuality(flag){
- lowPower=!!flag;renderScale=lowPower?.72:1;slowFrames=optimalFrames=0;
+ lowPower=!!flag;renderScale=1;restoreDetail=slowFrames=optimalFrames=0;
  if(lowPower)window.DeepseaPortraits?.stopWorld();
  resize();invalidate();
 }
@@ -1879,7 +2012,7 @@ function resize(){
  camera.fov=w/h<.77?Math.max(84,Math.min(99,Math.atan(.49*h/w)*360/Math.PI)):w/h<1.16?74:62;camera.aspect=w/h;camera.updateProjectionMatrix();
  if(invited)sofaCamera(invited.actor,invited.spot.x);
  const cap=Math.sqrt((lowPower?1200000:2380000)/(w*h));
- const ratio=Math.max(.38,Math.min(window.devicePixelRatio||1,1.55,cap)*renderScale);
+ const ratio=Math.max(.42,Math.min(window.devicePixelRatio||1,lowPower?1.6:2,cap)*renderScale);
  if(renderer.setDrawingBufferSize)renderer.setDrawingBufferSize(w,h,ratio);
  else{renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)}
  invalidate();lastCamera='';
@@ -1913,6 +2046,11 @@ function animate(t){
   lastLimit=0;asleep=true;return;
  }
  if(asleep){asleep=false;invalidate()}
+ if(taking)animatePull(t);
+ // 移动阶段短时降采样，停步看画或对话时自动恢复清晰度。
+ if(restoreDetail&&(blocked||t>=restoreDetail)&&!(keys.size||move.x||move.y||drag)){
+  restoreDetail=0;renderScale=1;resize();
+ }
  if(blocked&&!invited){
   if(!wasBlocked){window.DeepseaPortraits?.stopWorld();drawMarkers();wasBlocked=true}
   if(dirty){updateCamera();renderer.render(scene,camera);dirty=false}
@@ -1929,9 +2067,10 @@ function animate(t){
   const delta=t-lastLimit;
   if(delta>(lowPower?46:29)){slowFrames++;optimalFrames=0}
   else if(delta<19){optimalFrames++;slowFrames=Math.max(0,slowFrames-1)}
-  if(slowFrames>=12&&renderScale>.51){renderScale=Math.max(.5,renderScale-.135);resize();slowFrames=0}
+  if(slowFrames>=12&&renderScale>.7){renderScale=Math.max(.7,renderScale-.15);resize();slowFrames=0}
   if(optimalFrames>240&&!lowPower&&renderScale<1){renderScale=Math.min(1,renderScale+.08);resize();optimalFrames=0}
  }else if(!moving)slowFrames=0;
+ if(moving&&renderScale<1)restoreDetail=t+420;
  lastLimit=moving?t:0;
  const span=Math.min(.1,(t-lastPaint)/1000||.016);
  elapsed+=span;lastPaint=t;
@@ -2038,5 +2177,5 @@ function init(opts={}){
  canvas.addEventListener('pointerleave',()=>{focus=null});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();supported=false;config.onStatus?.('lost')});canvas.addEventListener('webglcontextrestored',()=>{location.reload()});config.onStatus?.('ready');return true;
 }
-window.DeepseaWorld={SCENES,get moonPhase(){return lunarPhase},relabel,setClock,get clock(){return clockMinute},setPainting,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
+window.DeepseaWorld={SCENES,get moonPhase(){return lunarPhase},relabel,setClock,get clock(){return clockMinute},setPainting,setExpressions,init,enter,interact,toggleMap,mapLayout,sit,stand,consumeEvent,get seated(){return seated},goZone,visit,pullShelf,invite,dismissGuest,get guest(){return invited?.actor.id||''},setQuality,get economy(){return lowPower},activate(id){if(renderer)return supported;return init({...config,firstRoom:id,defer:false})},signal,get zone(){return zone()},setLighting,get theme(){return theme},setBlocked(value){blocked=!!value;if(blocked){focus=null;toggleMap(false);keys.clear();move={x:0,y:0};drag=null}},move(x,y){move={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))}},get position(){return {...position,yaw:look.yaw,scene:active}},get ready(){return !!renderer},get supported(){return supported},dispose(){dead=true;cancelAnimationFrame(raf);clear();for(const t of images.values())t.dispose();mapButton?.remove();mapPanel?.remove();mapButton=null;mapPanel=null;mapCanvas=null;renderer?.dispose();window.removeEventListener('resize',resize)},emit(p){config.onMove?.(p)},_test:{hit,project,objectAt,build(id){clear();scene=new T.Scene();return build(id)},LIGHTING,setLighting,get collisions(){return collisions},get actors(){return actors},get hotspots(){return hotspots},get sceneEvent(){return sceneEvent}}};
 })();

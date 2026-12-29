@@ -137,14 +137,14 @@ window.InnComics=(()=>{
       <figcaption>${p.fx?`<strong class="cm-effect">${esc(p.fx)}</strong>`:''}
       ${p.say.map(([id,text,,kind])=>`<span class="cm-dialog cm-${id} ${kind||''}"><b>${esc(name(id))}</b><span>${esc(text)}</span></span>`).join('')}</figcaption></figure>`;
   }
-  function shelf(read){
+  function shelf(read,assisted=()=>false){
     const cover=(b,i)=>{
-      const title=`<small>第 ${i+1} 话${read(b.id)?' · 已读':''}</small>`;
+      const title=`<small>第 ${i+1} 话${assisted(b.id)?' · 作弊码':read(b.id)?' · 已读':''}</small>`;
       if(!available(i))return `<button type="button" class="cm-cover cm-sealed" data-a="@room" data-v="apparition">
         <span class="cm-stamp" aria-hidden="true">☾</span><span class="cm-title">${title}<b>去月宫结识来客 ↗</b></span></button>`;
       const lit=window.INN_COMICS?.[pageKey(b.id,0)],p=b.panels[0];
       const art=lit?painting(b,0,true):`${backdrop(p)}<span class="cm-stage">${p.cast.map(c=>actor(c,p.cast.length)).join('')}</span>`;
-      return `<button type="button" class="cm-cover cm-${p.bg||'night'}" data-a="@comic" data-v="${i}">${art}<span class="cm-title">${title}<b>${esc(b.title)}</b></span></button>`;
+      return `<button type="button" class="cm-cover cm-${p.bg||'night'}${assisted(b.id)?' assisted':''}" data-a="@comic" data-v="${i}">${art}<span class="cm-title">${title}<b>${esc(b.title)}</b></span></button>`;
     };
     const split=books.findIndex(b=>b.requires?.length);
     return `<div class="cm-section"><h3>打烊以后</h3><span>已读 ${books.filter(b=>read(b.id)).length} / ${books.length} 话</span></div>

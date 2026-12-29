@@ -79,7 +79,11 @@ async function council(browsers){
       assert.match(await p.innerText('#hn-cards'),/Kimi Ⅱ/);
       await p.evaluate(()=>{window.holdCanvas=document.querySelector('.rt-frame canvas')});
     }
-    await h.click('.tc-toggle');await h.selectOption('#tc-to','-1');await h.click('[data-chat="tray"]');
+    // 验证在线桌在重绘后可以从罗盘打开聊天，随后继续完成本局。
+    await h.locator('.hn-nav [data-voyage="toggle"]').tap();
+    await h.locator('[data-voyage="open"]').tap();
+    await h.locator('#inn-compass [data-direction="4"]').tap();
+    await wait(h,'.tc-dialog[open]');await h.selectOption('#tc-to','-1');await h.click('[data-chat="tray"]');
     for(const [i,id] of [[7,'kimi'],[8,'minimax']]){
       const actor=h.locator('#tc-picker [data-index="'+i+'"]');
       await actor.click();
