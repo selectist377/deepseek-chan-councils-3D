@@ -1,0 +1,67 @@
+/* 暗面月宫和自选牌桌 */
+#stage .launchers .moon-home {
+ display:flex;justify-content:flex-start;align-items:center;gap:9px;
+ min-height:50px;padding:9px 14px;color:#ffebc4;border-color:#c2b8ff9e;
+ background:radial-gradient(ellipse at 76% 0%,#8786e255,transparent 76%),linear-gradient(115deg,#363162,#1c284d)
+}
+#stage .launchers .adapt-home{background:linear-gradient(115deg,#214b5d,#193447);border-color:#92dadd99;color:#bbffeb}
+#stage .launchers .moon-home span{font-size:21px}
+#stage .launchers .moon-home small{margin-left:auto;font-size:12px;color:inherit;font-weight:500}
+#stage .launchers .moon-home:hover{border-color:#ffe3a8;box-shadow:0 0 24px #c4c2ff25}
+#stage .tile-adapt{background:radial-gradient(ellipse at 87% 20%,#8968a633,transparent 64%),linear-gradient(150deg,#204157,#162239)}
+#stage .visit-moon{color:#ffdfa5;border:1px solid #ecc68680;background:linear-gradient(100deg,#343369,#232947);padding:12px 16px}
+#stage .lunar-board{border-color:#a89bdb77;background:radial-gradient(ellipse at 50% -40%,#5766a288,transparent 80%),linear-gradient(130deg,#152343,#191838)}
+#stage .lunar-board .row{align-items:center}
+#stage .claim-box .row{gap:6px}
+#stage .claim-box [data-a="suit"]{min-width:40px;font-size:20px}
+#stage .claim-box [data-a="suit"]:is([data-v="0"],[data-v="1"]){color:#ffa39e}
+#config .rt-cast,.tc-actors{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.facepic:is(.f-kimi,.f-minimax) img{width:100%;height:100%;left:0;top:0;object-fit:cover;background:#fff7e8}
+.tc-actors :is([data-index="7"],[data-index="8"]) img{transform:none}
+.tc-stamp:is(.tc-kimi,.tc-minimax) img{width:100%;top:0;object-fit:contain}
+#hero .roster:has(button:nth-child(8)){gap:clamp(4px,.68vw,10px)}
+#hero .roster:has(button:nth-child(8)) button{min-width:0;width:min(9.5vw,47px);min-height:0}
+#config .adapt-pick{background:linear-gradient(130deg,#102339e0,#203559b3);border:1px solid #9cceee56;border-radius:16px;padding:16px;display:grid;gap:12px}
+.adapt-top,.adapt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adapt-top label{display:flex;align-items:center;flex:1;gap:12px;white-space:nowrap;min-width:170px}
+#config .adapt-pick select{color:#f8f0d9;border:1px solid #b6cee555;height:40px;min-height:0;min-width:0;border-radius:9px;padding:4px 8px;background:#101d32}
+.adapt-pick .draw-mode{background:#254c64;border-color:#75cabe88;color:#b2f8e7;font-size:14px;min-height:40px;padding:7px 14px}
+.adapt-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.adapt-counts:empty{display:none}
+#config .adapt-counts label{font-size:13px;display:grid;gap:5px;align-content:end;color:#e0e9fb}
+#adapt-seats{border-top:1px solid #c3d5ff30;padding-top:12px}
+.adapt-bar b{margin-right:auto;color:#ffe5b0}
+.adapt-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(192px,100%),1fr));gap:8px 14px;margin:12px 0}
+#config .adapt-list label{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:7px;align-items:center;font-size:13px;color:#ced9ef}
+#config .adapt-list select{height:36px;font-size:14px;padding:3px 4px}
+#adapt-seats>small,.adapt-pick .hint,.adapt-solo{display:block;color:#bdcbe0;line-height:1.65;margin:0;font-size:13px}
+@media(max-width:520px){
+ #stage .launchers .moon-home{padding:8px 10px;gap:5px;font-size:14px}
+ #stage .launchers .moon-home small{font-size:11px}
+ #config .adapt-pick{padding:12px}
+ #config .adapt-top label{min-width:136px;gap:5px;font-size:13px}
+ #config .adapt-top select{font-size:14px;padding:4px}
+ .adapt-pick .draw-mode{padding:7px}
+ #config .adapt-bar .btn{font-size:12px;padding:6px 8px}
+ .adapt-bar b{font-size:14px}
+}
+@media(max-width:364px){#stage .launchers .moon-home small{display:none}}
+/* 等候区在牌局片段之外，好友状态刷新时不会被重建。 */
+.pt-box{border:1px solid #a1cde74d;border-radius:14px;background:linear-gradient(110deg,#192e48f5,#102238fa);color:#eef5ff;text-align:left;overflow:hidden;line-height:1.5}
+#hn-pastime{margin:6px 0 10px}
+#hn-pastime[hidden],.pt-box [hidden]{display:none!important}
+.pt-box summary{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;min-height:42px;padding:6px 14px;cursor:pointer}
+.pt-box summary:after{content:'＋';color:#9ae8e1;margin-left:auto;font-size:18px}
+.pt-box[open] summary:after{content:'−'}
+.pt-box summary i{color:#ffdc99;font-style:normal;font-size:20px}
+.pt-box summary small{font-size:12px;font-weight:400;color:#b9cbe3}
+.pt-body{display:flex;gap:12px;align-items:center;padding:2px 14px 12px;flex-wrap:wrap}
+.pt-display{display:grid;place-content:center;width:62px;height:62px;border-radius:50%;background:radial-gradient(#366e81,#183654);border:1px solid #7cc2e866;color:#ffe499;font-size:33px}
+.pt-display[data-kind="1"]{font-size:43px;line-height:1;color:#b7fff2}
+.pt-right{flex:1;min-width:min(194px,100%)}
+.pt-actions,.pt-hands{display:flex;gap:5px;flex-wrap:wrap;padding:2px 0}
+.pt-box button{background:#12314d;color:#f2f4f9;border:1px solid #a3c0d166;border-radius:9px;padding:6px 12px;min-height:38px;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+.pt-box button[aria-pressed="true"],.pt-box button:hover{background:#a4f3e9;color:#092d3e}
+.pt-status{margin-top:4px;color:#f8dba8;font-size:13px}
+.pt-local{margin-top:10px;max-width:100%;width:460px;justify-self:center}
+@media(max-width:540px){.pt-body{gap:8px;padding:2px 8px 10px}.pt-display{width:44px;height:44px;font-size:26px}.pt-display[data-kind="1"]{font-size:32px}.pt-box button{padding:6px 8px;font-size:13px}.pt-box summary small{font-size:11px}}

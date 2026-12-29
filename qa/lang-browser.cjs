@@ -33,6 +33,34 @@ async function tour(b,url,web){
   assert(await p.evaluate(()=>{const x=document.querySelector('#overlay .modal-body');return x.scrollWidth<=x.clientWidth+1}),a+' 横向溢出');
  }
  await p.evaluate(()=>closePanel());
+ // 新版界面既有模板文本，也有运行时拼接的句子。覆盖临时房提示和动态席位。
+ const check=async(label,selector='#stage')=>{
+   await p.waitForTimeout(100);
+   const missing=await left(p);
+   const wide=await p.locator(selector).first().evaluate(el=>el.scrollWidth-el.clientWidth);
+   assert.deepEqual(missing,[],label+' '+missing.join(' / '));
+   assert(wide<=1,label+' 溢出 '+wide+'px');
+ };
+ for(const id of ['apparition','adapt','extra:shift','extra:declare']){
+   await route(p,'@help',id);
+   await check('图解 '+id,'#overlay .modal-body');
+   await route(p,'@close');
+ }
+ await route(p,'@setup','adapt');await check('随机应变');
+ await p.locator('[name=n]').selectOption('12');await check('重复席位');
+ if(web)assert(await p.locator('.hn-cloud').isDisabled(),'旧云房不能忽略自选名单');
+ await p.locator('#adapt-mode').selectOption('apparition');await check('镜中异象');
+ await p.locator('[data-a="@adapt"][data-v="roll"]').click();await check('随机规则');
+ await route(p,'@setup','classic');
+ await p.evaluate(()=>document.querySelectorAll('#config details').forEach(d=>d.open=true));
+ for(const k of ['shift','declare']){
+   const el=p.locator('input[name='+k+']');
+   await el.check();await check('规则 '+k);
+   if(web)assert(await p.locator('.hn-cloud').isDisabled());
+   await el.uncheck();
+ }
+ if(web)assert(await p.locator('.hn-cloud').isEnabled());
+ await route(p,'@home');
  // 存档仍是中文，换语言不影响进行中的牌局。
  await p.evaluate(()=>start('duel',{n:2,humans:1,level:1,cast:0,rounds:6,opt:{}},true));await p.evaluate(()=>closePanel());await p.waitForTimeout(150);
  assert.deepEqual(await left(p),[]);assert.match(await words(p),/Tit for Tat/);

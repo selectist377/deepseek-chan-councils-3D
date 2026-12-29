@@ -45,8 +45,8 @@ window.RoundTable = (() => {
         <option value="">跟随当前厅 · ${rooms[defaultRoom||id]?.name||rooms.hall.name}</option>
         ${Object.entries(rooms).map(([room,data])=>`<option value="${room}" ${preferred===room?'selected':''}>${data.name}</option>`).join('')}
       </select></label>
-      <div class="rt-cast" aria-label="选择首位 AI 娘">${cast.map(([id,label],i)=>
-        control('host',`<img src="${esc(DeepseaPortraits.staticArt(id,'thumb'))}" alt="" loading="lazy">`,i,
+      <div class="rt-cast" aria-label="选择首位 AI 娘">${cast.map(([id,label],i)=>!canChoose(i)?'':
+        control('host',`<img src="${esc(DeepseaPortraits.staticArt(id,i>=foundingCast.length?'apple':'thumb'))}" alt="" loading="lazy">`,i,
           `aria-label="选择 ${label}" title="${label}" aria-pressed="${i===host}"`)).join('')}</div>
       <small><b id="rt-companion">${cast[host][1]}</b>${MODES[id].solo?' 会在旁边陪你挑战。':' 有电脑席时优先入座。'}选厅只换布景。</small>
       <div class="rt-start">${control('start',MODES[id].solo?'开始单人挑战':'1 人开局 · AI 补齐','','class="btn primary"')}
@@ -87,7 +87,7 @@ window.RoundTable = (() => {
       }else{
         const index=portraitIndex({cfg},i);
         const name=who({cfg},i),short=cast[index][window.DeepseaLang?.lang==='en'?1:2];
-        out.push({seat:i,actor:cast[index][0],name,index,short:i-cfg.humans>=cast.length?short[0]+'Ⅱ':short});
+        out.push({seat:i,actor:cast[index][0],name,index,short:short+seatSuffix({cfg},i).trim()});
       }
     }
     if(out.length===1){
@@ -157,9 +157,9 @@ window.RoundTable = (() => {
   }
   function commandBar(info,visible,board){
     clockObserver?.disconnect();
-    const bar=dock.querySelector('.rt-commands');
-    bar.replaceChildren();bar.hidden=true;
-    if(info.me<0||!board)return;
+    const live=dock.querySelector('.rt-commands'),bar=document.createDocumentFragment();
+    const hide=()=>{live.replaceChildren();live.hidden=true};
+    if(info.me<0||!board)return hide();
     const groups=['rt-handy','rt-extra','rt-numbers','rt-ops'].map(cls=>{
       const row=document.createElement('div');row.className=cls;bar.append(row);return row;
     });
@@ -173,10 +173,10 @@ window.RoundTable = (() => {
       shortcuts.set(copy,source);groups[group].append(copy);
     }
     const commands=[...board.querySelectorAll('button[data-a]')].filter(b=>
-      /^(seal|vote|ok|clear|move|stake|pledge|next|!nextRound|!rematch|!again|!previous|special|draw|confirm|preview|drink|peek|buy|num|side|pass|bid|keep|replace|withdraw|swap|passSwap|deed|spark|aim|answer|trust|encore|link)$/.test(b.dataset.a)&&!b.closest('details,[hidden]'));
+      /^(seal|vote|ok|clear|move|stake|pledge|next|!nextRound|!rematch|!again|!previous|special|draw|confirm|preview|drink|peek|buy|num|side|pass|bid|keep|replace|withdraw|swap|passSwap|deed|spark|aim|answer|trust|encore|link|pose|role|honest|silent|suit|nameCard|undoCall|publish|replay|shift)$/.test(b.dataset.a)&&!b.closest('details,[hidden]'));
     const extras=visible.middle.filter(c=>c.button);
     const form=board.querySelector('.heart-letter,.heart-sea,input#heart-question');
-    if(!commands.length&&!extras.length&&!form)return;
+    if(!commands.length&&!extras.length&&!form)return hide();
     // 说明栏抄的是桌面上的字，先让译文就位。
     window.DeepseaLang?.apply(board);
     // 英文更长，截断时停在单词边界。
@@ -184,7 +184,7 @@ window.RoundTable = (() => {
     const title=board.querySelector('.felt h2,.heart-box h2,.heart-box h3,.orbitBox h3,.panel h2,.panel h3');
     const line=document.createElement('div');line.className='rt-state';
     const duel=info.mode==='pursuit'&&!info.reveal&&board.querySelector('.pu-duel:not(.pu-brief) .pu-mid');
-    const caption=document.createElement('span');
+    let caption=document.createElement('span');
     const pot=info.mode==='salon'&&!info.reveal&&visible.hand[0];
     const publicFaces=visible.middle.filter(c=>c.value>=0).map(c=>face(c.value)).join(' ');
     if(pot)caption.textContent='公共牌 '+publicFaces+'　·　你的暗牌 '+(pot.value<0?'暗置':face(pot.value));
@@ -223,10 +223,14 @@ window.RoundTable = (() => {
     }
     for(const b of commands){
       const label=b.textContent.trim();
-      const group=b.dataset.a==='num'?2:/^(buy|side)$/.test(b.dataset.a)?1:3;
+      const group=/^(num|nameCard)$/.test(b.dataset.a)?2:/^(buy|side|suit|role|undoCall)$/.test(b.dataset.a)?1:3;
       shortcut(group,b,label,b.classList.contains('primary')?'rt-confirm':'');
     }
-    bar.hidden=false;
+    // 同回合只更新文本、禁用状态和选中标记，并重新绑定到本次实际可见的动作。
+    const actions=Array.from(bar.querySelectorAll('[data-rt="action"]'),b=>shortcuts.get(b));
+    TableUI.updateTree(live,bar,false);
+    live.querySelectorAll('[data-rt="action"]').forEach((b,i)=>shortcuts.set(b,actions[i]));
+    caption=live.querySelector('.rt-state span');live.hidden=false;
   }
   function updateTip(text){
     if(!dock)return;
@@ -429,7 +433,7 @@ window.RoundTable = (() => {
     if(!arena||!top)return;
     if(!enabled){
       if(dock)shutdown();
-      top.insertAdjacentHTML('beforeend',control('three','3D 对战','','class="btn small rt-enable"'));
+      if(!top.querySelector('.rt-enable'))top.insertAdjacentHTML('beforeend',control('three','3D 对战','','class="btn small rt-enable"'));
       return;
     }
     const me=s.turn>=0&&s.turn<s.cfg.humans?s.turn:0;
@@ -468,7 +472,7 @@ window.RoundTable = (() => {
     mode=v.mode||'heart';display=v;
     const slot=$('hn-stage');
     if(!slot||!valid(mode))return;
-    const cfg=v.mode?{n:v.n,humans:v.humans,cast:v.cast}:{n:2,humans:2,cast:0};
+    const cfg=v.mode?{n:v.n,humans:v.humans,cast:v.cast,adapt:v.adapt,lineup:v.lineup}:{n:2,humans:2,cast:0};
     if(!Number.isInteger(cfg.n)||cfg.n<1||cfg.n>12||!Number.isInteger(cfg.humans))return;
     const me=HeartChannel.spectator(s)?-1:s.seat;
     const info={mode,room:valid(s.salon3d)?s.salon3d:choice(mode),me,
@@ -477,8 +481,8 @@ window.RoundTable = (() => {
       reveal:['result','done','finish'].includes(v.phase),ended:!!v.over||v.phase==='done'};
     if(!manual){
       if(dock)shutdown();
-      slot.hidden=true;
-      if(!root.querySelector('.rt-enable'))root.querySelector('.hn-round-label,.heart-board,.heart-game,#hn-body')?.insertAdjacentHTML(
+      slot.hidden=false;
+      if(!slot.querySelector('.rt-enable'))slot.insertAdjacentHTML(
         'afterbegin',control('three','3D 对战','','class="btn small rt-enable"'));
       return;
     }
@@ -527,7 +531,7 @@ window.RoundTable = (() => {
     const b=e.target.closest?.('button[data-rt]');
     if(!b||b.disabled)return;
     const {rt,arg,seat}=b.dataset;
-    if(rt==='host'&&b.closest('#config')&&cast[+arg]){choose(+arg);syncHost();return}
+    if(rt==='host'&&b.closest('#config')&&canChoose(+arg)){choose(+arg);syncHost();return}
     if(b.closest('#config')&&(rt==='start'||rt==='prefs')){
       const form=$('config');
       if(rt==='prefs')return form.querySelector('.fields')?.scrollIntoView({block:'start'});

@@ -19,11 +19,11 @@ const TableChat=(()=>{
     if(remote){
       const v=remote.view;
       if(remote.role!=='player'||v?.mode!=='harmony'||v.phase==='waiting'||!Number.isInteger(v.n)||v.n<4||v.n>12)return;
-      return {seat:remote.seat,n:v.n,humans:v.humans,cast:v.cast,mail:remote.mail,over:!!v.over,key:v.match+'-'+remote.seat};
+      return {seat:remote.seat,n:v.n,humans:v.humans,cast:v.cast,adapt:v.adapt,lineup:v.lineup,mail:remote.mail,over:!!v.over,key:v.match+'-'+remote.seat};
     }
     if(local?.id!=='harmony'||covered||local.turn<0&&local.cfg.humans>1)return;
     const seat=Math.max(0,local.turn);
-    return {seat,n:local.cfg.n,humans:local.cfg.humans,cast:local.cfg.cast,mail:local.letters,over:!!local.over,key:'local-'+seat};
+    return {seat,n:local.cfg.n,humans:local.cfg.humans,cast:local.cfg.cast,adapt:local.cfg.adapt,lineup:local.cfg.lineup,mail:local.letters,over:!!local.over,key:'local-'+seat};
   }
   const ownMail=box=>(Array.isArray(box?.mail)?box.mail:[]).filter(e=>e&&Number.isSafeInteger(e.seq)&&
     (e.to===box.seat||e.from===box.seat)&&Number.isInteger(e.to)&&Number.isInteger(e.from)&&typeof e.text==='string');
@@ -61,10 +61,11 @@ const TableChat=(()=>{
   }
   const button=(key,label,cls='')=>`<button type="button" class="btn small ${cls}" data-chat="${key}">${label}</button>`;
   function picker(el){
+    if(!canChoose(selected))selected=0;
     const actor=cast[selected][0];
     el.hidden=false;
-    el.innerHTML=`<div class="tc-actors" aria-label="选角色">${cast.map(([id,name],i)=>
-      `<button type="button" data-chat="actor" data-index="${i}" aria-label="${name}" aria-pressed="${i===selected}"><img alt="" src="${esc(artFor(id,'thumb'))}"></button>`).join('')}</div>
+    el.innerHTML=`<div class="tc-actors" aria-label="选角色">${cast.map(([id,name],i)=>!canChoose(i)?'':
+      `<button type="button" data-chat="actor" data-index="${i}" aria-label="${name}" aria-pressed="${i===selected}"><img alt="" src="${esc(artFor(id,i>=foundingCast.length?'apple':'thumb'))}"></button>`).join('')}</div>
       <div class="tc-picker-head"><b>${cast[selected][1]} · ${cast[selected][2]}</b>${el.id==='tc-picker'?button('mention','@ 她'):'<small>选择表情发送</small>'}</div>
       <div class="tc-stamps">${TableVoices.captions[selected].map((t,i)=>`<button data-chat="sendStamp" type="button" data-code="${actor}:${i}" aria-label="${t}">${stamp(actor+':'+i)}</button>`).join('')}</div>`;
   }
@@ -154,6 +155,7 @@ const TableChat=(()=>{
     if(sending)return;
     const input=field(),text=code?'':input.value.trim();
     if(peer>=0&&(!mailbox()||mailbox().over))return warning('本局私信已关闭。');
+    if(code&&!canChoose(TableVoices.sticker(code)?.index))return;
     if(!code&&!text)return warning('写一句话或挑一张表情。');
     if(remote){
       if(!remote.send(text,code,peer<0?undefined:peer))return warning('正在同步，等连接恢复后再发。');
@@ -174,7 +176,7 @@ const TableChat=(()=>{
       const seat=local.turn<0?0:local.turn;
       push(local.turn<0&&local.cfg.humans>1?'device':'player',seat,text,code);
       const target=TableVoices.mention(text);
-      const actor=target>=0?target:TableVoices.sticker(code)?.index??adviser(local);
+      const actor=canChoose(target)?target:TableVoices.sticker(code)?.index??adviser(local);
       const n=msgs.filter(x=>x.role==='ai'&&x.seat===actor).length;
       const preset=()=>{
         const answer=TableVoices.reply(actor,{text,stamp:code,mode:s.id,turn:n});
@@ -274,7 +276,7 @@ const TableChat=(()=>{
       reset();local=game;selected=game?adviser(game):0;
     }
     if(!game||covered)return;
-    if(game.phase!=='talk')document.querySelector('#stage .table-top')?.insertAdjacentHTML('beforeend',trigger());
+    if(game.phase!=='talk'&&!byId('tc-badge'))document.querySelector('#stage .table-top')?.insertAdjacentHTML('beforeend',trigger());
     if(panelEl&&game.phase==='talk')close();
     update();
   }
@@ -295,7 +297,7 @@ const TableChat=(()=>{
         return input.focus();
       }
       case 'localPicker':return toggleTray(byId('local-stickers'));
-      case 'actor':selected=+b.dataset.index;return picker(tray);
+      case 'actor':if(!canChoose(+b.dataset.index))return;selected=+b.dataset.index;return picker(tray);
       case 'mention':{
         const input=field(),name='@'+cast[selected][1]+' ';
         input.value=(name+input.value.replace(/^@\w+ /,'')).slice(0,160);tray.hidden=true;return input.focus();
