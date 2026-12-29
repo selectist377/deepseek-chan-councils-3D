@@ -63,14 +63,13 @@ window.InnCards = (() => {
       const joker=jokers.includes(c), kind=joker?4:Math.floor(c/13);
       const ink=red(c)?'#b32140':'#102941', v=val(c),gold='#e1af69';
       ctx.textAlign='center';ctx.textBaseline='middle';
-      if(v>=11||joker||(v===1&&img)){
+      if(v>=11||joker){
         ctx.save();
         ctx.beginPath();ctx.ellipse(0,0,58,88,0,0,Math.PI*2);
         ctx.fillStyle=ink;ctx.fill();ctx.strokeStyle=gold;ctx.lineWidth=5;ctx.stroke();ctx.clip();
         if(img){
           const width=205;
-          if(v===1)ctx.drawImage(img,-70,-88,140,176);
-          else ctx.drawImage(img,-width/2,-83,width,171);
+          ctx.drawImage(img,-width/2,-83,width,171);
         }else{
           pip(kind,0,0,48,'#ffdf99');
           ctx.fillStyle='#fff4c9';ctx.font='bold 27px Georgia';ctx.fillText(joker?'JOKER':rank(c),0,58);
@@ -90,7 +89,7 @@ window.InnCards = (() => {
         }
         ctx.rotate(Math.PI);
       }
-      const design=!img&&CourtArt.enabled(c)&&CourtArt.design(c);
+      const design=CourtArt.on && !img && CourtArt.design(c);
       if(design && window.DeepseaPortraits){
         const key=cast[design[1]][0]+'-'+design[2];
         if(!portraits.has(key)){
@@ -99,7 +98,7 @@ window.InnCards = (() => {
           portraits.set(key,picture.decode().then(()=>picture,()=>null));
         }
         portraits.get(key).then(picture=>{
-          if(!closed&&picture&&CourtArt.enabled(c)){cell(c,()=>print(c,picture));invalidate?.()}
+          if(!closed&&picture&&CourtArt.on){cell(c,()=>print(c,picture));invalidate?.()}
         });
       }
     }
@@ -139,15 +138,8 @@ window.InnCards = (() => {
       g.setIndex(index);g.computeVertexNormals();shapes.set(k,g);
       return g;
     }
-    // 更换插画时保留几何体和牌背，防止正在看的牌桌仍使用旧图集。
-    function repaint(){
-      for(const k of shapes.keys())if(k!==back&&CourtArt.design(k))cell(k,()=>print(k));
-      invalidate?.();
-    }
-    window.addEventListener?.('inn-card-art',repaint);
     cell(back,paintBack);
     return {shape,material,dispose(){
-      window.removeEventListener?.('inn-card-art',repaint);
       closed=true;for(const g of shapes.values())g.dispose();
       material.dispose();map.dispose();portraits.clear();shapes.clear();
     }};

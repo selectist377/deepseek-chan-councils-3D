@@ -1,5 +1,5 @@
 'use strict';
-// 表情动画的播放端。底图按角色取一次，动作和特效在本机现画。相同角色共用帧缓存，换回合不必重新取图。
+// 表情动画的播放端。底图按角色取一次，动作和特效在本机现画。每个席位保留自己的画布，换回合不会重新取图。
 window.InnReactions = (() => {
   const {clips,step,cell,drawing}=InnMoods, [CW,CH]=InnMoods.size;
   const manifest=window.INN_REACTIONS||{}, urls=new Map(), bases=new Map();
@@ -134,19 +134,13 @@ window.InnReactions = (() => {
       }
       return detail.image;
     }
-    function discard(item){
-      for(const frame of item.frames){
-        frame.map?.dispose();
-        frame.el.width=frame.el.height=1;
-      }
-      item.frames.length=0;
-    }
     function prune() {
       for(const [key,item] of cache){
         if(bytes<=limit)break;
         if(!item.ready||item.refs>0)continue;
         bytes-=item.bytes;cache.delete(key);
-        discard(item);
+        for(const frame of item.frames){frame.el.width=1;frame.el.height=1}
+        item.frames.length=0;
       }
     }
     async function start(){
@@ -159,8 +153,6 @@ window.InnReactions = (() => {
         const {id,name}=item,[pose,count,delay]=clips[name];
         const full=name==='idle'?264:name===pose?240:192,w=lite?Math.min(192,full):full,h=Math.round(w*CH/CW);
         const [body,fx]=await Promise.all([base(src(id,name)),effects(id,name,w,h)]);
-        // 把合成让给输入和网络回包，避免多个角色同时入场时占满主线程。
-        let slice=performance.now();
         for(let i=0;i<count&&!done();i++){
           const el=canvas(w,h);
           paint(el.getContext('2d'),name,i,w,h,body,fx);
@@ -168,19 +160,13 @@ window.InnReactions = (() => {
           item.bytes+=w*h*4;bytes+=w*h*4;
           item.frames.push({el,end:item.duration,index:i});
           if(!i)invalidate();
-          if(i===0||performance.now()-slice>=(lite?2:4)||i%6===5){
-            if(window.scheduler?.yield)await window.scheduler.yield();
-            else await wait(0);
-            slice=performance.now();
-          }
+          if(i%4===3)await wait(0);
         }
       }catch{
         // 保留上一次成功绘制的原画，加载失败不影响出牌。
       }finally{
         busy--;item.ready=true;
-        if(!closed&&!item.refs&&(!item.frames.length||done())){
-          cache.delete(item.key);bytes-=item.bytes;discard(item);
-        }
+        if(!item.refs && (!item.frames.length||done())){cache.delete(item.key);bytes-=item.bytes}
         prune();start();
       }
     }
@@ -209,7 +195,7 @@ window.InnReactions = (() => {
         closeupBytes:detail?.image?detail.image.width*detail.image.height*4:0}),
       dispose(){
         closed=true;clearDetail();queue.length=0;bases.clear();
-        for(const item of cache.values())discard(item);
+        for(const item of cache.values())for(const frame of item.frames){frame.el.width=1;frame.el.height=1}
         cache.clear();bytes=0;
         if(!window.DEEPSEA_MEDIA){
           for(const uri of urls.values())URL.revokeObjectURL(uri);

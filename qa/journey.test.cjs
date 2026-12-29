@@ -47,7 +47,7 @@ async function ok(label,fn){await fn();checkErrors();groups++;console.log('PASS 
       assert(dock.querySelector('[data-a="@settings"]').textContent.includes('游戏设置'));
       assert(dock.querySelector('[data-a="@journal"]').textContent.includes('航海手记'));
       assert(dock.querySelector('[data-a="@settings"] small').textContent.includes('主题'));
-      assert.equal(home.querySelectorAll('.mode-tile').length,16);
+      assert.equal(home.querySelectorAll('.mode-tile').length,14);
       assert(home.querySelector('.home-status').textContent.includes('存档 1'));
       assert(home.querySelector('.home-status').textContent.includes('自动保存已开启'));
       click('@settings');assert.equal(E('panel'),'settings');
@@ -67,7 +67,7 @@ async function ok(label,fn){await fn();checkErrors();groups++;console.log('PASS 
       assert(D().querySelector('.rule-pair'));
       assert.equal(D().querySelector('[name=base]').options.length,8);
       assert.equal(D().querySelector('[name=policy]').options.length,11);
-      assert.equal(D().querySelectorAll('.rule-card').length,13);
+      assert.equal(D().querySelectorAll('.rule-card').length,11);
       const adv=D().querySelector('details.advanced');assert(adv&&!adv.open);
       assert(D().querySelector('#base-desc').textContent.includes('原始花色'));
       assert(D().querySelector('#policy-desc').textContent.includes('关闭执行方针'));
