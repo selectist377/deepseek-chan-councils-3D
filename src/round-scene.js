@@ -44,7 +44,7 @@ window.RoundScene = (() => {
     const sun=new T.DirectionalLight(0xffecd6,1.82);sun.position.set(-4,7,4);scene.add(sun);
     const rim=new T.DirectionalLight(0xa5e8ff,.96);rim.position.set(4,2,-3);scene.add(rim);
     let running=true,visible=true,asleep=false,raf=0,lastTime=0,painted=0,dirty=true,elapsed=0;
-    let W=0,H=0,quality=1,slow=0,measure=0,pixelRatio=1,adjust=false,settle=0,mode='table',focus=-1,chosen=-1;
+    let W=0,H=0,quality=1,slow=0,measure=0,pixelRatio=1,mode='table',focus=-1,chosen=-1;
     const kit=RoundArt.create(T,scene,session.room,lite);
     const invalidate=()=>{dirty=true};
     const pool=InnReactions.pool(lite,invalidate), atlas=InnCards.atlas(T,invalidate,lite);
@@ -125,8 +125,7 @@ window.RoundScene = (() => {
         actorRoot.scale.setScalar(scale);actorRoot.rotation.y=anchor;
         if(!self)actorRoot.position.y=.051;
       }
-      const slot=new T.Group();
-      slot.position.set(x*.67,.012,Math.min(-.15,z*.69));slot.rotation.y=anchor;
+      const slot=kit.node(scene,x*.67,.012,Math.min(-.15,z*.69));slot.rotation.y=anchor;
       // 只按公开规则表现手牌。竞猜没有对手手牌，密封内容不靠数量或牌纹暗示。
       const count=({salon:1,team:2,guess:0,solo:0,mirror:0})[session.mode]??4;
       for(let j=0;j<count;j++){
@@ -141,27 +140,12 @@ window.RoundScene = (() => {
     }
     function updatePortrait(s,el){
       if(!el||s.frame===el)return;
-      // 静态立绘也用于动作尚未就绪的第一帧。
+      // WebGL2 贴图分配后尺寸不可变。不同表情和原画始终写回同一块画布。
       const {width,height}=s.brush.canvas;
       s.brush.clearRect(0,0,width,height);s.brush.drawImage(el,0,0,width,height);
       s.frame=el;s.texture.needsUpdate=true;dirty=true;
     }
     list.forEach(makeSeat);
-    // 这些背面只有固定公共数量。统一实例化，换人或亮牌时才重排。
-    const backs=kit.keep(new T.InstancedMesh(atlas.shape(-1),atlas.material,4*list.length));
-    backs.frustumCulled=false;scene.add(backs);
-    let revealBacks=null;
-    function refreshBacks(reveal){
-      revealBacks=reveal;
-      let index=0;
-      if(!reveal)for(const s of seats.values()){
-        if(s.self||s.guest)continue;
-        s.backs.updateMatrixWorld(true);
-        for(const child of s.backs.children)backs.setMatrixAt(index++,child.matrixWorld);
-      }
-      backs.count=index;backs.visible=index>0;backs.instanceMatrix.needsUpdate=true;
-    }
-    refreshBacks(false);
     function reseat(info){
       const next=layout(info.seats,info.me);
       for(const data of next.list){
@@ -177,7 +161,6 @@ window.RoundScene = (() => {
         s.label.textContent=name;s.label.title=name;
         s.label.setAttribute('aria-label',name+' · 选择互动对象');
       }
-      refreshBacks(revealBacks);
       frameCamera('table',-1,true);dirty=true;
     }
 
@@ -212,15 +195,8 @@ window.RoundScene = (() => {
           sharp.source=frame;sharp.map.needsUpdate=true;dirty=true;
         }
         s.paper.material.map=sharp.map;
-      }else{
-        // 同一段动画的每帧只上传一次。多席同角色共享显存，随帧缓存一起回收。
-        if(frame&&!frame.map){
-          const tex=frame.map=new T.CanvasTexture(frame.el);
-          tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=false;
-          tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;
-        }
-        const map=frame?.map||s.texture;
-        if(s.paper.material.map!==map){s.paper.material.map=map;dirty=true}
+      }else if(s.paper.material.map!==s.texture){
+        s.paper.material.map=s.texture;dirty=true;
       }
     }
     function portraitTick(s){
@@ -242,6 +218,7 @@ window.RoundScene = (() => {
       // 每个人从不同的表演帧起步，但在同一时刻换帧。七人待机只需一次整桌重绘。
       const tick=key==='idle'?elapsed+750*s.seat:Math.max(0,elapsed-s.since);
       const frame=pool.frame(s.anim,tick);
+      if(frame)updatePortrait(s,frame.el);
       magnify(s,frame);
     }
     function say(s,text,time=2050){
@@ -283,8 +260,8 @@ window.RoundScene = (() => {
         seat.active=view.turn===seat.seat;
         seat.label.classList.toggle('on',seat.active);
         seat.halo.visible=seat.active;
+        seat.backs.visible=!seat.self&&!seat.guest&&!view.reveal;
       }
-      if(revealBacks!==!!view.reveal)refreshBacks(!!view.reveal);
       dirty=true;
     }
     function setTarget(index){
@@ -531,26 +508,20 @@ window.RoundScene = (() => {
       const width=frame.clientWidth,height=frame.clientHeight;
       if(!running||!width||!height||(!force&&W===width&&H===height))return;
       W=width;H=height;
-      const cap=lite?620000:1750000;
-      pixelRatio=Math.min(devicePixelRatio||1,lite?2:2.25,Math.sqrt(cap/(W*H)))*quality;
-      if(renderer.setDrawingBufferSize)renderer.setDrawingBufferSize(W,H,pixelRatio);
-      else{renderer.setPixelRatio(pixelRatio);renderer.setSize(W,H,false)}
-      dirty=true;
+      const cap=lite?398000:1100000;
+      pixelRatio=Math.min(devicePixelRatio||1,lite?1.65:1.8,Math.sqrt(cap/(W*H)))*quality;
+      renderer.setPixelRatio(pixelRatio);renderer.setSize(W,H,false);
       frameCamera(mode,focus,true);
     }
     function tick(now){
       raf=0;
       if(!running||document.hidden||!visible||asleep)return;
-      if(settle&&now>=settle&&!travel&&!effects.length){
-        settle=0;quality=1;adjust=true;
-      }
-      const interval=effects.length||travel||dirty?1000/(lite?30:60):1000/(lite?20:30);
+      const interval=effects.length||travel||dirty?1000/(lite?32:54):1000/(lite?16:24);
       if(now-lastTime>=interval-1){
         const delta=lastTime?Math.min(125,now-lastTime):16;
         lastTime=now;elapsed+=delta;
         stopped=still();
-        // 调整缓冲区会清屏，在绘制前一次性完成，避免出现空白帧。
-        if(!W||adjust){resize(adjust);adjust=false}
+        if(!W)resize();
         if(W&&H){
           if(travel||dirty)cameraTick();
           for(let i=effects.length-1;i>=0;i--){
@@ -558,13 +529,12 @@ window.RoundScene = (() => {
             dirty=true;
           }
           for(const s of seats.values())status(s);
-          if(settle&&(effects.length||travel))settle=now+850;
           if(dirty){
             renderer.render(scene,camera);dirty=false;
             if(painted&&now-painted<180&&(effects.length||travel)){
               measure++;if(now-painted>68)slow++;
               if(measure>=28){
-                if(slow>15&&quality>.8){quality=.8;adjust=true;settle=now+1200}
+                if(slow>15&&quality>.65){quality*=.838;resize(true)}
                 slow=measure=0;
               }
             }

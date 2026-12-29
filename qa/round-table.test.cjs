@@ -16,14 +16,14 @@ const ctx = new Proxy({}, {
 });
 const document = {createElement: () => ({getContext: () => ctx})};
 const side = {
-  window, document, CourtArt: {pips: [], enabled: () => false}, Path2D: class {},
+  window, document, CourtArt: {pips: [], on: false}, Path2D: class {},
   val: c => c < 52 ? c % 13 + 1 : 0, face: String, rank: String, red: c => c < 26 || c === 53
 };
 for (const name of ['round-scene', 'round-social', 'table-cards']) {
   vm.runInNewContext(read(name), side, {filename: name});
 }
 const {RoundScene, RoundSocial, InnCards} = window;
-const actors = ['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','kimi','minimax','user'];
+const actors = ['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok','user'];
 const moods = ['idle', 'play', ...Object.keys(RoundSocial.moods), ...Object.keys(RoundSocial.items)];
 assert.equal(moods.length, 17);
 const kit = require('../tools/moods.cjs');
@@ -128,7 +128,7 @@ function boxes(x,y,z,a,card) {
 function separated(a,b) {
   return Math.abs(a.x-b.x) > a.w+b.w || Math.abs(a.z-b.z) > a.d+b.d;
 }
-assert.equal(Object.keys(rooms).length,16);
+assert.equal(Object.keys(rooms).length,15);
 for (const [id,room] of Object.entries(rooms)) {
   const cards=[], solids=[], chairs=[];
   const add = (x,z,r) => solids.push({x,z,r});
@@ -164,7 +164,6 @@ for (const [id,room] of Object.entries(rooms)) {
   }
   const top=scope.collisions[0];
   if(['harmony','pursuit'].includes(id))assert.equal(chairs.length,8);
-  if(id==='apparition')assert.equal(chairs.length,2);
   for(const {x,z} of chairs) {
     if(top.w===5.46) assert(Math.hypot(x,z)>2.71+.45);
     else assert(Math.abs(x)>top.w/2+.4||Math.abs(z)>top.d/2+.4);
@@ -179,4 +178,4 @@ for (const a of pairs) {
   assert(a.bottom>1.3225&&Math.abs(a.x)+a.w<1.209&&Math.abs(a.z)+a.d<.75);
   for(const b of pairs)if(a!==b)assert(separated(a,b));
 }
-console.log('围桌检查通过 · 16 厅与翻牌台，2–12 席，54 个牌面与统一牌背，170 段独立动作及互动范围');
+console.log('围桌检查通过 · 15 厅与翻牌台，2–12 席，54 个牌面与统一牌背，136 段独立动作及互动范围');

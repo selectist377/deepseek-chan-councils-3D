@@ -77,36 +77,6 @@
 @media(max-width:600px){.brain-checks{grid-template-columns:1fr}}
 /* 漫游集。纸面固定浅色，字号随界面文字设置变化。 */
 #overlay .comics-modal{width:min(860px,100%)}
-.cm-section{display:flex;justify-content:space-between;gap:6px 18px;align-items:baseline;flex-wrap:wrap;margin:4px 0 12px}
-.cm-shelf+.cm-section{margin-top:24px}
-.cm-section h3{margin:0;color:var(--gold,#f7cf89);letter-spacing:.08em}
-.cm-section span{font-size:14px;line-height:1.5}
-.cm-cover .cm-ink,.cm-print .cm-ink{display:block;width:100%;aspect-ratio:3/2;height:auto;object-fit:cover}
-#overlay .cm-cover.cm-sealed{background:radial-gradient(ellipse at 50% 20%,#586497,#323563 60%,#221e3e)}
-.cm-stamp{display:grid;place-items:center;width:100%;aspect-ratio:3/2;font-size:38px;color:#ffe1a1;
- background:radial-gradient(ellipse at center,transparent 31%,#e7b57575 31.5% 32%,transparent 33%),radial-gradient(#e9b36c7d 1px,transparent 1.4px) 0 0/23px 23px}
-#overlay .cm-panel.cm-illustration{min-height:0;border:1px solid #362c4f;background:#fffaf1;box-shadow:0 2px 3px #59412626}
-.cm-print{position:relative;overflow:hidden;border-bottom:1px solid #786047}
-.cm-number,.cm-caption{position:absolute;top:8px;font-size:12px;letter-spacing:.02em;line-height:1.5;padding:2px 7px}
-.cm-number{left:8px;background:#241833e6;color:#fff1b6;border-radius:4px;font-variant-numeric:tabular-nums}
-.cm-caption{right:8px;max-width:77%;color:#2a1b26;background:#fff4dce8;border-radius:3px}
-#overlay .cm-illustration figcaption{display:grid;align-content:center;gap:4px;align-self:stretch;flex:1;font-size:15px;line-height:1.48;font-weight:500;
- padding:10px 12px;border:0;color:#302437;background:transparent}
-.cm-dialog{display:grid;grid-template-columns:max-content 1fr;align-items:baseline;gap:8px;overflow-wrap:anywhere}
-.cm-dialog b{font:700 12px/1.45 system-ui,sans-serif;color:#48467e;border-left:2px solid;padding-left:6px}
-.cm-minimax b,.cm-claude b,.cm-grok b{color:#a24046}
-.cm-qianwen b,.cm-deepseek b{color:#186986}
-.cm-dialog.shout,.cm-effect{font-weight:800}
-.cm-dialog.think{font-style:italic;color:#4b5169}
-.cm-effect{color:#9f3545;justify-self:center}
-#overlay .cm-nav{margin:14px 0 4px}
-@media(max-width:520px){
- #overlay .cm-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #overlay .cm-title{padding:5px 8px 7px;flex:1}
- #overlay .cm-title b{font-size:13px;line-height:1.4}
- #overlay .cm-illustration figcaption{padding:9px 10px;font-size:14px}
- .cm-dialog{display:block}.cm-dialog b{margin-right:7px}
-}
 .cm-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
 #overlay .cm-cover{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;border:2px solid #14233a;border-radius:12px;color:#14233a;text-align:left;cursor:pointer;min-height:0}
 #overlay .cm-cover:hover{transform:translateY(-2px)}
@@ -134,14 +104,6 @@
 #overlay .cm-say.cm-shout{font-size:17px;font-weight:800;background:#fff6c9;border-width:3px}
 #overlay .cm-say.cm-mail{border-radius:6px;background:#dff6e6}
 .cm-say.cm-mail::after{display:none}
-.cm-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1}
-.cm-cover:has(.cm-scene){isolation:isolate}
-.cm-cover .cm-scene{height:calc(100% - 44px)}
-.cm-panel:has(.cm-scene)::before{z-index:0;background:linear-gradient(180deg,#14233a55,#14233a08 62%,#160d185e);mask-image:none}
-.cm-panel:has(.cm-scene) figcaption{position:relative;z-index:1}
-.cm-panel:has(.cm-scene) .cm-no{color:#fff;text-shadow:0 1px 3px #1d0c1c;opacity:.9}
-.cm-panel.cm-mind .cm-scene{filter:sepia(.2) hue-rotate(16deg) saturate(.62)}
-.cm-panel.cm-warm .cm-scene{transform:scaleX(-1);filter:saturate(1.15)}
 .cm-stage{position:relative;flex:1;min-height:172px;margin-top:6px}
 .cm-who{position:absolute;bottom:0;height:112%;width:62%;max-width:270px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 1px #14233a)}
 .cm-cover .cm-who{width:70%}

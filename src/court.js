@@ -1,19 +1,15 @@
 'use strict';
-// 牌值和花色仍由 pc() 输出。仅在拿到明牌的页面装饰 A、J、Q、K 与两张王。
+// 牌值和花色仍由 pc() 输出。仅在拿到明牌的页面装饰 J、Q、K 与两张王。
 const CourtArt=(()=>{
   const key='councils.faces.1';
-  const aceKey='councils.aces.1';
-  let on=true,aces=true;
-  try{on=localStorage.getItem(key)!=='plain';aces=localStorage.getItem(aceKey)!=='plain'}catch{}
-  const enabled=c=>val(c)===1?aces:on;
+  let on=true;
+  try{on=localStorage.getItem(key)!=='plain'}catch{}
   const cards=[
     [10,3,'smile-still','双星使者'], [11,2,'smile-still','日轮守灯人'],[12,0,'table','鲸潮之主'],
     [23,4,'table','折扇信使'],[24,1,'smile-still','白翼执笔人'],[25,5,'smile-still','金纹领主'],
     [36,2,'guess-still','夜巡灯使'],[37,5,'table','缄默裁议官'],[38,3,'guess-still','双曜之主'],
     [49,0,'guess-still','深海领航员'],[50,4,'guess-still','墨影记录官'],[51,1,'guess-still','白羽之主'],
-    [52,6,'smile-still','夜航 · 日冕'],[53,6,'guess-still','夜航 · 月蚀'],
-    [0,8,'ace-red','玫瑰之约'],[13,8,'ace-light','晴窗折光'],
-    [26,7,'ace-night','黑桃执杖人'],[39,7,'ace-moon','月下独奏']
+    [52,6,'smile-still','夜航 · 日冕'],[53,6,'guess-still','夜航 · 月蚀']
   ];
   const colors=[
     ['#6a1838','#bc3e58','#f49977','#9b143e'],['#7a2636','#c45a47','#f1ae5a','#aa1e38'],
@@ -47,7 +43,7 @@ const CourtArt=(()=>{
     const size=small?1.22:1;
     const x=[-18,-27,-25,-13,-26,-22,-46][k],y=k===6?33:43;
     const pip=pips[joker?4:index];
-    const ace=val(c)===1,sigil=ace?pip:sign[joker?c-49:val(c)-11];
+    const sigil=sign[joker?c-49:val(c)-11];
     const rankSize=small?87:72;
     const bg=`<path d="M7 202V95Q64 64 140 20Q216 64 273 95V272Q192 309 140 343Q88 309 7 272Z" fill="${mid}" stroke="${gold}" stroke-width="2"/>
      <circle cx="150" cy="169" r="113" fill="${tint}" opacity=".5"/>
@@ -60,8 +56,7 @@ const CourtArt=(()=>{
         <rect width="280" height="400" rx="12" fill="${dark}"/>
         ${bg}
         <path d="${sigil}" transform="translate(142 32)" fill="${gold}" stroke="${dark}" stroke-width="1.5"/>
-        ${ace?`<svg x="6" y="15" width="268" height="316" overflow="hidden"><image width="268" height="316" href="${esc(src)}" preserveAspectRatio="xMidYMin slice"/></svg>`:
-          `<image x="${x}" y="${y}" width="358" height="299" href="${esc(src)}" preserveAspectRatio="xMidYMid meet"/>`}
+        <image x="${x}" y="${y}" width="358" height="299" href="${esc(src)}" preserveAspectRatio="xMidYMid meet"/>
         <path d="${stars}" fill="${paper}"/>
         <path d="M0 280 Q70 323 140 322 Q211 323 280 280V400H0Z" fill="${dark}" stroke="${gold}" stroke-width="3"/>
         <path d="M5 270Q80 313 140 310Q200 313 275 270M25 13H220L266 58V314M14 90V343L58 387H237" stroke="${gold}" stroke-width="2" fill="none"/>
@@ -84,7 +79,7 @@ const CourtArt=(()=>{
   function mount(root){
     for(const el of root.querySelectorAll('.pc[data-court]')){
       if(el.querySelector('.court-plate'))continue;
-      if(!enabled(Number(el.dataset.court))&&!el.closest('.court-shelf'))continue;
+      if(!on&&!el.closest('.court-shelf'))continue;
       const item=cards.find(c=>c[0]===Number(el.dataset.court));if(!item)continue;
       el.insertAdjacentHTML('beforeend',draw(item,el.classList.contains('mini')));
       const picture=el.querySelector('image');
@@ -92,11 +87,9 @@ const CourtArt=(()=>{
       el.classList.add('illustrated');
     }
   }
-  function toggle(value,ace=false){
-    const active=value!=='plain';
-    if(ace)aces=active;else on=active;
-    try{localStorage.setItem(ace?aceKey:key,active?'court':'plain')}catch{}
-    window.dispatchEvent(new Event('inn-card-art'));
+  function toggle(value){
+    on=value!=='plain';
+    try{localStorage.setItem(key,on?'court':'plain')}catch{}
     for(const el of document.querySelectorAll('.pc.illustrated')){
       el.querySelector('.court-plate')?.remove();el.classList.remove('illustrated');
     }
@@ -105,12 +98,12 @@ const CourtArt=(()=>{
   function album(index){
     if(!Number.isInteger(index)||index<0||index>=cards.length)index=0;
     const [c,k,,name]=cards[index];
-    show('court','花牌与 A 牌',`<div class="court-shelf">
-      <div class="court-show">${btn('‹','@court',(index+cards.length-1)%cards.length,'court-turn')}${pc(c)}${btn('›','@court',(index+1)%cards.length,'court-turn')}</div>
+    show('court','七席花牌',`<div class="court-shelf">
+      <div class="court-show">${btn('‹','@court',(index+13)%14,'court-turn')}${pc(c)}${btn('›','@court',(index+1)%14,'court-turn')}</div>
       <div class="court-label"><strong>${name}</strong><span>${cast[k][1]} · ${face(c)} · ${val(c)} 点</span></div>
       <div class="court-rail">${cards.map(([v,i],n)=>`<button type="button" data-a="@court" data-v="${n}" aria-pressed="${index===n}" aria-label="${face(v)} ${cast[i][1]}">${pc(v,'','',false,true)}</button>`).join('')}</div>
-      <div class="row">${btn('高清查看','@inspectArt',c,'small')}${btn(on?'卸下花牌插画':'装配花牌插画','@courtSkin',index,'small')}${btn(aces?'卸下 A 牌插画':'装配 A 牌插画','@aceSkin',index,'small')}</div>
+      <div class="row">${btn(on?'已用七席花牌 · 换成素面':'对局中使用七席花牌','@courtSkin',index,'small')}</div>
      </div>`,'court-modal');
   }
-  return {mount,toggle,album,pips,enabled,get aces(){return aces},design:c=>cards.find(row=>row[0]===c),get on(){return on}};
+  return {mount,toggle,album,pips,design:c=>cards.find(row=>row[0]===c),get on(){return on}};
 })();

@@ -4,6 +4,7 @@
 
 Councils (deepseek-chan edition) — Complete Rules & DLC Reference
 
+- 规则版本 / Rules version：4.5.2
 - 更新 / Updated：2026-10
 - 中文入口 / Chinese：https://selectist377.github.io/deepseek-chan-councils/
 - English entry：https://selectist377.github.io/deepseek-chan-councils/index.en.html
@@ -98,7 +99,7 @@ English: 1 Overview · 2 Deck and Setup · 3 Round Flow · 4 Scoring · 5 Ending
 - 黑方获胜：当前执黑的一方 +1 议点。
 - 平局：双方各 +1 议点。
 
-第 4 节示例
+4.5 示例
 
 本轮红方 3 张牌合计 28 点 → 28 ÷ 3 = 9.33 → 向上取整 10；黑方 1 张牌 4 点 → 4。红方均点更高，本来红方胜。双方共扣了 1 张王牌（奇数），于是胜负翻转，改为黑方胜，黑方 +1 议点。
 
@@ -309,7 +310,7 @@ Q15：为什么牌堆耗尽后有时还能继续？
 
 12. 版权与署名
 
-本项目为同人桌游网页，免费、非商业。DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok 等名称与角色形象归各自权利人所有；背景音乐版权归原作者所有。本版更新了 AI 议席立绘与双语页面，保留原有玩法、素材目录与署名信息。若权利人要求调整或移除相关内容，请与项目维护者联系。
+本项目为同人桌游网页，免费、非商业。DeepSeek、ChatGPT、Claude、Gemini、Qwen、Zhipu、Grok 等名称与角色形象归各自权利人所有；背景音乐版权归原作者所有。4.5 版更新了 AI 议席立绘与双语页面，保留原有玩法、素材目录与署名信息。若权利人要求调整或移除相关内容，请与项目维护者联系。
 ==============================================================================
 English Rules
 
@@ -379,7 +380,7 @@ Coins are colorless jokers and are excluded from the color split. Dice have a co
 - Black wins: the side currently playing black gains +1.
 - Tie: both sides gain +1.
 
-Section 4 example
+4.5 Example
 
 Red has 3 cards totaling 28 → 28 ÷ 3 = 9.33 → rounded up to 10. Black has 1 card worth 4 → 4. Red would win on average. One joker was committed (odd), so the result reverses: black wins and gains +1.
 
@@ -590,14 +591,14 @@ The match ends only when the deck is empty and neither side can refill to 4. If 
 
 12. Credits and Rights
 
-This is a free, non-commercial fan-made card game page. The names and character likenesses of DeepSeek, ChatGPT, Claude, Gemini, Qwen, Zhipu, and Grok belong to their respective owners; background music remains with its original creators. The update refreshed the AI advisor portraits and provided complete bilingual pages while preserving the original gameplay, asset layout, and credits. If a rights holder requests a change or removal, please contact the project maintainer.
+This is a free, non-commercial fan-made card game page. The names and character likenesses of DeepSeek, ChatGPT, Claude, Gemini, Qwen, Zhipu, and Grok belong to their respective owners; background music remains with its original creators. The 4.5 update refreshed the AI advisor portraits and provided complete bilingual pages while preserving the original gameplay, asset layout, and credits. If a rights holder requests a change or removal, please contact the project maintainer.
 ==============================================================================
 分享这段 | Share Text
-  《对议牌 · 蓝色大肥鱼版》
+  《对议牌 · 蓝色大肥鱼版本 4.5》  
   扑克 + AI 议席 + 七种 DLC 规则的轻量桌游，手机/桌面都能玩。  
   中文：https://selectist377.github.io/deepseek-chan-councils/  
   English: https://selectist377.github.io/deepseek-chan-councils/index.en.html
-  Councils (deepseek-chan edition)
+  Councils (deepseek-chan edition) 4.5  
   A lightweight browser card game with AI advisors and seven DLC rule sets.  
   English: https://selectist377.github.io/deepseek-chan-councils/index.en.html  
   Chinese: https://selectist377.github.io/deepseek-chan-councils/

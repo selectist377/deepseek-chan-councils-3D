@@ -49,19 +49,6 @@ async function check(p){
     assert.equal(await p.evaluate(()=>DeepseaWorld.position.yaw),Math.PI);
     assert.equal(await p.locator('.sofa-story .figure').count(),0);
     await tap('sofaView');await tap('sofaView');await tap('reply',0);
-    assert.equal(await p.evaluate(()=>DeepseaWorld.guest),id);
-    assert.deepEqual(await position(id),[x,z,x2,z2]);
-    const lastLine=await p.locator('.sofa-story .dialogue-text').innerText();
-    await tap('close');await settle();
-    assert.equal(await p.evaluate(()=>DeepseaWorld.guest),id);
-    await route('talk',id);
-    assert.equal(await p.locator('.sofa-story .dialogue-text').innerText(),lastLine);
-    if(wing==='east'){
-      await tap('sofaBye');await settle();assert.deepEqual(await position(id),initial);
-      await route('inviteList',wing);await tap('invite',id);
-      assert.equal(await p.locator('.sofa-story .dialogue-text').innerText(),lastLine);
-    }
-    for(let turn=0;turn<6&&await p.evaluate(()=>DeepseaWorld.guest);turn++)await tap('reply',0);
     assert.deepEqual(await position(id),initial);assert.equal(await p.evaluate(()=>DeepseaWorld.guest),'');
     assert(await p.evaluate(id=>!!DeepseaApp.state.profile.storyBookmarks[id],id));
   }

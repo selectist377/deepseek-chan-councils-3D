@@ -25,79 +25,7 @@ window.RoundArt = (() => {
     }
     c.closePath();c.fill();
   }
-  // 月宫的对战区沿用漫游时转到的月相。绘制只在建场时执行，不占用对局随机序列。
-  function moonWall(c,w,h){
-    c.save();c.scale(w/2048,h/832);
-    const night=linear(c,0,820,'#080e29','#192459','#42457e','#101a40');
-    c.fillStyle=night;c.fillRect(0,0,2048,832);
-    const circle=(x,y,r,fill)=>{
-      c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
-    };
-    const orbit=(x,y,r,color,line=2,scale=1)=>{
-      c.save();c.translate(x,y);c.scale(1,scale);
-      c.beginPath();c.arc(0,0,r,0,tau);c.strokeStyle=color;c.lineWidth=line;c.stroke();c.restore();
-    };
-    // 平行星轨和金色月相盘
-    for(let i=0;i<360;i++){
-      const x=(i*517.77)%2048,y=(i*i*7.73+i*93)%790;
-      star(c,x,y,i%11?1+i%4:10,i%3?'#d7e9fcba':'#ffedbdee');
-    }
-    for(const dy of [0,12,130]){
-      orbit(1024,-80+dy,1140,'#e4c5808c',2,.62);
-    }
-    c.save();c.translate(1024,508);
-    glow(c,0,0,424,'#ffdd977c');
-    for(const r of [164,181,204,212,258])orbit(0,0,r,'#fddda1',r===204?5:1.8);
-    for(let k=0;k<60;k++){
-      c.rotate(tau/60);
-      c.fillStyle='#ffe3a6';
-      if(k%5)c.fillRect(-1,186,2,8);
-      else{c.fillRect(-2,173,4,23);star(c,0,212,15,'#fff2bc')}
-    }
-    const phase=window.DeepseaWorld?.moonPhase||0;
-    circle(0,0,149,linear(c,-149,149,'#fff7da','#ffe0a9','#e49b6b'));
-    for(const [x,y,r] of [[-64,-51,24],[71,57,36],[10,110,14],[-82,-9,10],[-10,-100,20],[89,-54,10],[-53,82,32]]){
-      circle(x,y,r,'#be81513b');circle(x+2,y+3,r*.85,'#fff0b932');
-    }
-    if(phase!==1){
-      c.beginPath();c.arc(0,0,149,0,tau);c.save();c.clip();
-      const side=phase===3?-1:1;
-      circle(phase===2?0:side*144,0,phase===2?144:163,linear(c,-149,149,'#111735','#25234c','#15244b'));
-      star(c,side*66,-35,14,'#ffdda8');star(c,side*95,24,5,'#ffefdf');c.restore();
-    }
-    c.restore();
-    for(const s of [-1,1]){
-      c.save();c.translate(1024,0);c.scale(s,1);
-      for(const [x,y] of [[84,198],[276,425],[362,568],[475,346],[542,479],[755,388],[852,585]]){
-        c.fillStyle='#ffe6b576';c.fillRect(x,0,1.8,y);orbit(x,y,20,'#ffde94',1.4);
-        star(c,x,y,25,'#fce9ba');glow(c,x,y,58,'#c1d5ff63');
-        star(c,x,y+44,6,'#a6efff');
-      }
-      for(let i=0;i<4;i++){
-        c.beginPath();c.moveTo(0,730+i*22);
-        c.bezierCurveTo(325,810-i*24,520,481+i*64,1024,595+i*22);c.lineTo(1024,832);c.lineTo(0,832);
-        c.fillStyle=['#464885','#393971','#222b58','#131936'][i];c.fill();
-        c.strokeStyle='#ffdca758';c.lineWidth=2;c.stroke();
-      }
-      c.restore();
-    }
-    c.restore();
-  }
-  function moonFloor(c,w){
-    c.save();c.translate(w/2,w/2);c.fillStyle='#111936';c.fillRect(-w/2,-w/2,w,w);
-    glow(c,0,0,288,'#6467ac8a');
-    for(let k=0;k<24;k++){
-      c.rotate(tau/24);c.fillStyle='#0d14389e';c.fillRect(-.5,70,1,324);
-      star(c,0,142,3,'#ecd298');
-    }
-    for(const r of [96,101,128,156,163,234]){
-      c.strokeStyle='#dabc81a6';c.lineWidth=r===163?1.6:.82;
-      c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
-    }
-    c.restore();
-  }
   function wall(c,w,h,id,def) {
-    if(id==='apparition')return moonWall(c,w,h);
     // 三扇窗使用所在房间的东、西、主厅风景，与探索时的画廊共用构图。
     const gallery=InnGallery, room=gallery.record(id,'main'), gold='#dfa560', wood=hex(def.wood);
     c.save();c.scale(w/2048,h/832);
@@ -194,11 +122,6 @@ window.RoundArt = (() => {
         c.fillRect(x+24,y-114,10,114);
       }
       c.fill(new Path2D('M-42 -70 L71 -99 L71 -69 L-42 -40Z'));
-    }else if(id==='apparition'){
-      c.fillStyle='#ffe69f';
-      c.beginPath();c.arc(-7,0,113,0,tau);c.fill();
-      c.fillStyle=palette;c.beginPath();c.arc(25,-19,98,0,tau);c.fill();
-      star(c,31,0,59,'#ffe8b0');
     }else if(id==='pursuit'){
       c.fillStyle='#ffd38a';
       c.fill(new Path2D('M-104 58 L-126 -58 L-62 -8 L0 -98 L62 -8 L126 -58 L104 58 Z M-104 72 H104 V94 H-104 Z'));
@@ -273,9 +196,7 @@ window.RoundArt = (() => {
       const backdrop=texture('wall',lite?1280:2048,lite?520:832,(c,w,h)=>wall(c,w,h,id,def));
       plane(fixed,backdrop,0,2.56,-5.92,20,8.126);
       for(const side of [-1,1])plane(fixed,backdrop,side*12.478,2.56,-.06,12.74,8.126,0,-side*1.17);
-      const lunar=id==='apparition';
       const floor=texture('floor',512,512,(c,w,h)=>{
-        if(lunar)return moonFloor(c,w);
         c.fillStyle='#281929';c.fillRect(0,0,w,h);
         for(let i=0;i<21;i++)for(let j=-1;j<6;j++){
           c.fillStyle=['#442437','#522c39','#60323b','#59303d'][(i+j*3+7)%4];c.fillRect(j*105+(i*49)%97,i*25,103,24);
@@ -284,7 +205,7 @@ window.RoundArt = (() => {
         glow(c,256,256,112,'#120817f8');
       });
       plane(fixed,floor,0,-1.345,1,24,18,-half);
-      box(lunar?0x1c1a3a:0x321922,0,-1.04,-5.7,21,.52,.46);
+      box(0x321922,0,-1.04,-5.7,21,.52,.46);
       box(wood,0,-.71,-5.66,21,.17,.58);
       box(brass,0,-.615,-5.67,21,.035,.57);
       for(const side of [-1,1]){
@@ -308,19 +229,6 @@ window.RoundArt = (() => {
             box(0xffedd0,x,.025,-5.226,.128,.334,.123);
             if(![2,6].includes(k%7))box(0x151628,x+.067,.081,-5.121,.084,.215,.102);
           }
-        }else if(lunar){
-          // 两侧的星盘和镜柱用实例化网格，移动镜头能看到前后层次。
-          const sx=side*6.72;
-          for(let k=0;k<3;k++){
-            const x=sx+(k-1)*1.18,y=.82+(k%2)*1.26;
-            drum(wood,x,y/2-.16,-5.34,.26,y+.51,.26);
-            for(const dy of [-.18,.06])drum(brass,x,y+dy,-5.34,.3,.075,.3);
-            ball(0xc4dfff,x,y+.45,-5.34,.24,.24,.24,0,0,0,true);
-            for(let j=0;j<8;j++){
-              const a=j*tau/8;
-              box(gold,x+.427*Math.cos(a),y+.45+.427*Math.sin(a),-5.34,.36,.03,.03,0,0,a+half);
-            }
-          }
         }else for(let shelf=0;shelf<4;shelf++){
           const y=.02+shelf*1.13;
           const sx=side*6.84;
@@ -340,13 +248,13 @@ window.RoundArt = (() => {
         }
         for(const [x,y,z,s] of [[xx,2.58,-4.67,1],[side*4.76,1.98,-4.3,.72]]){
           drum(brass,x,y+1.91,z,.015,3.1,.015);
-          cone(lunar?0x282245:0x702e31,x,y+.36*s,z,.31*s,.245*s,.31*s);
+          cone(0x702e31,x,y+.36*s,z,.31*s,.245*s,.31*s);
           for(const offset of [-.312,.245])drum(brass,x,y+offset*s,z,.31*s,.055*s,.31*s);
-          ball(lunar?0xa3dfff:0xffca6b,x,y,z,.276*s,.36*s,.276*s,0,0,0,true);
+          ball(0xffca6b,x,y,z,.276*s,.36*s,.276*s,0,0,0,true);
           ball(0xfff7cb,x,y,z+.135*s,.16*s,.256*s,.16*s,0,0,0,true);
           for(const d of [-1,1])box(0x6e3027,x+d*.227*s,y,z+.13*s,.025,.57*s,.03);
           ball(gold,x,y-.414*s,z,.067*s,.104*s,.067*s);
-          const mat=texture('lamp',128,128,c=>glow(c,64,64,64,lunar?'#8ecbff96':'#ffb43d96'),true);
+          const mat=texture('lamp',128,128,c=>glow(c,64,64,64,'#ffb43d96'),true);
           mat.blending=T.AdditiveBlending;
           plane(fixed,mat,x,y,z+.36,2.32*s,2.32*s);
         }

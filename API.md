@@ -1,21 +1,6 @@
 # 鲸灯酒馆 B2 本地接口
 
-## 沉浸操作与收集状态
-
-- `InnCompass.enter()` 请求全屏，浏览器拒绝时保留窗口内操作。`InnCompass.open()` 只在当前页面可操作时打开轮盘。`InnCompass.leave()` 结束沉浸，仅退出本功能取得的全屏。`InnCompass.active` 表示沉浸操作是否启用。
-- 轮盘在执行前重新检查当前页面和按钮状态。它复用本地或联机桌的操作入口，不读取其他席位的牌。遮牌、交接或弹出确认框会关闭轮盘。
-- `CourtArt.enabled(card)` 会考虑当前牌属于 A 还是花牌。`CourtArt.aces` 和 `CourtArt.on` 是各自的开关。`inn-card-art` 通知 3D 牌面同步刷新。牌值、裁定和房间协议保持原样。
-- `progress.assisted` 和各航程的 `assisted` 数组记录作弊码来源。旧档缺少这些字段时按空集处理。补齐图鉴不会修改胜率、等级或经验。柜藏领取沿用每份航程的 `seenEvents`，分厅室与柜子种类去重。
-
 沿用上游全局对象，以下调用用于本地调试。可在进入酒馆后使用。
-
-## 月宫和自选阵容
-
-- `make('apparition', {n:2, humans:1, rounds:12, level:1, cast:7, opt:{}})` 创建镜中异象牌局。`select` 选牌，`role` 指定角色牌，`pose` 传 `flat` 或 `tilt`。两席锁定后展示结果，`next` 进入下一轮。
-- `adapt` 是组桌入口。传给 `make` 的仍是选定玩法 ID。例如 `make('harmony',{n:6,humans:1,cast:7,adapt:true,lineup:[7,7,8,7,8],opt:{}})`。`lineup` 只列电脑席，长度等于总席数减真人数。第一位电脑等于 `cast`。7 为 Kimi，8 为 MiniMax，界面由 `canChoose` 限制可用角色。
-- `opt.shift` 与 `opt.declare` 取字符串 `'1'` 启用。`validAdapt` 检查组桌选项，普通玩法仍允许多项扩展。席位身份使用座号，不能用重复的角色名做键。
-- 新版裁定逻辑同时用于临时房与 `npm run build:service` 的构建产物。部署房间服务独立于网页发布。`npm run test:room:local` 使用本机 SQLite 与双浏览器测试。
-- `progress.visitors` 只保存已结识的来客 ID。读取旧档时默认空列表，导入航程备份时合并已解锁的来客。
 
 ## 新增模块
 
@@ -35,7 +20,7 @@
 
 ```js
 DeepseaWorld.goZone('west') // 可用 main、west、east
-DeepseaWorld.visit('cat') // 也接受当前厅室内的角色 ID 或 music、bar、fire、glass、light
+DeepseaWorld.visit('cat') // 也接受七位角色的 ID 或 music、bar、fire、glass、light
 DeepseaWorld.interact() // 触发当前 E 提示
 DeepseaApp.route('@setup', 'heart') // 倾心夜开局页
 DeepseaApp.route('@help', 'mode:heart') // 规则和四张图解
@@ -82,7 +67,7 @@ MODES.id = {
 
 `window.DeepseaWorld` 提供 `init({art,onScene,onMove,onNear,onInteract,onStatus})`、`enter(sceneId,{view:'walk'|'table',host,position:{x,z,yaw}})`、`move(x,y)`、`interact()`、`setBlocked(boolean)`、`setLighting('bright'|'warm'|'night')`、`dispose()`；只读 `position`、`supported`、`theme` 与 `SCENES`。`setLighting` 同步三套灯光、雾与背景，传非法主题返回 `false`。行走与加速分别是 4.6 / 6.8 单位每秒，`ShiftLeft`/`ShiftRight` 均可加速。WebGL 上下文丢失时暂停渲染并通过 `onStatus('lost')` 通知，恢复后发 `onStatus('ready')` 继续原牌局（不自动刷新页面）；WebGL 初始化失败则返回兼容模式，所有菜单和牌桌仍由 DOM 绘制；`_test` 仅供 CPU 场景构建、碰撞与几何检查。
 
-`window.DeepseaContent` 含 `characters`、`items`、`endings`、`tracks`。人物节点为 `{text,choices:[{label,next,grant?,flag?}]}`，next 为节点名或 close；物品与标记累积去重。结局的 requires 数组按 AND 判定，满足条件即加入航程。所有故事数据为纯文字，渲染前转义。来源说明统一保存在素材署名页。
+`window.DeepseaContent` 含 `characters`、`items`、`endings`、`tracks`。人物节点为 `{text,choices:[{label,next,grant?,flag?}]}`，next 为节点名或 close；物品与标记累积去重。结局的 requires 数组按 AND 判定，满足条件即加入航程。所有故事数据为纯文字，渲染前转义。带 `〔原作《对议牌》4.5〕` 标记的台词按原文保留。
 
 `window.DeepseaGuide` 含 `modes`（world 与十一玩法）、`specials`（base:* / extra:* / policy:*），章节含 title、intro、steps、rules、example。`window.DeepseaMusic` 使用内置 Ogg 和 Web Audio 循环播放，解码受限时回退到简化合成。重复点选同一首不会重播。
 
@@ -124,7 +109,7 @@ MODES.id = {
 
 临时房按需加载本地 MQTT.js。房主监听两条 WSS 公共测试线路，访客优先尝试一条，超时再选另一条。主题只带房间摘要和来宾公钥。浏览器使用 Web Crypto 的 P-256 ECDH 与 AES-GCM，按来宾独立加密，用随机挑战和序号识别重连及重复请求。所有发布均禁用保留消息，退出或主动暂离时等候中转回执。房主本机随牌桌保存近期来宾的回信地址，便于刷新后立刻发出离场通知。恢复后重新验证请求，不复用旧连接的身份验证状态。公共中转可观察连接和流量，不能保证可用性。
 
-`src/social.js` 为本机和好友房提供聊天面板，`src/voices.js` 定义九位角色的接话和表情。聊天只同步文字或表情编号。私密问答、手记和牌面不作为接话输入。`npm run test:service` 检查入座、观战、重连、并发、房间边界和各模式结算。
+`src/social.js` 为本机和好友房提供聊天面板，`src/voices.js` 定义七位角色的接话和表情。聊天只同步文字或表情编号。私密问答、手记和牌面不作为接话输入。`npm run test:service` 检查入座、观战、重连、并发、房间边界和各模式结算。
 
 ## 风华合韵
 

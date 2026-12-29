@@ -11,45 +11,25 @@ const phone=process.argv.includes('phone');
   await p.goto(pathToFileURL(path.join(__dirname,'../dist/game.html')).href);await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
   const shot=n=>process.env.SHOTS?p.screenshot({path:path.join(process.env.SHOTS,(phone?'phone-':'desk-')+n+'.png')}):0;
   const route=(a,v='')=>p.evaluate(([a,v])=>DeepseaApp.route(a,v),[a,v]);
-  await route('@comics');assert.equal(await p.locator('.cm-sealed').count(),4);
-  await route('@close');await route('@room','apparition');
-  for(const [id,remain] of [['minimax',3],['kimi',0]]){
-    await route('@talk',id);await route('@reply','0');await route('@close');await route('@comics');
-    assert.equal(await p.locator('.cm-sealed').count(),remain);
-    await route('@close');
-  }
-  await route('@home');
-  const count=await p.evaluate(()=>InnComics.books.length);
   await route('@settings');await p.locator('[data-a="@comics"]').click();
-  await p.waitForFunction(()=>[...document.querySelectorAll('.cm-cover img')].every(i=>i.complete&&[408,672].includes(i.naturalWidth)));
-  assert.equal(await p.locator('.cm-cover').count(),count);
+  await p.waitForFunction(()=>[...document.querySelectorAll('.cm-cover img')].every(i=>i.complete&&i.naturalWidth===408));
+  assert.equal(await p.locator('.cm-cover').count(),8);
   assert(await p.evaluate(()=>[...document.querySelectorAll('.cm-cover .cm-stage')].every(x=>x.getBoundingClientRect().height>90)),'封面要露出人物');await shot('comics');
   await p.locator('.cm-cover').first().click();
-  for(let i=0;i<count;i++){
-   await p.waitForFunction(()=>[...document.querySelectorAll('.cm-page img')].every(x=>x.complete&&[408,672].includes(x.naturalWidth)));
-   // complete 只代表下载完毕，异步解码尚未上屏时截图会留下白格。
-   await p.locator('.cm-page img').evaluateAll(async images=>{
-     if(!images.length)throw new Error('本话缺少插画');
-     await Promise.all(images.map(img=>img.decode()));
-     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-   });
+  for(let i=0;i<8;i++){
+   await p.waitForFunction(()=>[...document.querySelectorAll('.cm-page img')].every(x=>x.complete&&x.naturalWidth===408));
    const bad=await p.evaluate(()=>{
     const out=[],body=document.querySelector('#overlay .modal-body');if(body.scrollWidth>body.clientWidth+1)out.push('横向溢出');
     document.querySelectorAll('.cm-panel').forEach((f,k)=>{
-     if(f.querySelector('.cm-print')){
-       const img=f.querySelector('img'),caption=f.querySelector('figcaption');
-       if(!caption.textContent.trim()||img.getBoundingClientRect().bottom>caption.getBoundingClientRect().top+1)out.push(k+' 图文重叠');
-       return;
-     }
      const box=f.getBoundingClientRect(),stage=f.querySelector('.cm-stage').getBoundingClientRect(),says=[...f.querySelectorAll('.cm-say')].map(x=>x.getBoundingClientRect());
      says.forEach((r,n)=>{if(r.left<box.left||r.right>box.right||r.bottom>stage.top+2)out.push(k+' 台词越界');if(n&&r.top<says[n-1].bottom)out.push(k+' 台词重叠')});
      for(const w of f.querySelectorAll('.cm-who')){const r=w.getBoundingClientRect();if(r.top<stage.top-46)out.push(k+' 人物顶到台词 '+Math.round(stage.top-r.top))}
     });return out});
    assert.deepEqual(bad,[],'第 '+(i+1)+' 话');await shot('comic-'+(i+1));
    if(phone&&process.env.SHOTS&&i===0){await p.locator('.cm-panel').nth(3).scrollIntoViewIfNeeded();await shot('comic-1b')}
-   const next=p.locator('[data-a="@comic"]',{hasText:'下一话'});if(i<count-1)await next.click();else assert.equal(await next.count(),0);
+   const next=p.locator('[data-a="@comic"]',{hasText:'下一话'});if(i<7)await next.click();else assert.equal(await next.count(),0);
   }
-  await route('@comics');assert.equal(await p.getByText('· 已读').count(),count);
+  await route('@comics');assert.equal(await p.getByText('· 已读').count(),8);
   // 其余新成就
   await route('@clock');await route('@clockStep','60');
   await route('@piano');await p.evaluate(()=>{for(let i=0;i<24;i++)document.querySelectorAll('.pk')[i].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1,button:0,isPrimary:true}))});
@@ -64,11 +44,11 @@ const phone=process.argv.includes('phone');
   assert.equal(got.length,22);
   for(const name of ['追更的人','偷来的时辰','弦外之音','潮水会回来','王座未凉','见信如晤'])assert(got.some(([ok,t])=>ok&&t.includes(name)),name);
   for(const name of ['她真的在想','自带唱片'])assert(got.some(([ok,t])=>!ok&&t.includes(name)),name);
-  assert(got.some(([,t])=>t.includes('追更的人读完「漫游集」全部 '+count+' 话 · '+count+' / '+count)));
+  assert(got.some(([,t])=>/追更的人读完「漫游集」全部 8 话 · 8 \/ 8/.test(t)));
   await p.locator('.ach').first().scrollIntoViewIfNeeded();await shot('achievements');
   // 进度随存档保留
   await p.reload();await p.evaluate(()=>document.getElementById('opening-curtain')?.click());await route('@journal');
   assert.equal(await p.locator('.ach.unlocked').count(),got.filter(x=>x[0]).length);
-  assert.deepEqual(errors,[]);console.log('PASS 漫游集 '+count+' 话排版、已读记录与新成就 · '+(phone?'手机':'桌面'));
+  assert.deepEqual(errors,[]);console.log('PASS 漫游集 8 话排版、已读记录与新成就 · '+(phone?'手机':'桌面'));
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
