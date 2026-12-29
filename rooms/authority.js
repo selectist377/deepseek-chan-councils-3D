@@ -90,10 +90,11 @@ function sendChat(room,seat,viewer,m,now){
     if(messages.length>40)messages.shift();
   }
   append({role:seat>=0?'player':'watch',seat:seat>=0?seat:viewer.key,text,stamp});
-  const mention=TableVoices.mention(text),cfg=room.cfg;
+  const cfg=room.cfg,mentioned=TableVoices.mention(text);
+  const mention=mentioned<foundingCast.length||cfg.cast===mentioned||cfg.lineup?.includes(mentioned)?mentioned:-1;
   // 只有点名或与电脑同桌时才有角色接话。只读公共发言，不把牌局状态交给对白逻辑。
   if(mention>=0||seat>=0&&room.table&&cfg.humans<cfg.n&&messages.slice(-3).every(x=>x.role!=='ai')){
-    const actor=mention>=0?mention:(cfg.cast+(messages.at(-1).seq%Math.min(cast.length,cfg.n-cfg.humans)))%cast.length;
+    const actor=mention>=0?mention:portraitIndex({cfg},cfg.humans+messages.at(-1).seq%(cfg.n-cfg.humans));
     const turn=messages.filter(x=>x.role==='ai'&&x.seat===actor).length;
     const reply=TableVoices.reply(actor,{text,stamp,mode:cfg.mode||'heart',turn});
     const echo=messages.at(-2)?.text===reply||stamp&&turn%2===1;
@@ -132,6 +133,10 @@ function changeRoom(room,who,m,now){
     if(seat!==0)return 'unauthorized';
     if(room.table)return '';
     if(!room.cfg.mode||room.players.length<2)return 'illegal';
+    if(room.cfg.adapt){
+      const missing=room.cfg.humans-room.players.length;
+      room.cfg.lineup.push(...Array(missing).fill(room.cfg.cast));
+    }
     room.cfg.humans=room.players.length;
     room.table=roomModes.start(room.cfg);return '';
   }

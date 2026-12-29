@@ -89,7 +89,7 @@ function annotate(items){
  const W=innerWidth,V=innerHeight;
  const layer=document.createElement('div');layer.id='manual-ann';
  layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:99990;font-family:var(--text-face)';
- const chat=document.querySelector('.tc-dialog[open]');
+ const chat=document.querySelector('.tc-dialog[open],#inn-compass[open]');
  (chat||document.body).appendChild(layer);
  if(chat){const r=chat.getBoundingClientRect();layer.style.translate=(-r.x-chat.clientLeft)+'px '+(-r.y-chat.clientTop)+'px'}
  const issues=[],recs=[],labels=[];
@@ -265,5 +265,40 @@ function pursuit(which,size){
  }else document.querySelector('[data-rt="flat"]')?.click();
  show(s);return s.phase;
 }
-window.H={harmony,pursuit,home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
+function moon(id){
+ home();DeepseaApp.route('@setup',id==='seats'?'adapt':'classic');document.querySelector('[data-rt="flat"]').click();
+ if(id==='seats'){
+  choose(2);DeepseaApp.route('@adapt','fill');
+  const slot=document.querySelector('[data-cast-slot="2"]');
+  slot.value='4';slot.dispatchEvent(new Event('change',{bubbles:true}));
+  return;
+ }
+ if(id==='copies')return show(make('team',{n:4,humans:1,level:1,cast:2,adapt:true,lineup:[2,2,2]}));
+ const lunar=['role','flat','anomaly'].includes(id);
+ const s=make(lunar?'apparition':'classic',{humans:1,cast:0,opt:lunar?{}:['send','omit'].includes(id)?{shift:'1'}:{declare:'1'}});
+ const m=MODES[s.id],act=(a,v='')=>m.act(s,a,String(v));
+ s.red=s.turn=0;
+ s.h=lunar?[[2,46,44,7],[35,26,18,5]]:[[12,11,3,7],[26,27,30,31]];
+ s.pile=Array.from({length:54},(_,k)=>k).filter(c=>!s.h.flat().includes(c));
+ if(lunar){
+   act('select',2);act('select',46);act('role',46);
+   if(id!=='role'){
+    act('pose','tilt');act('select',35);act('pose','flat');
+    if(id==='anomaly'){
+     act('next');act('select',26);act('select',18);act('pose','tilt');
+     act('select',44);act('select',7);act('pose','tilt');
+    }
+   }
+ }else if(s.courier){
+   act('select',3);act('ok');act('select',27);act('ok');act('next');act('select',12);
+   if(id==='omit'){act('ok');act('select',26);act('ok');act('select',26)}
+ }else{
+   act('select',12);act('ok');act('select',26);act('ok');
+   if(id==='announce'){act('suit',2);act('nameCard',29)}
+   else{act('honest');act('honest');act('select',11)}
+ }
+ if(!m.valid(s))throw Error('示例牌局无效 '+id);
+ return show(s);
+}
+window.H={moon,harmony,pursuit,home,playCase,C,card,neutral,show,duel,rule,effective,conv,tallyNow,evalNow,result,classicResult,roundsClassic,setHands,lines,waitImg,annotate};
 })();

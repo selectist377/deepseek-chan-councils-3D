@@ -17,7 +17,9 @@ window.InnBrain=(()=>{
     '双子星，活泼跳跃，两个念头常常吵架，说话带惊叹',
     '爱提问的学者，总用反问回应，对别人的措辞变化很敏感',
     '沉静的棋手，惜字如金，先看一轮再落子',
-    '夜航冒险家，嘴硬爱挑衅，喜欢掀桌和碰杯，心肠不坏'
+    '夜航冒险家，嘴硬爱挑衅，喜欢掀桌和碰杯，心肠不坏',
+    'Kimi，天外来客，极其在意帅气出场，故作冷酷，爱说看好了、刚才那下帅吧，耍帅翻车就害羞地请人保密',
+    'MiniMax，天外来客，端庄体贴的淑女，称人您，喜爱红茶及拍短片，礼貌风趣，愿意礼让先手却精于算分'
   ];
   const items=()=>RoundSocial.items;
   const blank=()=>({service:0,kind:'anthropic',url:services[0][2],model:services[0][3],chat:true,act:true,play:true,seats:3,limit:200,remember:false,on:false});
@@ -354,7 +356,7 @@ throw_item 可选 none、tomato 番茄、egg 鸡蛋、cake 蛋糕、glass 酒杯
   function open(){
     const check=(id,label,small)=>`<label class="brain-check"><input type="checkbox" name="${id}" ${conf[id]?'checked':''}><span>${label}<small>${small}</small></span></label>`;
     show('brain','API 角色',`<form id="brain-form" autocomplete="off">
-      <p>填入你自己的模型服务，七位角色就能真的陪你聊天、发表情、扔道具和出牌。没有连上时自动改用本地角色，牌局不会中断。</p>
+      <p>填入你自己的模型服务，已解锁的角色就能陪你聊天、发表情、扔道具和出牌。没有连上时自动改用本地角色，牌局不会中断。</p>
       <div class="fields"><label>服务<select name="service">${services.map(([,n],i)=>`<option value="${i}" ${i===conf.service?'selected':''}>${n}</option>`).join('')}</select></label>
       <label>接口格式<select name="kind"><option value="anthropic" ${conf.kind==='anthropic'?'selected':''}>Claude Messages</option><option value="openai" ${conf.kind==='openai'?'selected':''}>OpenAI 兼容</option></select></label></div>
       <label>接口地址<input name="url" inputmode="url" spellcheck="false" value="${esc(conf.url)}" placeholder="https://…"></label>

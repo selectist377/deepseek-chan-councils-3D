@@ -1,6 +1,6 @@
-# 对议牌 · 蓝色大肥鱼版本 4.5
+# 对议牌 · 蓝色大肥鱼版
 
-## Councils (deepseek-chan edition) 4.5
+## Councils (deepseek-chan edition)
 
 一款融合扑克牌、AI 议席与策略博弈的轻量桌游。玩家通过扣牌、猜测与计算，在每一轮「对议」中争夺议点；七种 DLC 规则会改写牌局逻辑，让每一局都产生新的博弈方式。
 
@@ -71,13 +71,13 @@ README.md / 说明.txt / PROJECT_TITLE.txt / CHANGELOG.md
 
 ### 素材与版权
 
-本项目为同人桌游网页，角色形象与音乐版权归原作者所有。4.5 版更新了 AI 议席立绘与双语页面，保留原有玩法、素材目录与署名信息。
+本项目为同人桌游网页，角色形象与音乐版权归原作者所有。本版更新了 AI 议席立绘与双语页面，保留原有玩法、素材目录与署名信息。
 
 ---
 
 ## English
 
-### What's in 4.5
+### What's included
 
 - **Six new portraits**: ChatGPT, Claude, Gemini, Qwen, Zhipu, and Grok each get a new character illustration; DeepSeek keeps its original whale-girl look. Updated across the codex, match portraits, and gallery.
 - **Two complete language pages**: `index.html` is the full Chinese edition; `index.en.html` is the full English edition. Interface, rules, DLC text, character dialogue, pet actions, and result screens are written for each language rather than swapped word by word.
@@ -138,4 +138,4 @@ README.md / 说明.txt / PROJECT_TITLE.txt / CHANGELOG.md
 
 ### Credits
 
-This is a fan-made card game page. Character and music rights remain with their original creators. The 4.5 update refreshes the AI advisor portraits and provides complete bilingual pages while preserving the original gameplay, asset layout, and credits.
+This is a fan-made card game page. Character and music rights remain with their original creators. The update refreshes the AI advisor portraits and provides complete bilingual pages while preserving the original gameplay, asset layout, and credits.

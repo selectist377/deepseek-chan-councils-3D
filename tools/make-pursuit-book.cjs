@@ -34,7 +34,7 @@ function pages(img){
       ${items([['总人数包含魔王自己','五人局是一位魔王对四位挑战者。空位由电脑补齐。'],['谁来当魔王都行','默认是最后一席，通常是电脑。也可以自己当，或者随机抽。'],['高阶规则先不用开','默认全部关闭。熟悉以后再展开勾选，可以任意叠加。']])}
       ${tip('用一台手机轮流玩：把「本机真人」调到两人以上，交接时会先遮住画面。')}`],
     ['流程 / 一轮四步','一组牌，和每个人都比一遍','两副牌共 108 张，每人四张。A 为 1，J、Q、K 为 11、12、13，王为 0。',
-      shot('commit',262)+items([['先看本轮谁执红','第一轮挑战者执红、魔王执黑，之后每轮互换。'],['选一到两张牌','点过的牌会抬起，再点一次取消。'],['确认暗扣','确认后不能改。全员交齐才开始翻牌。'],['魔王只扣一组牌','这组牌依次对上每位挑战者，先结算花色，再比议事点数。赢的一方行动。']])+tip('全部比完后，活着的人补到四张。每四轮把弃牌洗回牌堆。')],
+      shot('commit',262)+items([['先看本轮谁执红','第一轮挑战者执红、魔王执黑，之后每轮互换。'],['选一到两张牌','点过的牌会抬起，再点一次取消。'],['确认暗扣','全员交齐才翻牌。开启「通名」可在声明后改扣。'],['魔王只扣一组牌','这组牌依次对上每位挑战者，先结算花色，再比议事点数。赢的一方行动。']])+tip('全部比完后，活着的人补到四张。每四轮把弃牌洗回牌堆。')],
     ['计分 / 点数与倍率','先比点数，再乘倍率','红色牌算红，黑色牌算黑，谁出的都一样。大王算红，小王算黑。',
       shot('hit',214)+`<h3>${num(1)}两边的牌合在一起，各算平均</h3>`+sum('红牌','( 12 + 1 ) ÷ 2 = 6.5','取整为 7',1)+sum('黑牌','4 ÷ 1 = 4','4')+
       `<h3>${num(2)}倍率看这一组里最大的那张牌</h3>${table(['最大的牌','伤害','回复与加盾'],[['A 至 10','翻倍','翻倍'],['J、Q、K','每成立一种牌型加一倍','不变']])}
@@ -57,7 +57,7 @@ function pages(img){
       `<h3>只有一方出王，那一方直接获胜</h3>`+shot('crown',150)+`<p class="p">红 2 比黑 7，本来魔王赢。你出了小王，改判给你，行动值取两边较高的 7。双方都出王就互相抵消，照常比点数。</p>
       <h3>开了反述，议事点数可能是负数</h3>`+shot('invert',150)+sum('比大小','−5 大于 −9','红方胜',1)+sum('行动值','−5 取绝对值为 5，再翻倍','10 点')+
       tip('反述是可选规则。开局时可以定奇数轮还是偶数轮、奇数牌还是偶数牌。')],
-    ['可选 / 高阶规则','十条规则，随意叠加','开局时展开「高阶特殊规则」勾选。「回归」不用选，始终开启。',
+    ['可选 / 高阶规则','十二条高阶规则','开局时展开「高阶特殊规则」勾选。「回归」不用选，始终开启。',
       `<dl class="dense">${Object.values(M.extra).map(([t,d],i)=>`<div><i>${pad(i+1)}</i><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>`],
     ['可选 / 执行方针','九条方针，每轮一变','可以每轮随机，也可以固定一条反复练。',
       `<dl class="dense roomy">${M.policies.map(([t,d],i)=>`<div><i>${pad(i+1)}</i><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
@@ -71,7 +71,7 @@ function pages(img){
   ];
   if(body.length!==chapters.length)throw Error('页数与目录不一致');
   const cover=`<section class="page cover" id="p1"><header><b>✦　对议牌　/　鲸灯酒馆</b><em>图文手册　01 / ${total}</em></header>
-    <h1>永恒追讨</h1><p class="lead">二到九人，一张王座。欠下的诸多信念，今晚一起讨回来。</p>
+    <h1>永恒追讨</h1><p class="lead">挑战者与魔王对峙已久，欠下的，今晚一起讨回来。</p>
     <img class="art" src="${img.cover}"><p class="small">点标题跳到相应章节</p>
     <div class="toc"><ol>${chapters.map((t,i)=>`<li><a href="#p${i+2}"><i>${pad(i+2)}</i>${t}</a></li>`).join('')}</ol><div class="go">${qr(96)}<small>扫码或点击</small><a href="${PLAY}">去追潮王庭开局</a></div></div>
     <footer><span>实机图解　/　牌已就位，等你们来讨。</span></footer></section>`;
@@ -98,6 +98,7 @@ th:first-child{border-radius:4pt 0 0 4pt}th:last-child{border-radius:0 4pt 4pt 0
 .tip{border-left:2pt solid #b0691c;padding:2pt 0 2pt 9pt;color:#44576a;font-size:12pt}
 dl>div{display:grid;grid-template-columns:22pt 88pt 1fr;align-items:baseline;border-bottom:.6pt solid #d9d6cc;padding:4.6pt 0;line-height:1.45}
 dl i{font-style:normal;font-size:10pt;font-weight:600;color:#b0691c}dt{font-weight:700;color:#0d6b5c;font-size:13pt}dd{font-size:11.7pt}.roomy>div{padding:9pt 0}.roomy dd{font-size:12.8pt}
+.dense:not(.roomy)>div{grid-template-columns:21pt 64pt 1fr;padding:3.4pt 0;line-height:1.38}.dense:not(.roomy) dd{font-size:11.4pt}
 .quick>div{grid-template-columns:22pt 58pt 1fr;padding:6.6pt 0}.quick dd{font-size:12.8pt}
 .cta{margin-top:auto;display:flex;gap:14pt;align-items:center;padding:11pt 14pt;border-radius:8pt;background:#14263a;color:#dfe7ee}.cta b{font:800 17pt 'Noto Serif SC';color:#f5c66b}.cta small{display:block;color:#9fb2c2;font-size:10pt}
 .qr{flex:none;display:block;background:#fff;border-radius:5pt;padding:2pt}.qr path{fill:#14263a}.qr svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}

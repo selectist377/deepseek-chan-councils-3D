@@ -100,7 +100,8 @@ body #stage .felt .pc.illustrated.select:after{z-index:1}
 .court-label{display:grid;gap:3px;text-align:center}
 .court-label strong{font-size:19px;letter-spacing:.15em;color:#ffe1a3}
 .court-label span{font-size:14px;color:#c1ddd7}
-.court-rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;width:100%;max-width:410px}
+.court-rail{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;width:100%;max-width:490px}
+@media(max-width:485px){.court-rail{grid-template-columns:repeat(6,minmax(0,1fr));max-width:300px}}
 .court-rail button{border:2px solid transparent;padding:2px;border-radius:7px;background:none;display:grid;place-items:center;min-width:0;cursor:pointer}
 .court-rail button[aria-pressed=true]{border-color:#83f0db;background:#53ceb466;box-shadow:0 0 10px #62d4c944}
 .court-rail button:hover{border-color:#ffe4b8}

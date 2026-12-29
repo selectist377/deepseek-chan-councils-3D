@@ -178,9 +178,10 @@ MODES.harmony=(()=>{
   function classify(s){
     const peak=Math.max(...s.score);
     const leaders=seats(s).filter(i=>s.score[i]===peak);
-    // 只需最高分并列。即使最低分为零，所有真人和电脑席都共同获胜。
-    if(leaders.length>1)return {leaders,winners:seats(s),headline:'全桌共同获胜',
-      reason:names(s,leaders)+' 以 '+peak+' 议点并列第一，全桌 '+s.cfg.n+' 席全部获胜。'};
+    // 并列第一时直接返回，跳过后续阵营、职业判定。
+    if(leaders.length>1)return {leaders,winners:leaders.slice(),
+      headline:leaders.length===s.cfg.n?'全桌共同获胜':'并列第一 · 共同获胜',
+      reason:names(s,leaders)+' 以 '+peak+' 议点并列第一，仅并列者获胜。'};
     const best=leaders[0];
     const sameSide=i=>s.side[i]===s.side[best],sameRole=i=>s.job[i]===s.job[best];
     const count=seats(s).filter(i=>sameSide(i)&&sameRole(i)).length,half=s.cfg.n/2;
@@ -457,7 +458,7 @@ MODES.harmony=(()=>{
     <p>按牌面颜色分组。A 算 1，J、Q、K 为 11、12、13。大王红、小王黑，均为 0，不翻王。合议点取同色最高和最低点的平均值，向上取整。单张取本身，无牌为 0。胜色阵营每人得 1 议点，平局无人加分。</p>
     <p>从随机一席起顺时针补至两张，不洗回弃牌。达到轮限、有人补不齐、累计四轮全员不扣，任一条件满足即结算。轮次不必连续。</p>
     <h3>谁能赢</h3>
-    <p>最高议点并列，全桌所有人获胜。独占第一时，统计与第一名同阵营同职业的人（含本人）。不超过全桌半数，同阵营共享。不少于半数，异阵营同职业者共享。正好半数，两份名单合并。第一名始终获胜。</p>
+    <p>最高议点并列，仅并列者获胜，跳过阵营及职业判定。独占第一时，统计与第一名同阵营同职业的人（含本人）。不超过全桌半数，同阵营共享。不少于半数，异阵营同职业者共享。正好半数，两份名单合并。第一名始终获胜。</p>
     <p>限时局将时间按 7、1、2 分给密议、表决和暗扣。全员确认便推进。超时按不发动、弃权或不扣处理。私信从聊天窗口选择收件席位。</p>`;
   const options=`<label>议事限时<select name="minutes">
     <option value="10">每轮 10 分钟</option><option value="15">每轮 15 分钟</option>
@@ -488,10 +489,14 @@ MODES.harmony=(()=>{
     if(!Array.isArray(s.redCounts)||s.redCounts.length&&!arr(s.redCounts,v=>within(v,0,2))||
        !Array.isArray(s.mapping)||!s.mapping.every(v=>within(v,-1,13)))return false;
     if(!Array.isArray(s.letters)||s.letters.length>72||s.letters.some(v=>!within(v.from,0,n-1)||!within(v.to,0,n-1)||typeof v.text!=='string'))return false;
-    if(s.over&&JSON.stringify(s.winningSeats)!==JSON.stringify(classify(s).winners))return false;
+    if(s.over&&JSON.stringify(s.winningSeats)!==JSON.stringify(classify(s).winners)){
+      // 旧版已经结算的全桌同胜记录仍可回看，未结算的存档采用新规则。
+      if(s.over.headline!=='全桌共同获胜'||classify(s).leaders.length<2||
+         !s.winReason?.endsWith(' 席全部获胜。')||JSON.stringify(s.winningSeats)!==JSON.stringify(seats(s)))return false;
+    }
     return true;
   }
-  return {title:'风华合韵',tagline:'各怀身份，同奏一曲。密议改写下一轮，最高分并列全桌赢。',min:4,max:12,seats:6,sizes,rounds:6,
+  return {title:'风华合韵',tagline:'各怀身份，同奏一曲。密议改写下一轮，并列第一者共同获胜。',min:4,max:12,seats:6,sizes,rounds:6,
     init,act:(s,a,v)=>actAs(s,s.turn,a,String(v??'')),bot,tick,end,valid,view:s=>viewFor(s,s.turn),viewFor,
     actAs,canAct,options,help,plans,variations,whisper,reply,
     _test:{classify,judge,applyPlan,value,botInput,votePass,allowed}};

@@ -36,11 +36,12 @@ window.DeepseaPortraits=(()=>{
     return stills.get(key);
   }
 
-  // 七张表情共用 768 × 640 的上半身取景。只把脸部写入同一张全身纹理，
-  // 避免多一层半身图，也避免给七个人各开一个动画解码器。
+  // 角色表情共用 768 × 640 的上半身取景。只把脸部写入同一张全身纹理，
+  // 避免多一层半身图，也避免给所有人各开一个动画解码器。
   const faceCenters={
     deepseek:[370,218,94],chatgpt:[390,183,81],claude:[383,172,82],
-    gemini:[379,220,88],qianwen:[386,196,84],zhipu:[383,207,83],grok:[430,256,98]
+    gemini:[379,220,88],qianwen:[386,196,84],zhipu:[383,207,83],grok:[430,256,98],
+    kimi:[371,163,78],minimax:[362,238,90]
   };
   async function expression(id,pose,base){
     if(!base||!faceCenters[id]||!['guess','smile'].includes(pose))return base;
@@ -67,7 +68,7 @@ window.DeepseaPortraits=(()=>{
   // 头像缩略图贴边裁切，待机图和半身图各有留白。直接拿头像垫底，正式图一到人物就会缩小下坠。
   // 先把头像画进同样大小的画框，两张图里的人物落在同一处。
   const roughs=new Map(),loaded=new Set(),tickets=new WeakMap();
-  const insets={deepseek:[502,899,72],chatgpt:[572,858,92]};
+  const insets={deepseek:[502,899,72],chatgpt:[572,858,92],kimi:[594,891,66]};
   async function rough(id,mode){
     const full=mode==='poster',key=id+(full?'/poster':'/table');
     if(roughs.has(key))return roughs.get(key);
@@ -118,7 +119,7 @@ window.DeepseaPortraits=(()=>{
   function mount(img){
     const id=img.dataset.art;
     if(!manifest[id]){img.src=art(id);return}
-    if(img.closest('.facepic,.visit-friends'))return setImage(img,'thumb');
+    if(img.closest('.facepic,.visit-friends'))return setImage(img,source(id,'apple')?'apple':'thumb');
     const holder=img.parentElement;
     if(holder.matches('.dialogue-portrait[data-expression]'))return setImage(img,holder.dataset.expression+'-still');
     if(holder.matches('.figure,.gallery,.dialogue-portrait')){

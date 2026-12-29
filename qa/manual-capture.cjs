@@ -29,7 +29,7 @@ const audit=args.includes('--audit');
     const width=s.width||1320;
     let height=s.height||864;
     await p.setViewportSize({width,height});
-    await p.evaluate(`(()=>{H.neutral();if(panel)closePanel();DeepseaWorld.toggleMap(false);covered=false;window.scrollTo(0,0);})()`);
+    await p.evaluate(`(()=>{if(window.InnCompass?.active)InnCompass.leave();H.neutral();if(panel)closePanel();DeepseaWorld.toggleMap(false);covered=false;window.scrollTo(0,0);})()`);
     await call(s.setup,s.id);
     if(key==='mode:world'||s.world){
      await p.waitForSelector('.inn-actions');
@@ -60,7 +60,7 @@ const audit=args.includes('--audit');
      };
     },s.ann);
     Object.assign(data,snapshot);
-    if(!audit&&!data.issues.length)await p.screenshot({type:'jpeg',quality:79,path:path.join(output,s.file)});
+    if(!audit&&!data.issues.length)await p.screenshot({type:'jpeg',quality:92,path:path.join(output,s.file)});
    }catch(e){data.issues.push(e.message.slice(0,170))}
    if(data.issues.length)console.error(data.file,data.issues);
   }

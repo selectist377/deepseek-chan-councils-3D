@@ -5,7 +5,7 @@ window.InnMoods=(()=>{
 const faces = {
   deepseek: [115, 68], chatgpt: [122, 57], claude: [120, 54],
   gemini: [118, 69], qianwen: [121, 61], zhipu: [120, 65], grok: [134, 80],
-  user: [120, 105]
+  kimi: [116, 51], minimax: [113, 74], user: [120, 105]
 };
 const clips = {
   idle: ['idle', 18, 250], guess: ['guess', 14, 180], smile: ['smile', 14, 190],

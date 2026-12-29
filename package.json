@@ -16,6 +16,7 @@
     "build:service": "node tools/build-rooms.cjs",
     "test:temporary": "node qa/temporary.test.cjs",
     "test:temporary:web": "node qa/temporary-browser.cjs && node qa/room-browser.cjs --temporary",
+    "test:room:local": "node qa/room-browser.cjs --local && node qa/room-browser.cjs --hidden --local",
     "test:room:web": "node qa/room-browser.cjs && node qa/room-browser.cjs --hidden",
     "test:round": "node qa/round-table.test.cjs",
     "test:round:web": "node qa/round-table-browser.cjs",
@@ -23,7 +24,10 @@
     "build:pursuit-book": "node tools/make-pursuit-book.cjs",
     "build:media": "node tools/compress-media.cjs",
     "test:web": "node qa/pages-browser.cjs && node qa/heart-browser.cjs",
-    "test:engine": "node testkit.js && node qa/engine.test.cjs && node qa/duel.test.cjs && node qa/seats.test.cjs && node qa/tokens.test.cjs && node qa/banquet.test.cjs && node qa/heart.test.cjs && node qa/harmony.test.cjs && node qa/whispers.test.cjs && node qa/pursuit.test.cjs && node qa/room-table.test.cjs && node qa/night-b.test.cjs",
+    "test:tabletop": "node qa/tabletop.test.cjs",
+    "test:immersive": "node qa/cabinet-browser.cjs && node qa/compass-browser.cjs",
+    "test:moon": "node qa/moon.test.cjs && node qa/moon-browser.cjs && node qa/moon-room-browser.cjs",
+    "test:engine": "node testkit.js && node qa/moon.test.cjs && node qa/engine.test.cjs && node qa/duel.test.cjs && node qa/seats.test.cjs && node qa/tokens.test.cjs && node qa/banquet.test.cjs && node qa/heart.test.cjs && node qa/harmony.test.cjs && node qa/whispers.test.cjs && node qa/pursuit.test.cjs && node qa/room-table.test.cjs && node qa/night-b.test.cjs",
     "test:ui": "node qa/expedition.test.cjs",
     "test:journey": "node qa/journey.test.cjs",
     "test:balance": "node qa/balance.test.cjs",
@@ -37,6 +41,6 @@
     "test:lounge:web": "node qa/lounge-browser.cjs && node qa/lounge-browser.cjs phone",
     "test:all": "npm test && npm run test:balance && node qa/saves.test.cjs"
   },
-  "devDependencies": {"jsdom": "24.1.3"},
+  "devDependencies": {"jsdom": "24.1.3", "playwright": "1.66.1"},
   "engines": {"node": ">=18"}
 }

@@ -98,14 +98,14 @@ for(const n of h.sizes){
   }
   assert.match(s.resultReason,/累计第 4 次/);
   assert.equal(s.r,6);
-  assert.deepEqual(s.winningSeats,[0,1,2,3]);
+  assert.deepEqual(s.winningSeats,s.score.flatMap((p,i)=>p===Math.max(...s.score)?[i]:[]));
   assert(!h.actAs(s,1,'next'));assert(!h.tick(s));
 }
 {
   const s=table();
   s.score=[0,3,3,1];s.side=[1,0,0,1];s.job=[0,0,0,1];
   assert.deepEqual(classify(s).leaders,[1,2]);
-  assert.deepEqual(classify(s).winners,[0,1,2,3]);
+  assert.deepEqual(classify(s).winners,[1,2]);
   s.score=[3,2,2,0];s.side=[0,0,1,1];s.job=[0,1,0,1];
   assert.deepEqual(classify(s).winners,[0,1]);
   s.job=[0,0,0,1];
@@ -114,9 +114,9 @@ for(const n of h.sizes){
   assert.deepEqual(classify(s).winners,[0,3]);
   s.score=[0,3,3,1];s.r=3;
   h.end(s,'终局测试');
-  assert(firstSeatWon(s));
-  assert.equal(s.over.headline,'全桌共同获胜');
-  assert.deepEqual(s.winningSeats,[0,1,2,3]);valid(s);
+  assert(!firstSeatWon(s));
+  assert.equal(s.over.headline,'并列第一 · 共同获胜');
+  assert.deepEqual(s.winningSeats,[1,2]);valid(s);
 }
 for(const [role,no,pass] of [[0,2,false],[0,3,true],[1,2,true],[1,3,false]]){
   const s=table();s.job=[role,role,1-role,1-role];
@@ -223,4 +223,4 @@ for(let i=0;i<h.plans.length;i++){
     mutate(copy);assert(!h.valid(copy));
   }
 }
-console.log('风华合韵通过 · 五档席位、双副牌、2916 组点数、九条方针及变奏、密票门槛、换身份延迟、超时、累计空轮和全桌共赢');
+console.log('风华合韵通过 · 五档席位、双副牌、2916 组点数、九条方针及变奏、密票门槛、换身份延迟、超时、累计空轮和并列者共赢');

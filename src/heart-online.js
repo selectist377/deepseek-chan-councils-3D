@@ -102,7 +102,7 @@ function openPage(){
   root.innerHTML=`<div class="hn-shell">
     <div class="hn-nav">
       <div>${headIcon}<div><b>${roomTitle()}</b><small id="hn-round">${extra?'好友房间':'双人联机'}</small></div></div>
-      <span id="hn-status" role="status"></span>${button('离开','exit','small hn-exit')}
+      <span id="hn-status" role="status"></span>${window.InnCompass?.toolButton()||''}${button('离开','exit','small hn-exit')}
     </div>
     ${temporary?`<div class="hn-temporary"><b>临时房</b>
       <div><span>${room?.seat===0?'你是房主，请保持本页在前台。':'房主在场才能继续。只和信任的朋友玩。'}</span><small id="hn-routes" hidden></small></div>
@@ -111,6 +111,7 @@ function openPage(){
     <div id="hn-seats" aria-label="真人席在线状态" role="list" hidden></div>
     <div id="hn-note" role="status" hidden></div>
     <div id="hn-audience" hidden></div>
+    <aside id="hn-pastime" hidden></aside>
     <div class="hn-lane"><div id="hn-stage" hidden></div><div id="hn-body"></div></div>
     <div id="hn-info" aria-live="polite"></div>
     <details class="hn-tips"><summary>规则与重连说明</summary>
@@ -132,7 +133,7 @@ function openPage(){
 function paint(html,top=true){
   if(!isOpen())return;
   const box=id('hn-body');
-  const live=model&&!room?.mode&&model.phase!=='waiting'&&box.dataset.match===String(model.match);
+  const live=model&&!room?.mode&&model.phase!=='waiting'&&box.dataset.match===String(model.match)||box.querySelector('.hn-lobby')&&html.includes('hn-lobby');
   RoomView.updateBox(box,html,!!live);
   mountImages(box);
   if(top&&(!live||box.dataset.round!==String(model.round)))(window.InnDisplay||window).scrollTo(0,0);
@@ -205,7 +206,11 @@ function audience(data){
   </details>${queue.length?`<section class="hn-queue" aria-live="polite"><b>${queue.length} 人申请观战</b><ul>${queue.map(p=>item(p,true)).join('')}</ul></section>`:''}`;
   id('hn-watch-url')?.addEventListener('click',e=>e.target.select());
 }
+function pastime(waiting){
+  Pastime.sync(id('hn-pastime'),waiting);
+}
 function watchTable(v){
+  pastime(!v||!v.over&&v.phase!=='done');
   const tag=id('hn-round');
   const exit=root.querySelector('.hn-exit');
   if(exit)exit.textContent=v?'退出观战':'撤回';
@@ -253,9 +258,29 @@ function warning(code){
   if(code==='illegal'){submitting=false;stamp='';lockButtons()}
   info(errors[code]||'请稍后重试。');
 }
+// 同一席的连续快照可能只变了其他人的确认数。牌、阵容、回合或权限变化仍走完整渲染。
+function sameSnapshot(a,b,ignore=null){
+  if(!a||!b)return false;
+  const keys=Object.keys(b);
+  if(keys.length!==Object.keys(a).length)return false;
+  return keys.every(k=>Object.hasOwn(a,k)&&(a[k]===b[k]||ignore?.has(k)||
+    (typeof b[k]==='object'&&JSON.stringify(a[k])===JSON.stringify(b[k]))));
+}
+const ackFields=new Set(['ready','step']);
 function receiveShared(v){
   const before=model;model=v;submitting=false;
   const watch=net.spectator(room);
+  pastime(v.phase==='waiting'||v.phase==='observe'||v.confirmed&&!v.over||watch&&!v.over);
+  if(before&&v.phase!=='waiting'&&id('hn-cards')&&!v.aim&&v.mode!=='mirror'){
+    if(sameSnapshot(before,v)){lockButtons();return}
+    if((v.phase==='result'||v.phase==='finish')&&sameSnapshot(before,v,ackFields)){
+      const text=id('hn-body').querySelector('.hn-confirm-row small');
+      if(text||watch){
+        if(text)text.textContent=`${v.ready} / ${v.humans} 席已确认`;
+        lockButtons();return;
+      }
+    }
+  }
   if(v.phase==='waiting'){
     id('hn-round').textContent=`${v.joined} / ${v.humans} 人已入座`;
     if(watch){paint(panel('已获准观战','玩家还没到齐，可以先在房间聊天。'));return}
@@ -289,6 +314,7 @@ function submitShared(a,v){
   submitting=true;lockButtons();
 }
 function waitingRoom(view,preparing=false){
+  pastime(true);
   const url=net.invite(room);
   const previous=id('hn-url')?.value===url?window.DeepseaLang?.raw(id('hn-copy-info'))??id('hn-copy-info')?.textContent:'';
   const heading=preparing?'邀请链接已生成':view?'等 '+(view.humans-view.joined)+' 位朋友入座':'为朋友留了一席';
@@ -309,7 +335,7 @@ function waitingRoom(view,preparing=false){
     </div>
     <small>只给好友发送这条链接。房间最多保留 2 小时，<br>分享后记得切回此页面。</small>
   </section>`);
-  id('hn-url').addEventListener('click',e=>e.target.select());
+  id('hn-url').onclick=e=>e.target.select();
 }
 const seatStatus={online:'在线',away:'暂离',offline:'离线',empty:'待入座',unknown:'待同步'};
 function presence(list){
@@ -386,7 +412,7 @@ function fail(code){
   id('hn-round').textContent=room?.mode?'好友房间':'双人联机';
   epoch++;clearTimeout(statusTimer);link?.stop();link=null;
   id('hn-status').textContent='';id('hn-note').hidden=true;
-  info();netState='';model=null;preview=null;
+  info();netState='';model=null;preview=null;pastime(false);
   id('hn-audience').replaceChildren();id('hn-audience').hidden=true;
   if(code==='full'&&room?.version>=2){
     preview={salon3d:room.salon3d,id:room.id,peer:room.peer,mode:room.mode,version:room.version,watchOnly:true};room=null;
@@ -559,6 +585,7 @@ function receive(v,token){
   }
   if(location.hash.startsWith('#heart='))linkTo('#table='+room.id);
   const previous=model;
+  pastime(!v.active&&v.phase!=='done');
   const changed=!previous||previous.stage!==v.stage||previous.active!==v.active;
   if(stamp&&stamp!==v.stage+'#'+v.step){submitting=false;stamp=''}
   if(changed){selection=[];picked=[];prompt=v.prompt||0;letters=[];answers=[]}
@@ -566,6 +593,10 @@ function receive(v,token){
   // 对方仅完成了自己的选择时，不重建输入框，避免手机输入法丢字。
   if(!changed&&previous.step===v.step&&v.phase==='look'){
     info(v.otherReady?'对方已看完牌':'');lockButtons();return;
+  }
+  // 跳过重发的回包，保留已选手牌、焦点和正在读取的问答。
+  if(!changed&&sameSnapshot(previous,v)&&id('hn-body').querySelector('.heart-game')){
+    lockButtons();return;
   }
   const paintToken=++lastPaint;
   if(v.phase==='meet'){

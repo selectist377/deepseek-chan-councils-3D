@@ -6,7 +6,21 @@ const {pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..');
 const args=process.argv.slice(2),remote=args.find(x=>x.startsWith('https://'));
 const offline=args.includes('--offline');
-const actors=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok'];
+const founders=['deepseek','chatgpt','claude','gemini','qianwen','zhipu','grok'];
+const guests=['kimi','minimax'];
+const actors=[...founders,...guests];
+
+async function unlockGuests(p,route){
+  assert.equal(await p.locator('.gallery [data-a="@gallery"]').count(),founders.length);
+  await route('close');await route('room','apparition');
+  for(const id of guests){
+    await route('talk',id);await route('reply',0);
+    await p.locator('[data-a="@guestPlay"]').waitFor({state:'visible'});
+    await route('close');
+  }
+  await route('home');await route('gallery',0);
+  assert.equal(await p.locator('.gallery [data-a="@gallery"]').count(),actors.length);
+}
 const prefix='/deepseek-chan-councils-3D/';
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -68,11 +82,12 @@ async function run(browser,url){
     return chip.bottom<=document.querySelector('#hero .hero-bio').getBoundingClientRect().top;
   }),'互动立绘入口不应被人物简介遮挡');
   assert.equal((await state()).mode,'lite');
-  assert(!requests.some(u=>u.includes('-wide.avif')||/\/characters\/(?:art\/)?\w+\.(?:png|webp)/.test(u)), '首屏不应请求原始大图');
+  assert(!requests.some(u=>u.includes('-wide.avif')||/\/characters\/(?:art\/)?\w+\.(?:png|webp|avif)/.test(u)), '首屏不应请求原始大图');
   const started=requests.filter(u=>u.includes('-lite.avif'));
   assert.equal(started.length,offline?0:1);
   await p.locator('#hero .figure').click();
   await ready('deepseek','idle');
+  await unlockGuests(p,route);
   for(let i=0;i<actors.length;i++){
     if(i)await p.locator('.gallery [data-a="@gallery"][data-v="'+i+'"]').click();
     for(const pose of ['idle','guess','smile']){
@@ -90,13 +105,27 @@ async function run(browser,url){
     assert(layout,'动作和头像不应互相遮挡');
     console.log('通过',actors[i],'待机、猜牌、笑眼');
   }
+  for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+    await p.setViewportSize({width,height});
+    const visible=await p.locator('.gallery .roster button').evaluateAll(all=>{
+      const panel=document.querySelector('.gallery').getBoundingClientRect();
+      let right=panel.left;
+      return all.every(b=>{
+        const rect=b.getBoundingClientRect();
+        const ok=rect.left>=right-.5&&rect.right<=panel.right+.5&&rect.width>=24;
+        right=rect.right;
+        return ok;
+      });
+    });
+    assert(visible,'九席头像不得溢出或重叠 '+width+'×'+height);
+  }
   await act('pose','original');
   await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]').getAttribute('src').includes('/art/')||!window.DEEPSEA_MEDIA);
   await p.locator('.gallery>img[data-art]').evaluate(img=>img.decode());
   await singleLayer(p,'.gallery');
   assert.equal((await state()).action,'');
   await act('close');
-  await p.evaluate(()=>{for(let j=1;j<7;j++)DeepseaApp.route('@host',j);DeepseaApp.route('@host',1)});
+  await p.evaluate(()=>{for(let j=1;j<9;j++)DeepseaApp.route('@host',j);DeepseaApp.route('@host',1)});
   await ready('chatgpt','idle');
   assert((await state()).cachedBytes<=4*1024*1024);
   await act('settings');
@@ -152,9 +181,9 @@ async function run(browser,url){
       assert.equal(await canvasCount(),0);
       assert(await p.evaluate(()=>DeepseaWorld._test.actors.every(a=>!a.liveOffset&&a.mesh.scale.x===1&&a.mesh.scale.y===1)));
     };
-    await route('world');
+    await route('room','hall');
     await p.waitForFunction(()=>DeepseaWorld.ready&&DeepseaWorld._test.actors.length===7);
-    for(const id of actors){
+    for(const id of founders){
       await route('visit',id);
       await ready(id,'world');
       assert.equal(await canvasCount(),1);
@@ -210,7 +239,7 @@ async function testSlowPose(browser,url){
     // 部分浏览器图片已经可见，decode() 仍报告失败。静态表情也须保持单层。
     await p.evaluate(()=>{HTMLImageElement.prototype.decode=()=>Promise.reject(new Error('模拟解码失败'))});
     await p.locator('[data-a="@pose"][data-v="smile"]').click();
-    await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]')?.currentSrc.includes('/smile-still.webp'));
+    await p.waitForFunction(()=>document.querySelector('.gallery>img[data-art]')?.currentSrc.includes('/smile-still.avif'));
     await singleLayer(p,'.gallery');
     console.log('PASS 手机立绘册待机切猜牌、慢网、播放结束和解码失败均只显示一个角色');
   }finally{release();await p.close()}
@@ -253,11 +282,11 @@ async function testFallbacks(browser,url){
   await noMotion();await route('gallery',0);await route('pose','smile');
   const still=p.locator('.gallery>img[data-art]');
   await still.evaluate(img=>img.decode());
-  assert((await still.getAttribute('src')).includes('smile-still.webp'));
+  assert((await still.getAttribute('src')).includes('smile-still.avif'));
   await change('2g');await noMotion();assert.equal(loads.length,0);
   await change('4g');await route('pose','guess');await delay(340);
   await still.evaluate(img=>img.decode());
-  assert((await still.getAttribute('src')).includes('guess-still.webp'));
+  assert((await still.getAttribute('src')).includes('guess-still.avif'));
   assert(await still.isVisible());
   await route('close');await route('host',1);
   await p.waitForFunction(()=>DeepseaPortraits.state.actor==='chatgpt');
@@ -316,6 +345,7 @@ async function testReactions(browser,url){
   await p.goto(url,{waitUntil:'domcontentloaded'});await p.evaluate(()=>document.getElementById('opening-curtain')?.click());
   await route('gallery',0);
   const strips=await p.evaluate(()=>Object.keys(DeepseaPortraits.strips));assert.equal(strips.length,14);
+  await unlockGuests(p,route);
   for(let i=0;i<actors.length;i++){
     if(i)await p.locator('.gallery [data-a="@gallery"][data-v="'+i+'"]').click();
     for(const v of strips){await pose(v);await playing(v);await singleArt()}
@@ -345,7 +375,7 @@ async function testReactions(browser,url){
   await route('close');await p.waitForTimeout(60);await route('gallery',2);await pose('smile');await text('减少动态效果');
   assert.equal(await p.locator('.gallery .cast-live').count(),0,'关掉立绘册后恢复系统设置');
   assert.deepEqual(errors,[]);await p.close();
-  console.log('PASS 七席十四种表情动图逐个播放，断线重试，失败可再试，减少动态时说明原因并可手动播放');
+  console.log('PASS 九席十四种表情动图逐个播放，断线重试，失败可再试，减少动态时说明原因并可手动播放');
 }
 (async()=>{
   let browser,server;

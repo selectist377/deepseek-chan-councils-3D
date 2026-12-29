@@ -1,0 +1,73 @@
+/* 鲸灯罗盘的扇区、刻线和图标均为矢量绘制，随游戏画幅一起缩放。 */
+body .btn.enter-inn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;color:#baf3eb;border-color:#83cec454}
+.enter-inn svg{width:17px;height:17px;flex:none}
+body.inn-immersive .enter-inn,body:has(.curtain) .enter-inn,#inn-voyage[hidden],body.open #inn-voyage,body:has(dialog[open]) #inn-voyage,body:has(.curtain) #inn-voyage{display:none!important}
+#inn-voyage{position:fixed;z-index:205;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;gap:7px;justify-items:center;pointer-events:none}
+#inn-voyage button{cursor:pointer;pointer-events:auto;display:grid;justify-items:center;align-content:center;gap:1px;min-width:47px;min-height:53px;padding:5px 7px;border-radius:17px;border:1px solid #ffdb9990;background:linear-gradient(145deg,#1d475b,#081526f2);color:#ffe8ae;box-shadow:0 4px 18px #02121e5e;font:inherit;transition:background .14s}
+#inn-voyage button:hover,#inn-voyage button:focus-visible{background:#115363;color:white}
+#inn-voyage button[data-voyage=leave]{background:#0b2135eb;border-color:#d5eeee44;color:#e3f2f4;min-height:45px}
+#inn-voyage svg{width:25px;height:25px}
+#inn-voyage [data-voyage=leave] svg{width:16px;height:16px}
+#inn-voyage small{font-size:12px;line-height:1.2;letter-spacing:1px}
+body.inn-immersive:not(.in-world):not(.rt-expanded) #stage:not(.world){padding-right:max(58px,env(safe-area-inset-right))}
+body.inn-immersive.in-world #inn-voyage{top:auto;bottom:max(18px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));transform:none;display:flex}
+body.pad-right.inn-immersive.in-world #inn-voyage{left:max(18px,env(safe-area-inset-left));right:auto}
+body.inn-immersive.in-world #world-map-toggle,body.inn-immersive .world-controls p,body.inn-immersive .inn-bottom,body.inn-immersive #stage .inn-actions .change-hall,body.inn-immersive #stage .inn-actions [data-a="@playBook"],body.inn-immersive #stage .inn-actions [data-a="@wander"]{display:none!important}
+body.inn-immersive #stage .inn-actions{background:#0816269e}
+body.inn-immersive #stage #inn-markers button:not(.near):not(:hover):not(:focus){opacity:.75}
+#inn-compass{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;margin:0;color:#fff2d0;overflow:hidden;background:none;touch-action:none;user-select:none;-webkit-user-select:none;--dial:min(530px,96vw,75dvh)}
+#inn-compass[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(7px,2dvh,20px)}
+#inn-compass::backdrop{background:radial-gradient(ellipse at center,#10273fc9,#020b18d4);backdrop-filter:blur(4px)}
+.voyage-title{display:flex;align-items:center;gap:15px;font:600 clamp(20px,3.7dvh,32px)/1.25 var(--text-face);letter-spacing:.17em;text-shadow:0 2px 12px #e7b45542}
+.voyage-title:before,.voyage-title:after{content:"";width:52px;height:1px;background:linear-gradient(90deg,transparent,#e3bd7c)}
+.voyage-title:after{transform:scaleX(-1)}
+.voyage-ring{position:relative;flex:none;width:var(--dial);height:var(--dial);isolation:isolate;filter:drop-shadow(0 15px 26px #0110208c);cursor:default}
+.voyage-crown{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.voyage-slice{stroke:#a89265;stroke-width:.8;fill:url(#wheel-water)}
+.voyage-slice.lit{stroke:#fff8d9;stroke-width:2;fill:url(#wheel-awake)}
+.voyage-slice.muted{opacity:.45}
+#inn-compass button{box-sizing:border-box;position:absolute;display:grid;place-items:center;align-content:center;gap:calc(var(--dial)*.009);transform:translate(-50%,-50%);padding:0;color:#fff2cb;font:600 clamp(12px,calc(var(--dial)*.035),18px)/1.15 var(--text-face);text-align:center;cursor:pointer;appearance:none;box-shadow:none;border:0;background:none;outline-offset:3px}
+#inn-compass button[data-direction]{width:22%;height:17%;border-radius:22%;line-height:1.12}
+#inn-compass button[data-direction] svg{width:calc(var(--dial)*.06);height:calc(var(--dial)*.06);color:#99e4e6}
+#inn-compass button[data-direction]:disabled{color:#d5dcde;opacity:.35;cursor:default}
+#inn-compass button[data-direction] kbd{font:500 clamp(10px,calc(var(--dial)*.025),14px)/1.04 Georgia,serif;color:#efd899;opacity:.78}
+#inn-compass button.lit,#inn-compass button.lit svg,#inn-compass button.lit kbd{color:#092a3e;opacity:1}
+#inn-compass button.voyage-hub{top:50%;left:50%;width:32.7%;height:32.7%;border-radius:50%;border:1px solid #d6c497ce;overflow:hidden;background:#0b2751 url("__COMPASS__") center/cover no-repeat;box-shadow:0 0 19px #94cbd540;align-content:end}
+#inn-compass .voyage-hub span{display:block;width:100%;padding:5% 0 11%;background:linear-gradient(transparent,#071223f5 40%);font-size:.89em;text-shadow:0 1px 3px #000}
+.voyage-tips{display:grid;gap:6px;text-align:center;color:#d4e7ee;font-size:clamp(13px,2dvh,17px)}
+.voyage-tips small{font-size:13px;color:#f4d698}
+@media(prefers-reduced-motion:no-preference){body:not(.no-motion) #inn-compass[open] .voyage-ring{animation:dial-show .19s ease-out both}}
+@keyframes dial-show{from{opacity:0;scale:.93}to{opacity:1;scale:1}}
+@media(max-width:720px){
+ #stage header nav .enter-inn span,.hn-nav .enter-inn span{display:none}
+ #stage header nav .enter-inn,.hn-nav .enter-inn{padding:7px;min-width:36px}
+ #inn-voyage{right:max(4px,env(safe-area-inset-right))}
+ #inn-voyage button{border-radius:13px;min-width:42px;padding:4px}
+ body.inn-immersive.in-world #inn-voyage{bottom:max(15px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right))}
+ body.inn-immersive:not(.in-world):not(.rt-expanded) #stage:not(.world){padding-right:49px}
+ .voyage-tips small,#inn-compass [data-direction] kbd{display:none}
+}
+@media(max-height:535px){
+ #inn-compass{--dial:min(94vw,92dvh,490px)}
+ #inn-compass .voyage-tips,#inn-compass .voyage-title,#inn-compass kbd{display:none}
+}
+@media(max-height:340px){#inn-compass button[data-direction]{font-size:11px}}
+
+/* 不支持原生对话框的内嵌浏览器仍可使用同一套轮盘和焦点顺序。 */
+#inn-compass:not([open]){display:none}
+#inn-compass.voyage-fallback[open]{z-index:5000;background:radial-gradient(ellipse at center,#10273ff5,#020b18fa)}
+@supports not (height:1dvh){
+ #inn-compass{--dial:min(530px,96vw,75vh)}
+ @media(max-height:535px){#inn-compass{--dial:min(94vw,92vh,490px)}}
+}
+
+/* 侧栏不得超出预留宽度，避免英文标签挡住小屏的出牌和模式开关。 */
+html[lang=en] #inn-voyage button{width:47px;padding-inline:3px}
+html[lang=en] #inn-voyage [data-voyage=open] small{display:none}
+html[lang=en] #inn-voyage small{letter-spacing:0}
+html[lang=en] .voyage-title{letter-spacing:.07em;white-space:nowrap}
+@media(max-width:720px){
+ html[lang=en] #inn-voyage button{width:42px}
+ html[lang=en] .voyage-title{font-size:clamp(17px,5.4vw,26px);gap:9px}
+ html[lang=en] .voyage-title:before,html[lang=en] .voyage-title:after{width:9vw}
+}
